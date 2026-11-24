@@ -29,6 +29,7 @@ Ordinal/Analysis/Embedding.v
 Ordinal/Analysis/GoodsteinIndependence.v
 Ordinal/Analysis/GoodsteinFormula.v
 Ordinal/Analysis/ProvableTI.v
+Ordinal/Analysis/SystemTO.v
 
 Ordinal/VeblenDefs.v
 Ordinal/VeblenClassical.v
