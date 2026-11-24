@@ -35,6 +35,9 @@ Ordinal/Analysis/HowardVectors.v
 Ordinal/Analysis/HowardMeasure.v
 Ordinal/Analysis/HAO.v
 Ordinal/Analysis/DialecticaO.v
+Ordinal/Analysis/HowardLowerKit.v
+Ordinal/Analysis/HowardLowerCFE.v
+Ordinal/Analysis/HowardLowerVeblen.v
 
 Ordinal/VeblenDefs.v
 Ordinal/VeblenClassical.v

@@ -126,9 +126,10 @@ record the differences here.
    - Main results: `HAO_sound` and `HAO_consistent : ~ HAO Δ [] Bot`.
    - Not done yet: a stated extraction corollary for `∃x^O` (any closed
      tree term already has height < BHO by `height_below_BHO`).
-6. **`Analysis/HowardLower.v`.**
-   - `height_cofinal`: Ω-families of `tower n` are coded by functionals at
-     the types O_{k+1} = O_k → O_k.
+6. **`Analysis/HowardLower*.v`: design below ("Milestone 6 design").**
+   - `height_cofinal`: for each n, a closed T_O functional whose heights
+     majorize `bphi powOmega (btower n)`; the index tree is Church-coded
+     at a type of level n.
    - `Hts ≈ BachmannHoward`.
 7. **Lean port and README.**
    - Done early: `Analysis/HowardVectors.lean` (all 114 declarations, axiom
@@ -355,3 +356,79 @@ reconstruction; it has not been checked against Howard 1972.
 - `SystemTOModel.v`: add `cst (RFc C)`, and two `den_step` cases.
 - `deltat` is unaffected (its step function ignores the recursive
   argument).
+
+## Milestone 6 design: term heights reach BHO
+
+`BachmannHoward = bphi powOmega bεΩ1 0`, and `bεΩ1` is the node with the
+small children `btower n`. Unfolding `cfe`, BachmannHoward is the supremum
+of `(c1 p)^k(0)` over finite compositions `p` of the `φ_{btower n}`. So it
+suffices to find, for each n, a closed `Φ_n : O → O` with
+
+    Maj Φ G  :=  ∀ closed u : O,  G (term_height u) ≤ term_height (Φ u)
+
+for `G = bphi powOmega (btower n)`: compositions of finitely many `Φ_n`,
+iterated k times, are closed terms of type O above `(c1 p)^k(0)`.
+
+Everything is stated on closed terms and reductions (`star`,
+`term_height_star`, `term_height_Sup`), never on equality of semantic
+functions, so no function extensionality is needed. Recursion on a tree
+argument is proved by well-founded induction on `μ`, as in `R_indO`.
+
+### 6a. Common fixpoints (`cfe`) in T_O
+
+`bphi f (bnode A g C h) = cfe f (A + C) F` with components
+`F (inl a) = bphi f (g a)` and `F (inr c) = ξ ↦ bphi f (h c ξ) 0`.
+Given `Φf` with `Maj Φf f` and a family `Fam : N → (O → O)` that covers
+every component (for each k some `Fam n` majorizes `F k`), the term
+
+    J u      = Sup (0 ↦ u ; n+1 ↦ Fam n u)
+    H_k x    = J^k (Φf' x),   Φf' x = Sup (0 ↦ x ; _ ↦ Φf x)
+    E u      = R^O u (Body ZO ZO) (λ g r. Body (Sup g) (Sup r))
+    Body x s = Sup (0 ↦ Φf' x ; k+1 ↦ (H_k)^k s)
+
+majorizes `cfe f (A + C) F`. Uncovered family members are junk and cost
+nothing. Only monotonicity of the semantic components is used (from
+`bfam` and `bphi_mono_index`), and inflationarity comes from the `0 ↦ u`
+branches, so no completeness of tree heights is needed.
+
+### 6b. Index trees as codes
+
+A node is read through its children only. For a T_O type R, write
+`Fam R = (N → R) × (N → O → R)` (small children; Ω-families, at tree
+arguments), `Alg R = Fam R → R` and `KC R = Alg R → Fam R`. A code
+`κ : KC R` represents a tree T when, for every relation
+`ρ ⊆ term × BOrd` closed under reduction and every algebra `a` that
+respects ρ (children covered ⇒ node related), `κ a` covers the children
+of T. Folding is `a (κ a)`.
+
+- Evaluation: R₀ = O → O, ρ₀(v, T) = `bfam T → Maj v (bphi powOmega T)`,
+  and the algebra is 6a's `cfe` term.
+- `badd M P`: `κ (a) = κ_M a ∪ κ_P (a_M)` with `a_M fam = a (κ_M a ∪ fam)`.
+  The proof instantiates the representation of P at `ρ_M(r, T) =
+  ρ(r, badd M T)`, which is why codes quantify over ρ.
+- `embed`, `bmul P (embed ξ)`, `bmul P bOmega`, `bOmega`, `bsucc`,
+  `bzero`, `blub`: by recursion on tree arguments (`R^O`) at type `KC R`.
+- `bexpΩ`: folding the code of y at level `KC R` with the bexpΩ algebra
+  gives the code of `bexpΩ y` at level R. With R₀ = O → O and
+  R_{k+1} = KC R_k, `btower n` at R₀ comes from `bsucc bOmega` at R_n by n
+  applications. This is the type-level raising: one level per exponential.
+- Unions of families use interleaving and a diagonal enumeration of
+  pairs, defined with the N-recursor.
+
+### 6c. Steps and checkpoints
+
+1. **DONE** (`Analysis/HowardLowerKit.v`): closed λ-terms (`Lam`, `beta`,
+   `fvb`, `typing_inst`), `O_ind` (induction on closed tree terms via μ),
+   `Maj`, `caseN`/`iterN`, tree addition, `MULWF` (x·ω), and
+   `Maj_EXPW : Maj EXPW powOmega`. (Unions of families are still to come,
+   with the codes.)
+2. **DONE** (`Analysis/HowardLowerCFE.v`, `Analysis/HowardLowerVeblen.v`):
+   `Maj_CFE`, where the family is an argument of the closed term `CFE`.
+   Checkpoint: `Maj_VEB` (φ at `embed (height t)`), `Maj_Omega`, and
+   `bphi_Omega_lt_Hts : φ_Ω(0) < Hts`, i.e. Γ₀ < Hts. All axiom-free.
+   - Pitfall: never let conversion push a substitution into a closed
+     constant (it expands the bracket abstraction, which took minutes);
+     rewrite with `typing_closed`. Avoid `repeat econstructor` on typing
+     goals with unknown argument types.
+3. Codes and closure under the tree operations (6b).
+4. `btower n` at level n, `height_cofinal`, `Hts ≈ BachmannHoward`.
