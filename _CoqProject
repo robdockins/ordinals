@@ -31,6 +31,7 @@ Ordinal/Analysis/GoodsteinFormula.v
 Ordinal/Analysis/ProvableTI.v
 Ordinal/Analysis/SystemTO.v
 Ordinal/Analysis/SystemTOModel.v
+Ordinal/Analysis/HowardDecrease.v
 
 Ordinal/VeblenDefs.v
 Ordinal/VeblenClassical.v

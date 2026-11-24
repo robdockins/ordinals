@@ -1,7 +1,8 @@
 # Plan: Howard's T_O and ID₁ⁱ(O), analysed against the Bachmann–Howard ordinal
 
 Status (2026-11-23): milestones 1 and 2 DONE (`Analysis/SystemTO.v`,
-`Analysis/SystemTOModel.v`). 3a design WRITTEN (below), awaiting go/no-go.
+`Analysis/SystemTOModel.v`). 3a design approved; the two
+key decrease lemmas are PROVED (`Analysis/HowardDecrease.v`). Next: rest of 3b.
 
 Source: W. A. Howard, "A system of abstract constructive ordinals",
 JSL 37 (1972), 355–374. **We do not have the paper yet.** Until we do, the
@@ -251,7 +252,18 @@ reconstruction; it has not been checked against Howard 1972.
 
 ### Risks, cheapest falsification first
 
-1. **`ROS_decrease`, `RF_decrease` (highest risk).**
+1. **`ROS_decrease`, `RF_decrease`: DONE (2026-11-23),
+   `Analysis/HowardDecrease.v`, axiom-free.**
+   - Proved over `SystemTCL`'s own toolkit (`ON`, base ω, `box`, `wm`,
+     `absorb`). They use only laws that base Ω shares, so they port when
+     the vector layer is generalized.
+   - Stated for any k ≤ k1 with 1 ≤ k1 and L = k1+2. Strict decrease at
+     every level ≤ k1.
+   - Hypotheses actually needed: positivity, `F' < F` (respectively
+     `F < F'`), and for `ROS` that the redex reads `Sup f = box 1 ones Fv`.
+     The numeral bound `Nv₀ < Ω^ω` is **not** needed for `RF`: the factor
+     ω^{f₁} in `(f n)₀` is absorbed by the gap at level 1.
+   - Original plan, kept for the record:
    - These can be checked before any notation exists: state them over Ord
      with an abstract base `e(x) = ω^{Ωs⊗x}` and natural arithmetic.
    - **First step of 3b: prove these two semantically.** If they fail,
