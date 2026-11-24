@@ -1,8 +1,7 @@
 # Plan: Howard's T_O and ID₁ⁱ(O), analysed against the Bachmann–Howard ordinal
 
-Status (2026-11-23): milestones 1 and 2 DONE (`Analysis/SystemTO.v`,
-`Analysis/SystemTOModel.v`). 3a design approved; the two
-key decrease lemmas are PROVED (`Analysis/HowardDecrease.v`). Next: rest of 3b.
+Status (2026-11-23): milestones 1, 2, 3a, 3b DONE. Next: 3c (revise
+SystemTO for `Rf`, the assignment `meas`, Gen lemma, `step_decreases`, SN).
 
 Source: W. A. Howard, "A system of abstract constructive ordinals",
 JSL 37 (1972), 355–374. **We do not have the paper yet.** Until we do, the
@@ -55,7 +54,29 @@ record the differences here.
 3. **`Analysis/HowardMeasure.v`.**
    - **3a, paper design: WRITTEN, awaiting the user's go/no-go.** See
      "Milestone 3a design" below.
-   - **3b:** index arithmetic on `BIdx`, and monotonicity of the collapse.
+   - **3b: DONE (2026-11-23).** Three files, all axiom-free:
+     - `Notation/BachmannIdxCantor.v`: with Ω read as `Ωs := ε BHO1`, the
+       normal indices form a Cantor notation system
+       (`BI_has_cantor_decomposition`), so they inherit natural sum,
+       product and ω^x with their laws.
+       - Decomposition: `Ωs^e·ω^γ = ω^(Ωs·e+γ)`, using `omul1`/`onep` for
+         Ω·e and 1+e.
+       - Also: `ilt` is sound for the reading `I`, plus `I_lt_ilt` and
+         `I_inj`.
+     - `Analysis/HowardVectors.v`: SystemTCL's toolkit, made generic over
+       any Cantor system.
+       - The laws of `ω^w ⊗ y` (monotone, strict) come from term-by-term
+         comparison (`shift_aux`), with no interpolants and no EM.
+       - Contains `absorb`, `box`, `S_decrease`, `R_decrease`,
+         `ROS_decrease`, `RF_decrease`; it replaces `HowardDecrease.v`.
+       - **Design change:** the box base stays ω (`wm w y = ω^w ⊗ y`), as
+         in TCL. Ω enters only through the entries; base Ω was not needed.
+     - `Notation/BachmannCollapse.v`:
+       - `coll x = φ_{Ω⊕x}(0)`; `coll_lt`, which is Bachmann's rule through
+         `nest_lt'` (needs only `BI_nf`);
+       - `coll_zcl`: collapse values are closed under +, ω^x and > 1;
+       - coefficient control `Klt_nadd`/`Klt_nmul`/`Klt_oexp`, and
+         `coll_nf`.
    - **3c:** `step_decreases`, `typed_SN`, `meas_below_BHO`, and
      `height_below_BHO`.
 4. **`Analysis/HAO.v`.**
@@ -253,7 +274,7 @@ reconstruction; it has not been checked against Howard 1972.
 ### Risks, cheapest falsification first
 
 1. **`ROS_decrease`, `RF_decrease`: DONE (2026-11-23),
-   `Analysis/HowardDecrease.v`, axiom-free.**
+   `Analysis/HowardDecrease.v`, now generic in `Analysis/HowardVectors.v`.**
    - Proved over `SystemTCL`'s own toolkit (`ON`, base ω, `box`, `wm`,
      `absorb`). They use only laws that base Ω shares, so they port when
      the vector layer is generalized.

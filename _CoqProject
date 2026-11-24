@@ -76,3 +76,4 @@ Ordinal/Notation/BachmannOrderType.v
 Ordinal/Notation/BachmannAbsorb.v
 Ordinal/Notation/BachmannImproper.v
 Ordinal/Notation/BachmannIdxCantor.v
+Ordinal/Notation/BachmannCollapse.v
