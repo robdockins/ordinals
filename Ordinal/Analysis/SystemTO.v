@@ -14,7 +14,7 @@ Import ListNotations.
       [R^O 0_O a b ⇒ a] and
       [R^O (Sup f) a b ⇒ b f (Rf f a b)], and
     - its unfolding [Rf_C : (N → O) → C → GO C → N → C], with
-      [Rf f a b n ⇒ R^O (f n) a b].
+      [Rf f a b n ⇒ R^O (f n) a b] for a numeral [n].
 
     [Rf f a b] is [λn. R^O (f n) a b].  It could be written with the
     combinators, but that term contains the unapplied recursor; as a
@@ -131,7 +131,7 @@ Inductive step : term -> term -> Prop :=
 | st_RO0 C X Y W a b : step (app W (app Y (app X (ROc C) ZOc) a) b) a
 | st_ROS C X Y W V f a b :
     step (app W (app Y (app X (ROc C) (app V Supc f)) a) b) (rostep C f a b)
-| st_RF C X Y W U f a b n :
+| st_RF C X Y W U f a b n m : is_num n = Some m ->
     step (app U (app W (app Y (app X (RFc C) f) a) b) n) (roapp C (app TN f n) a b)
 | st_P1 A B C D X Y Z a b : step (app X (P1c A B) (app Y (app Z (Pc C D) a) b)) a
 | st_P2 A B C D X Y Z a b : step (app X (P2c A B) (app Y (app Z (Pc C D) a) b)) b
@@ -230,8 +230,8 @@ Proof. induction 1; eauto using star, step. Qed.
 Lemma star_app A M M' N N' : star M M' -> star N N' -> star (app A M N) (app A M' N').
 Proof. intros. eapply star_trans; [apply star_app_l | apply star_app_r]; eauto. Qed.
 
-Lemma star_RF C f a b n : star (app TN (rfapp C f a b) n) (roapp C (app TN f n) a b).
-Proof. apply star_one, st_RF. Qed.
+Lemma star_RF C f a b n : star (app TN (rfapp C f a b) (num n)) (roapp C (app TN f (num n)) a b).
+Proof. apply star_one. eapply st_RF, is_num_num. Qed.
 
 Lemma star_RO0 C a b : star (roapp C ZOc a b) a.
 Proof. apply star_one, st_RO0. Qed.
@@ -258,8 +258,8 @@ Inductive par : term -> term -> Prop :=
 | p_RO0 C X Y W a a' b : par a a' -> par (app W (app Y (app X (ROc C) ZOc) a) b) a'
 | p_ROS C X Y W V f f' a a' b b' : par f f' -> par a a' -> par b b' ->
     par (app W (app Y (app X (ROc C) (app V Supc f)) a) b) (rostep C f' a' b')
-| p_RF C X Y W U f f' a a' b b' n n' : par f f' -> par a a' -> par b b' -> par n n' ->
-    par (app U (app W (app Y (app X (RFc C) f) a) b) n) (roapp C (app TN f' n') a' b')
+| p_RF C X Y W U f f' a a' b b' n m : is_num n = Some m -> par f f' -> par a a' -> par b b' ->
+    par (app U (app W (app Y (app X (RFc C) f) a) b) n) (roapp C (app TN f' n) a' b')
 | p_P1 A B C D X Y Z a a' b : par a a' -> par (app X (P1c A B) (app Y (app Z (Pc C D) a) b)) a'
 | p_P2 A B C D X Y Z a b b' : par b b' -> par (app X (P2c A B) (app Y (app Z (Pc C D) a) b)) b'.
 
@@ -287,7 +287,7 @@ Proof.
     apply star_one, st_RS; auto.
   - eapply star_step; [apply st_RO0 | auto].
   - eapply star_step; [apply st_ROS | apply star_rostep; auto].
-  - eapply star_step; [apply st_RF | apply star_roapp; auto using star_app, star_refl].
+  - eapply star_step; [eapply st_RF; eauto | apply star_roapp; auto using star_app, star_refl].
   - eapply star_step; [apply st_P1 | auto].
   - eapply star_step; [apply st_P2 | auto].
 Qed.
@@ -337,7 +337,10 @@ Fixpoint cd (M:term) : term :=
                   end
               | app X K f =>
                   match K with
-                  | RFc C => roapp C (app TN (cd f) (cd c)) (cd a) (cd b)
+                  | RFc C => match is_num c with
+                             | Some _ => roapp C (app TN (cd f) c) (cd a) (cd b)
+                             | None => app W (cd F) (cd c)
+                             end
                   | _ => app W (cd F) (cd c)
                   end
               | _ => app W (cd F) (cd c)
@@ -393,7 +396,10 @@ Definition cd_top (W:ty) (F c:term) : term :=
                   end
               | app X K f =>
                   match K with
-                  | RFc C => roapp C (app TN (cd f) (cd c)) (cd a) (cd b)
+                  | RFc C => match is_num c with
+                             | Some _ => roapp C (app TN (cd f) c) (cd a) (cd b)
+                             | None => app W (cd F) (cd c)
+                             end
                   | _ => app W (cd F) (cd c)
                   end
               | _ => app W (cd F) (cd c)
@@ -468,7 +474,7 @@ Definition app_rest (W:ty) (F c:term) : Prop :=
   (forall Y X A B C a b, F <> app Y (app X (Sc A B C) a) b) /\
   (forall Y X C t a, F = app Y (app X (Rc C) t) a -> is_num t = None) /\
   (forall Y X C t a, F = app Y (app X (ROc C) t) a -> ~ is_ocon t) /\
-  (forall V Y X C f a b, F <> app V (app Y (app X (RFc C) f) a) b) /\
+  (forall V Y X C f a b, F = app V (app Y (app X (RFc C) f) a) b -> is_num c = None) /\
   ((exists A B, F = P1c A B \/ F = P2c A B) -> ~ is_pair c).
 
 Lemma app_view W F c :
@@ -477,7 +483,7 @@ Lemma app_view W F c :
   (exists Y X C t a n, F = app Y (app X (Rc C) t) a /\ is_num t = Some n) \/
   (exists Y X C a, F = app Y (app X (ROc C) ZOc) a) \/
   (exists Y X C V f a, F = app Y (app X (ROc C) (app V Supc f)) a) \/
-  (exists V Y X C f a b, F = app V (app Y (app X (RFc C) f) a) b) \/
+  (exists V Y X C f a b m, F = app V (app Y (app X (RFc C) f) a) b /\ is_num c = Some m) \/
   (exists A B Y Z C D a b, F = P1c A B /\ c = app Y (app Z (Pc C D) a) b) \/
   (exists A B Y Z C D a b, F = P2c A B /\ c = app Y (app Z (Pc C D) a) b) \/
   app_rest W F c.
@@ -511,7 +517,12 @@ Proof.
            ++ match goal with H : app _ _ _ = app _ _ _ |- _ => injection H as <- <- <- <- <-; exact Ha end.
            ++ match goal with H : exists _ _, _ |- _ => destruct H as [? [? [?|?]]]; discriminate end.
       * destruct H0; try (rest; fail).
-        do 5 right; left. eauto 10.
+        destruct (is_num c) as [m|] eqn:E.
+        -- do 5 right; left. eauto 12.
+        -- do 8 right. rewrite cd_app_eq. unfold cd_top. cbv beta iota zeta. rewrite E.
+           repeat split; intros; try discriminate;
+           first [ exact E
+                 | match goal with H : exists _ _, _ |- _ => destruct H as [? [? [?|?]]]; discriminate end ].
 Qed.
 
 Lemma par_atom M N : par M N -> (forall A F c, M <> app A F c) -> N = M.
@@ -613,7 +624,7 @@ Proof.
                                 [[Y [X [C [t [a [n [-> Hn]]]]]]] |
                                 [[Y [X [C [a ->]]]] |
                                 [[Y [X [C [V [f [a ->]]]]]] |
-                                [[V [Y [X [C [f [a [b ->]]]]]]] |
+                                [[V [Y [X [C [f [a [b [m [-> Hm]]]]]]]]] |
                                 [[A [B [Y [Z [C [D [a [b [-> ->]]]]]]]]] |
                                 [[A [B [Y [Z [C [D [a [b [-> ->]]]]]]]]] | [Hcd _]]]]]]]]].
   - simpl in IHF. apply par_K1 in IHF as [a' [E Ha]]. injection E as <-.
@@ -629,7 +640,7 @@ Proof.
     apply par_Sup1 in Ht as [f' [E Hf]]. injection E as <-.
     simpl. apply p_ROS; auto.
   - simpl in IHF. apply par_RF3 in IHF as [f' [a' [b' [E [Hf [Ha Hb]]]]]].
-    injection E as <- <- <-. cd1. apply p_RF; auto.
+    injection E as <- <- <-. cd1. rewrite Hm. eapply p_RF; eauto.
   - simpl in IHc. apply par_Pc2 in IHc as [a' [b' [E [Ha Hb]]]]. injection E as <- <-.
     simpl. apply p_P1. exact Ha.
   - simpl in IHc. apply par_Pc2 in IHc as [a' [b' [E [Ha Hb]]]]. injection E as <- <-.
@@ -643,14 +654,14 @@ Proof.
                  | A B C X Y W a a' b b' c c' Ha IHa Hb IHb Hc IHc
                  | C X Y W t a a' b Ht Ha IHa | C X Y W t n a a' b b' Ht Ha IHa Hb IHb
                  | C X Y W a a' b Ha IHa | C X Y W V f f' a a' b b' Hf IHf Ha IHa Hb IHb
-                 | C X Y W U f f' a a' b b' n n' Hf IHf Ha IHa Hb IHb Hn IHn
+                 | C X Y W U f f' a a' b b' n m Hnm Hf IHf Ha IHa Hb IHb
                  | A B C D X Y Z a a' b Ha IHa | A B C D X Y Z a b b' Hb IHb].
   - apply par_self_cd.
   - destruct (app_view W F c) as [[X [A [B [a ->]]]] | [[Y [X [A [B [C [a [b ->]]]]]]] |
                                   [[Y [X [C [t [a [n [-> Hn]]]]]]] |
                                   [[Y [X [C [a ->]]]] |
                                   [[Y [X [C [V [f [a ->]]]]]] |
-                                  [[V [Y [X [C [f [a [b ->]]]]]]] |
+                                  [[V [Y [X [C [f [a [b [m [-> Hm]]]]]]]]] |
                                   [[A [B [Y [Z [C [D [a [b [-> ->]]]]]]]]] |
                                   [[A [B [Y [Z [C [D [a [b [-> ->]]]]]]]]] | [Hcd _]]]]]]]]].
     + apply par_K1 in HF as [a' [-> Ha]]. simpl in IHF.
@@ -674,7 +685,8 @@ Proof.
       simpl. apply p_ROS; auto.
     + apply par_RF3 in HF as [f' [a' [b' [-> [Hf [Ha Hb]]]]]]. simpl in IHF.
       apply par_RF3 in IHF as [f'' [a'' [b'' [E [Hf' [Ha' Hb']]]]]]. injection E as <- <- <-.
-      cd1. apply p_RF; auto.
+      apply is_num_spec in Hm as Ec. subst c. apply par_num in Hc. subst c'.
+      cd1. rewrite is_num_num. eapply p_RF; eauto using is_num_num.
     + apply par_atom in HF; [|intros; discriminate]. subst F'.
       apply par_Pc2 in Hc as [a' [b' [-> [Ha Hb]]]]. simpl in IHc.
       apply par_Pc2 in IHc as [a'' [b'' [E [Ha' Hb']]]]. injection E as <- <-.
@@ -690,7 +702,7 @@ Proof.
   - simpl. rewrite Ht. repeat apply p_app; auto using p_refl.
   - simpl. exact IHa.
   - simpl. apply par_rostep; auto.
-  - cd1. apply par_roapp; auto. apply p_app; auto.
+  - cd1. rewrite Hnm. apply par_roapp; auto. apply p_app; auto using p_refl.
   - simpl. exact IHa.
   - simpl. exact IHb.
 Qed.
@@ -728,7 +740,7 @@ Proof.
                                 [[Y [X [C [t [a [n [-> Hn]]]]]]] |
                                 [[Y [X [C [a ->]]]] |
                                 [[Y [X [C [V [f [a ->]]]]]] |
-                                [[V [Y [X [C [f [a [b ->]]]]]]] |
+                                [[V [Y [X [C [f [a [b [m [-> Hm]]]]]]]]] |
                                 [[A [B [Y [Z [C [D [a [b [-> ->]]]]]]]]] |
                                 [[A [B [Y [Z [C [D [a [b [-> ->]]]]]]]]] |
                                 [_ [HK [HS [HR [HRO [HRF HP]]]]]]]]]]]]]].
@@ -747,7 +759,7 @@ Proof.
     + rewrite (HR _ _ _ _ _ eq_refl) in *. discriminate.
     + eapply (HRO _ _ _ _ _ eq_refl). left; reflexivity.
     + eapply (HRO _ _ _ _ _ eq_refl). right; eauto.
-    + eapply HRF; reflexivity.
+    + rewrite (HRF _ _ _ _ _ _ _ eq_refl) in *. discriminate.
     + apply HP; [eauto | unfold is_pair; eauto 10].
     + apply HP; [eauto | unfold is_pair; eauto 10].
     + eapply HF; eauto.
@@ -860,7 +872,11 @@ Proof.
       elim (Hn _ (st_P1 _ _ _ _ _ _ _ _ _)).
     + inversion HF; subst. destruct (value_pair _ _ _ _ IHN HN) as [Y [X [C [D [a [b ->]]]]]].
       elim (Hn _ (st_P2 _ _ _ _ _ _ _ _ _)).
-    + elim (Hn _ (st_RF _ _ _ _ _ _ _ _ _)).
+    + assert (EA : A = TN).
+      { assert (H1 := HF). apply typing_app in H1 as [H1 _]. apply typing_app in H1 as [H1 _].
+        apply typing_app in H1 as [H1 _]. inversion H1; subst. unfold RFty in *. congruence. }
+      subst A. destruct (value_nat _ _ IHN HN) as [m ->].
+      elim (Hn _ (st_RF _ _ _ _ _ _ _ _ _ _ (is_num_num m))).
 Qed.
 
 (** ** Evaluation, given strong normalization
