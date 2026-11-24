@@ -77,6 +77,9 @@ Definition cst (M:term) : dval :=
   | Pc A B => Some (existT tyD (TAr A (TAr B (TPr A B))) (fun (x:tyD A) (y:tyD B) => (x, y)))
   | P1c A B => Some (existT tyD (TAr (TPr A B) A) (fun p : tyD A * tyD B => fst p))
   | P2c A B => Some (existT tyD (TAr (TPr A B) B) (fun p : tyD A * tyD B => snd p))
+  | RFc C => Some (existT tyD (TAr (TAr TN TO) (TAr C (TAr (GO C) (TAr TN C))))
+                   (fun (f:nat -> tree) (a:tyD C) (b:(nat -> tree) -> (nat -> tyD C) -> tyD C) (n:nat) =>
+                      treerec (f n) a b))
   | _ => None
   end.
 
@@ -140,16 +143,6 @@ Ltac app_inv :=
   | H : typing _ (app _ _ _) _ |- _ => apply typing_app in H as [? ?]
   end.
 
-Lemma den_rof C f a b vf va vb :
-  den f = Some (existT tyD (TAr TN TO) vf) -> den a = Some (existT tyD C va) ->
-  den b = Some (existT tyD (GO C) vb) ->
-  den (rof C f a b) = Some (existT tyD (TAr TN C) (fun n => treerec (vf n) va vb)).
-Proof.
-  intros Hf Ha Hb. unfold rof; cbv zeta.
-  rewrite !den_app, Hf, Ha, Hb. cbn [den cst]. unfold ROty.
-  repeat rewrite dapp_eq. reflexivity.
-Qed.
-
 Theorem den_step M M' : step M M' -> forall A, typing [] M A -> den M' = den M.
 Proof.
   induction 1; intros T HT.
@@ -170,10 +163,11 @@ Proof.
     destruct (den_typing _ _ H3) as [vf Ef].
     destruct (den_typing _ _ H1) as [va Ea].
     destruct (den_typing _ _ H0) as [vb Eb].
-    unfold rostep. rewrite den_app, den_app.
-    rewrite (den_rof _ _ _ _ _ _ _ Ef Ea Eb).
-    rewrite !den_app, Ef, Ea, Eb. cbn [den cst]. unfold GO in *.
+    unfold rostep, rfapp. rewrite !den_app, Ef, Ea, Eb. cbn [den cst]. unfold ROty, GO in *.
     repeat rewrite dapp_eq. reflexivity.
+  - app_inv. match goal with H : typing _ (RFc _) _ |- _ => inversion H; subst end.
+    unfold RFty, GO in *. unfold roapp.
+    repeat rewrite den_app; den_sub; den_eval.
   - app_inv. match goal with H : typing _ (P1c _ _) _ |- _ => inversion H; subst end.
     match goal with H : typing _ (Pc _ _) _ |- _ => inversion H; subst end.
     repeat rewrite den_app; den_sub; den_eval.
