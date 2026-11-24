@@ -2,8 +2,7 @@
 
 Status (2026-11-24): milestones 1, 2, 3 DONE. Strong normalization of T_O by
 Howard's assignment below the Bachmann–Howard ordinal is proved
-(`Analysis/HowardMeasure.v`). Next: milestone 4 (HAO) — first the open
-question on the numeric Kleene-𝒪 form.
+(`Analysis/HowardMeasure.v`). Next: milestone 5 (Dialectica for HAO into T_O).
 
 Source: W. A. Howard, "A system of abstract constructive ordinals",
 JSL 37 (1972), 355–374. **We do not have the paper yet.** Until we do, the
@@ -97,11 +96,20 @@ record the differences here.
          `μ_nf`, `μ_below_BHO`, `T_value`, `O_value`;
        - `term_height_le_μ`, `height_below_BHO`, `Hts_le_BHO` (the upper
          half of `Hts ≈ BachmannHoward`).
-4. **`Analysis/HAO.v`.**
+4. **`Analysis/HAO.v`: DONE (2026-11-24), axiom-free.**
+   - Sorts N, O, F; terms `tz ts tplus tmult tzO tsup tfap`; the only
+     atoms are N-equations; quantifiers are sorted.
+   - Rules: Heyting arithmetic (sorted), N-induction, O-induction
+     `p_indO`, and countable choice of trees `p_ac`
+     (`∀n∃y^O A → ∃f^F ∀n A[f·n]`). Choice is the only way to form new
+     sequences, so there are no λ-terms and no β-rule.
+   - Sorting side conditions are in the rules; `prov_wf` shows derivable
+     formulas are well-sorted.
    - Three-sorted Heyting arithmetic with sorts N, O and F = N→O, the terms
      `f·n`, `sup f`, `0_O`, and O-induction.
-   - Open question for the user: the numeric Kleene-𝒪 form (needs formalized
-     Kleene application). Proposed as a follow-up, to be confirmed.
+   - **Decided (user, 2026-11-24): three-sorted form now.** The numeric
+     Kleene-𝒪 form (needs formalized Kleene application) is a recorded
+     follow-up.
 5. **`Analysis/DialecticaO.v`.**
    - O-induction is realized by `ROc` (and `Rf`).
    - `HAO_sound`, `HAO_consistent`, and extraction of O-witnesses (height

@@ -33,6 +33,7 @@ Ordinal/Analysis/SystemTO.v
 Ordinal/Analysis/SystemTOModel.v
 Ordinal/Analysis/HowardVectors.v
 Ordinal/Analysis/HowardMeasure.v
+Ordinal/Analysis/HAO.v
 
 Ordinal/VeblenDefs.v
 Ordinal/VeblenClassical.v
