@@ -1,7 +1,7 @@
 # Plan: Howard's T_O and ID₁ⁱ(O), analysed against the Bachmann–Howard ordinal
 
 Status (2026-11-23): milestones 1 and 2 DONE (`Analysis/SystemTO.v`,
-`Analysis/SystemTOModel.v`). Next: the 3a paper design (go/no-go).
+`Analysis/SystemTOModel.v`). 3a design WRITTEN (below), awaiting go/no-go.
 
 Source: W. A. Howard, "A system of abstract constructive ordinals",
 JSL 37 (1972), 355–374. **We do not have the paper yet.** Until we do, the
@@ -52,8 +52,8 @@ record the differences here.
    - Examples: `term_height_Jt` (J n has height n) and `term_height_SupJ`
      (Sup J has height ω).
 3. **`Analysis/HowardMeasure.v`.**
-   - **3a, paper design (go/no-go checkpoint):** record it here before
-     writing proofs.
+   - **3a, paper design: WRITTEN, awaiting the user's go/no-go.** See
+     "Milestone 3a design" below.
    - **3b:** index arithmetic on `BIdx`, and monotonicity of the collapse.
    - **3c:** `step_decreases`, `typed_SN`, `meas_below_BHO`, and
      `height_below_BHO`.
@@ -80,3 +80,200 @@ record the differences here.
   `R^O (f n) a b` uniformly in n: this is where Ω enters (3a).
 - **Values.** `v_RO1`/`v_RO2` carry `value t`, so that
   `closed_normal_value` can show that a stuck `R^O t a b` is impossible.
+
+## Milestone 3a design: the ordinal assignment for T_O
+
+Status: proposed (2026-11-23), not yet approved. This is our
+reconstruction; it has not been checked against Howard 1972.
+
+### Recap: what `SystemTCL.v` does
+
+- Each term gets a vector `meas M : nat → ON`, one entry per type level.
+- Application at an argument type of level n is `box n f g`:
+  - above level n, the function's entries;
+  - at level i ≤ n, `ω^(box (i+1)) ⊗ (f i ⊕ g i)`.
+- Special values for the recursor on N:
+  - unapplied `R` gets `gen = ω` at the top level of its type, k+2;
+  - `R n̄` gets `vspec = n+1` there.
+- `step_decreases`: each step gives `decr (lev A)`, meaning at most
+  equal at every level up to the type's level, and strictly smaller at
+  level 0.
+- SN follows by well-founded induction on level 0.
+- Two things make the recursor on N work:
+  - the step `R (n+1) a b ⇒ b n (R n a b)` leaves `R` *applied to a
+    numeral*, so the drop n+2 → n+1 pays for the second copy of b;
+  - the numeral is coupled to its special value: `meas (num n) 0 < ω^(n+1)`
+    (`num_meas`).
+
+### Three obstructions, and how the design meets them
+
+**O1. The combinator term for `λn. R^O (f n) a b` contains `R^O` unapplied.**
+- Milestone 1's contractum is `rostep = b f (rof f a b)`, with
+  `rof = S(S(S(K R^O) f)(K a))(K b)`.
+- Unapplied `R^O` has to carry a value above every specialized one (the
+  analogue of `ω ≥ n+1`), so the contractum would contain that large
+  value while the redex contains only a specialized one.
+- *Fix:* add a constant
+  `Rf_C : (N→O) → C → GO C → N → C`, with steps
+  - `R^O (Sup f) a b ⇒ b f (Rf f a b)`,
+  - `Rf f a b n ⇒ R^O (f n) a b`.
+- Semantics are unchanged: `den (Rf) = λf a b n. treerec (f n) a b`.
+- T_O as stated in milestone 1 embeds into the new system, since `Rf` is
+  definable there. This changes milestones 1 and 2; see "Changes to
+  milestones 1–2" below.
+
+**O2. The specialized values must be countable, so they need a collapse.**
+- Unapplied `R^O` and `Rf` get Ω at the top level L of their type.
+- Then `R^O t` and `Rf f` need values below Ω that still depend on the
+  argument:
+  - `F(t) := φ_{Ω ⊕ t₀}(0)`;
+  - `F'(f) := φ_{Ω ⊕ β_f}(0)`, with `β_f := Ω^{f₁} ⊗ (f₀ ⊕ Ω^ω)`;
+  - here x_i is `meas x i`.
+- The two inequalities the steps need:
+  - `F(f n) < F'(f) < F(Sup f)`;
+  - `F` and `F'` are monotone under steps of their argument.
+- These are ilt-inequalities between the indices, transferred through the
+  collapse. φ is not monotone in index order in general (a large
+  coefficient breaks it). It is monotone under Bachmann's coefficient
+  condition, which is `nest_lt` (`Notation/BachmannNotation.v`): if
+  `T <ilt T'` and every coefficient of T is below `φ_{T'}(0)`, then
+  `φ_T(0) < φ_{T'}(0)`. `nest_lt` only uses `BI_nf` of both indices.
+- *Coefficient control (lemma Gen):* every coefficient of every entry of
+  `meas x` is built by `⊕` from:
+  - the specialized values (generators) of the `R^O s` and `Rf g`
+    subterms of x;
+  - 1, ω, and numerals.
+  
+  Every generator subterm s of x has `s₀ <ilt x₀`. By induction on the
+  size of s, for any normal T with `Ω ⊕ x₀ ≤ T`, every generator of x is
+  below `φ_T(0)`. Hence (`φ_T(0)` being closed under `⊕`) every
+  coefficient of `Ω ⊕ x₀` is below it.
+- Consequences:
+  - each `F(t)` is a *normal* notation (take `T = Ω ⊕ t₀`);
+  - every needed inequality has the form "smaller index, generators below
+    the target", so `nest_lt` applies.
+  
+  Generators need no tracking across reduction steps: a new specialized
+  value in the reduct, such as `F(d)` after `S R^O g d ⇒ R^O d (g d)`,
+  comes from a subterm of the redex, so it is already below the redex's
+  collapse.
+
+**O3. Unpacking `Sup f` raises f's level.**
+- In TCL, O would sit at level 0, like N. Then `R^O (Sup f)` reads only
+  `(Sup f)₀`, while the contractum hands f (type N→O, level 1) to b.
+  f's level-1 entry f₁ then appears at level 1 of the contractum but
+  nowhere at level 1 of the redex.
+- A countable specialized value cannot pay for it: f₁ can exceed Ω^{Ω}
+  when f contains unapplied recursors, and the drop `F(Sup f) → F'(f)` only
+  gives towers of countable height.
+- *Fix:* set `lev O := 1`. Then:
+  - `lev (N→O) = 1`, and `Sup f = box 1 ones f` keeps f at levels 0 and 1;
+  - `R^O t` is `box 1 (rspec L (F t)) (meas t)`;
+  - `Rf f` is `box 1 (rfspec L (F' f)) (meas f)`;
+  - `decr (lev O) = decr 1` gives the level-1 monotonicity that the
+    right-congruence case for `R^O t` needs.
+- Now f sits at the same levels on both sides, and it is larger on the
+  redex side (`(Sup f)ᵢ > fᵢ`, i = 0,1). The gap `F'(f) < F(Sup f)` at
+  level L only has to pay for duplicating b and f, which is the same job as
+  in `R_decrease` and `S_decrease`.
+
+### The assignment
+
+- **Ordinals.** Entries are normal indices (`BIdx`, `BI_nf`): base-Ω
+  Cantor normal forms with `BSmall` coefficients.
+- **Base of the box.** `wm w y := Ω^w ⊗ y` instead of `ω^w ⊗ y`. Ω^w is
+  just `BIC w 1 BIZ`, and `Ω^w ⊗ y` only shifts y's exponents by `⊕ w`, so
+  no general index multiplication and no ω^x on indices are needed. Every
+  TCL lemma about `wm` uses only properties that hold for any exponential
+  base:
+  - monotonicity, `x ≤ Ω^x`, `Ω^a ⊗ Ω^b = Ω^{a⊕b}`, distributivity;
+  - absorption: finitely many items `≤ Ω^E ⊗ y` sum to `< Ω^L ⊗ y` when
+    `E < L`.
+- **Levels.** As in TCL, except `lev TO = 1`. L is the top level of the
+  types of `R^O_C` and `Rf_C`, both `S (lev (GO C)) = max(3, k+2)`.
+- **meas.**
+  - The N-recursor is unchanged (`gen`, `vspec`).
+  - `ROc C` and `RFc C` get `genΩ`: Ω at L, 1 elsewhere.
+  - `app _ (ROc C) t` gets `box 1 (rspec L (F t)) (meas t)`, always: the
+    specialized value is used whatever t is, so no "generic" case arises.
+  - `app _ (RFc C) f` gets `box 1 (rfspec L (F' f)) (meas f)`.
+  - Every other application gets `box (lev A)`.
+- **Collapse.** `cμ(M) := BN (Ω ⊕ meas M 0) BZ`, so `F(t) = cμ(t)`.
+- **Semantics for the arithmetic.** `I : BIdx → Ord` with Ω read as
+  `Ωs := BHO1`, which is an ε-number above every `BS_denote`
+  (`BNotation_bounded`):
+  `I(Ω^e·c + r) = ω^{Ωs ⊗ I e} ⊗ c ⊕ I r`.
+  - The vector lemmas are proved in Ord through I, as TCL does with `sz`.
+  - `ilt` on normal forms reflects `<` under I, since all coefficients are
+    `< Ωs`. That is how semantic decreases become the `ilt` that `nest_lt`
+    needs.
+
+### Proof obligations (3b/3c) and sketches
+
+1. **Index toolkit (3b).**
+   - `iadd` (merge, via `BS_nadd` and `cmpI`), `ishift w y = Ω^w ⊗ y`,
+     constants; all preserve `BI_nf`.
+   - Reflection under I: `I(iadd x y) ≈ I x ⊕ I y` and
+     `I(ishift w y) ≈ ω^{Ωs⊗I w} ⊗ I y`.
+   - Ord facts needed: `⊗` distributes over `⊕`,
+     `ω^a ⊗ ω^b ≈ ω^{a⊕b}`, `Ωs ⊗ (a⊕b) ≈ Ωs⊗a ⊕ Ωs⊗b`. Some may need
+     proving from `NaturalProduct.v`.
+   - `ilt ↔ <` under I for normal indices; `Klt z` preserved by `iadd` and
+     `ishift` when z is closed under `⊕`.
+2. **Vector layer.** Port `vec`, `box`, `absorb`, `S_decrease` and
+   `R_decrease` to index entries. Preferably state them once, for an
+   abstract base: a strictly monotone exp with the laws above, and
+   instantiate.
+3. **New combinatorial lemmas.**
+   - `ROS_decrease`: the redex `box (L-1) (box k (box 1 (rspec F) S) A) B`
+     dominates the contractum `box k₁ (box 1 B Fv) (box (L-1) (box k
+     (box 1 (rfspec F') Fv) A) B)` at levels ≤ k = lev C, strictly at
+     level 0. Hypotheses: `F' < F`, and `Sᵢ ≥ Ω ⊗ (1 ⊕ Fvᵢ)` (i = 0,1).
+     Here S stands for `meas (Sup f)` and Fv for `meas f`.
+   - `RF_decrease`: the redex `box 0 (box (L-1) (box k (box 1 (rfspec F')
+     Fv) A) B) Nv` dominates the contractum `box (L-1) (box k (box 1 (rspec
+     F) (box 0 Fv Nv)) A) B`. Hypotheses: `F < F'`, numeral bound
+     `Nv₀ < Ω^ω`, and `Ω^{M₁} ≤ Ω ⊗ M₀` for every vector, to bound the
+     factor `Ω^{f₁}` in `(f n)₀`.
+   - Both have the shape of `R_decrease` (one Ω-power gap at level L-1,
+     propagated down, absorbing finitely many additive copies).
+4. **Gen** (O2), and **collapse monotonicity**: if `x₀' <ilt x₀` and the
+   generators of x' are below `cμ(x)`, then `cμ(x') < cμ(x)`.
+5. **`step_decreases`** for all rules, as in TCL, plus:
+   - `meas_app_le`: `rspec`/`rfspec ≤ genΩ`;
+   - the right-congruence cases for `R^O t` and `Rf f` (F, F' monotone).
+6. **Main results.**
+   - `cμ(M') < cμ(M)` for every step, so `typed_SN` follows by
+     well-founded induction on `BS_denote (cμ M) < BHO1 ≈ BachmannHoward`.
+     This is TI on notations below BHO.
+   - `height_below_BHO`: `height (den t) ≤ BS_denote (cμ t)`, by induction
+     on `cμ`, using `F(f n) < F'(f) < F(Sup f)`.
+
+### Risks, cheapest falsification first
+
+1. **`ROS_decrease`, `RF_decrease` (highest risk).**
+   - These can be checked before any notation exists: state them over Ord
+     with an abstract base `e(x) = ω^{Ωs⊗x}` and natural arithmetic.
+   - **First step of 3b: prove these two semantically.** If they fail,
+     return to the user before building the notation layer.
+2. **ε-ness of `cμ`.** `BN_eps` assumes `BS_nf`, which is what Gen
+   establishes. We need a version that assumes only the shape of the
+   index, or a reordering of the argument.
+3. **Index reflection with `Ωs = BHO1`.** Routine but long, comparable to
+   `CantorProduct.v` for VForms.
+4. **Deviation from Howard.**
+   - `Rf` is a new constant (O1) and `lev O = 1` (O3). Howard's system may
+     avoid one or both.
+   - Compare against the paper when it arrives.
+
+### Changes to milestones 1–2 if approved
+
+- `SystemTO.v`:
+  - add `RFc` (typing, the step `st_RF`), and change `st_ROS` to the
+    contractum `b f (Rf f a b)`;
+  - drop `rof`/`star_rof`;
+  - add values `v_RF`…`v_RF3`; extend `cd`, `app_view` and the `par`
+    lemmas.
+- `SystemTOModel.v`: add `cst (RFc C)`, and two `den_step` cases.
+- `deltat` is unaffected (its step function ignores the recursive
+  argument).
