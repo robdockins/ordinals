@@ -1,7 +1,7 @@
 # Plan: Howard's T_O and ID₁ⁱ(O), analysed against the Bachmann–Howard ordinal
 
-Status (2026-11-23): milestone 1 DONE (`Analysis/SystemTO.v`). Next:
-milestone 2 (model and heights), then the 3a paper design.
+Status (2026-11-23): milestones 1 and 2 DONE (`Analysis/SystemTO.v`,
+`Analysis/SystemTOModel.v`). Next: the 3a paper design (go/no-go).
 
 Source: W. A. Howard, "A system of abstract constructive ordinals",
 JSL 37 (1972), 355–374. **We do not have the paper yet.** Until we do, the
@@ -39,12 +39,18 @@ record the differences here.
    - Derived functions: `Jt` (`Jt_0`, `Jt_S`) and `deltat` (`deltat_0`,
      `deltat_Sup`).
    - All axiom-free.
-2. **`Analysis/SystemTOModel.v`.**
-   - Rocq-type model: N = nat, O = Brouwer trees, arrows and products as
-     usual.
-   - `denote`, preserved by `step`.
-   - `height : tree → Ord`, `term_height`, and `Hts := sup` of the term
-     heights.
+2. **`Analysis/SystemTOModel.v`: DONE.**
+   - `tyD` reads types as Rocq types (`tree` = Brouwer trees).
+   - `den : term → option {A & tyD A}` is typed by inference, with the
+     checks decided by `ty_eq_dec` and UIP_dec, so no axioms.
+   - Lemmas: `den_typing`, `den_step`/`den_star` (reduction preserves
+     denotations, with no funext needed).
+   - Heights: `height` (`tsup f` = `ord nat (height ∘ f)`),
+     `term_height`, `term_height_star`, `term_height_Sup`.
+   - `Hts := ord CTO term_height`, the strict supremum, with
+     `term_height_lt_Hts` and `Hts_least`.
+   - Examples: `term_height_Jt` (J n has height n) and `term_height_SupJ`
+     (Sup J has height ω).
 3. **`Analysis/HowardMeasure.v`.**
    - **3a, paper design (go/no-go checkpoint):** record it here before
      writing proofs.
