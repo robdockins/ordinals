@@ -89,6 +89,7 @@ MODULES = {
     "Notation.BachmannImproper": "Notation/Bachmann/Improper.lean",
     "Notation.NaturalExpNotation": "Notation/NaturalExpNotation.lean",
     "Analysis.PeanoArith": "Analysis/PeanoArith.lean",
+    "Analysis.HowardVectors": "Analysis/HowardVectors.lean",
     "Analysis.SystemTCL": "Analysis/SystemTCL.lean",
     "Analysis.Dialectica": "Analysis/Dialectica.lean",
     "Analysis.HereditarySubst": "Analysis/HereditarySubst.lean",

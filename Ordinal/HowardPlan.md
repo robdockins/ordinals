@@ -1,8 +1,10 @@
 # Plan: Howard's T_O and ID₁ⁱ(O), analysed against the Bachmann–Howard ordinal
 
-Status (2026-11-24): milestones 1, 2, 3 DONE. Strong normalization of T_O by
+Status (2026-11-24): milestones 1–5 DONE. Strong normalization of T_O by
 Howard's assignment below the Bachmann–Howard ordinal is proved
-(`Analysis/HowardMeasure.v`). Next: milestone 6 (term heights reach BHO), then 7 (Lean port).
+(`Analysis/HowardMeasure.v`), and with it the consistency of HAO
+(`Analysis/DialecticaO.v`). Next: milestone 6 (term heights reach BHO), then
+7 (Lean port).
 
 Source: W. A. Howard, "A system of abstract constructive ordinals",
 JSL 37 (1972), 355–374. **We do not have the paper yet.** Until we do, the
@@ -129,6 +131,13 @@ record the differences here.
      the types O_{k+1} = O_k → O_k.
    - `Hts ≈ BachmannHoward`.
 7. **Lean port and README.**
+   - Done early: `Analysis/HowardVectors.lean` (all 114 declarations, axiom
+     free). `SystemTCL` now instantiates `HowardVectors` with the normal V
+     forms, in Rocq and in Lean, instead of carrying its own copy of the
+     toolkit. In Lean the order laws of `ω^w ⊗ y` also go through
+     `shift_aux`: the generic `cantor_nmul_reflects` needs interpolants.
+   - Remaining: SystemTO, SystemTOModel, BachmannIdxCantor,
+     BachmannCollapse, HowardMeasure, HAO, DialecticaO (and HowardLower).
 
 ## Design notes
 

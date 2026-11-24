@@ -60,6 +60,7 @@ import ConstructiveOrdinals.Notation.Bachmann.Absorb
 import ConstructiveOrdinals.Notation.Bachmann.Improper
 import ConstructiveOrdinals.Notation.NaturalExpNotation
 import ConstructiveOrdinals.Analysis.PeanoArith
+import ConstructiveOrdinals.Analysis.HowardVectors
 import ConstructiveOrdinals.Analysis.SystemTCL
 import ConstructiveOrdinals.Analysis.Dialectica
 import ConstructiveOrdinals.Analysis.HereditarySubst

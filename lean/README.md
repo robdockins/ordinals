@@ -120,6 +120,7 @@ repository root) and `coqc` on the path. CI
 | `Notation/BachmannImproper.v` | `Notation/Bachmann/Improper.lean` | done |
 | `Notation/NaturalExpNotation.v` | `Notation/NaturalExpNotation.lean` | done |
 | `Analysis/PeanoArith.v` | `Analysis/PeanoArith.lean` | done |
+| `Analysis/HowardVectors.v` | `Analysis/HowardVectors.lean` | done |
 | `Analysis/SystemTCL.v` | `Analysis/SystemTCL.lean` | done |
 | `Analysis/Dialectica.v` | `Analysis/Dialectica.lean` | done |
 | `Analysis/HereditarySubst.v` | `Analysis/HereditarySubst.lean` | done |
