@@ -1,10 +1,10 @@
 # Plan: Howard's T_O and ID₁ⁱ(O), analysed against the Bachmann–Howard ordinal
 
-Status (2026-11-24): milestones 1–5 DONE. Strong normalization of T_O by
+Status (2026-11-24): milestones 1–6 DONE: `Hts ≈ BachmannHoward`
+(`Analysis/HowardLower.v`). Strong normalization of T_O by
 Howard's assignment below the Bachmann–Howard ordinal is proved
 (`Analysis/HowardMeasure.v`), and with it the consistency of HAO
-(`Analysis/DialecticaO.v`). Next: milestone 6 (term heights reach BHO), then
-7 (Lean port).
+(`Analysis/DialecticaO.v`). Next: milestone 7 (Lean port).
 
 Source: W. A. Howard, "A system of abstract constructive ordinals",
 JSL 37 (1972), 355–374. **We do not have the paper yet.** Until we do, the
@@ -430,5 +430,39 @@ of T. Folding is `a (κ a)`.
      constant (it expands the bracket abstraction, which took minutes);
      rewrite with `typing_closed`. Avoid `repeat econstructor` on typing
      goals with unknown argument types.
-3. Codes and closure under the tree operations (6b).
+3. Codes and closure under the tree operations (6b). Refined design:
+   - Relations ρ ⊆ term × BOrd are required to be closed backward under
+     `star` (with typing) and **downward under `bsub`**:
+     `ρ r T → bsub T' T → ρ r T'`. Then `rep` is also downward closed, which
+     absorbs the gap `height (Sup g) ≈ ord nat (height ∘ g)` (only `≈`,
+     since `term_height` does not compute), via `bsub_embed`,
+     `bsub_badd_r`, `bsub_bmul_r` and `bsub_bexpΩ`.
+   - Base relation: `ρ₀ r T := ∀ T', bsub T' T → bfam T' → Maj r (bphi
+     powOmega T')`. Its algebra (`CFE` on the union of the small family and
+     the diagonals `u ↦ B n u 0` of the big family) respects ρ₀: kids of
+     `T' ⊑ T` are `⊑` kids of T, and `bfam T'` gives monotone components.
+   - covers ρ fam T: each small kid of T has some `n` with
+     `ρ (π₁ fam n) kid`; each Ω-family `c` has some `n` with
+     `∀ closed u : O, ρ (π₂ fam n u) (bbigSz T c (term_height u))`.
+   - Family unions: the N-recursor enumerates pairs along diagonals,
+     `UNION : (N → N → X) → N → X`; binary unions go through a two-element
+     family. Composition `S (K g) f` and pairing `Pc a` avoid binders inside
+     open terms.
+   - Operations: zero, lub (union), node, sup, succ, add (`κ_M a ∪
+     κ_P (a_M)`), `bmul P (embed t)` (by R^O on t, at type KC R), `bmul P Ω`,
+     Ω, and the bexpΩ algebra at level `KC R`.
 4. `btower n` at level n, `height_cofinal`, `Hts ≈ BachmannHoward`.
+
+**Steps 3–4 DONE (2026-11-24), axiom-free.**
+- `Analysis/HowardLowerFam.v`: `COMP`, the diagonal enumeration of pairs
+  (`enum_onto`), `UNION`/`UNION2` with hit lemmas.
+- `Analysis/HowardLowerCodes.v`: `rep`, `good`, `covers`; codes and
+  representation lemmas `rep_empty`, `rep_node`, `rep_lub`, `rep_sup`,
+  `rep_succ`, `rep_add`, `rep_emb`, `rep_Omega`, `rep_mule`, `rep_mulO`,
+  `rep_exp` (the bexpΩ algebra at level `KC R`); `lvl`, `tcode`,
+  `rep_tcode m k : rep (lvl k) (tcode m k) (btower m)`.
+- `Analysis/HowardLower.v`: the evaluation algebra `ALG0` (`CFE` on the
+  small family united with the diagonals of the big family) respects ρ₀;
+  `Maj_tower m : Maj (PHIT m) (φ_{btower m})`;
+  `BachmannHoward_le_Hts`, **`Hts_BachmannHoward : Hts ≈ BachmannHoward`**,
+  and `height_cofinal : α < BHO → ∃ closed M : O, α ≤ term_height M`.

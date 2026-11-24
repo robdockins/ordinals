@@ -38,6 +38,9 @@ Ordinal/Analysis/DialecticaO.v
 Ordinal/Analysis/HowardLowerKit.v
 Ordinal/Analysis/HowardLowerCFE.v
 Ordinal/Analysis/HowardLowerVeblen.v
+Ordinal/Analysis/HowardLowerFam.v
+Ordinal/Analysis/HowardLowerCodes.v
+Ordinal/Analysis/HowardLower.v
 
 Ordinal/VeblenDefs.v
 Ordinal/VeblenClassical.v
