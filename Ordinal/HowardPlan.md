@@ -2,7 +2,7 @@
 
 Status (2026-11-24): milestones 1, 2, 3 DONE. Strong normalization of T_O by
 Howard's assignment below the Bachmann–Howard ordinal is proved
-(`Analysis/HowardMeasure.v`). Next: milestone 5 (Dialectica for HAO into T_O).
+(`Analysis/HowardMeasure.v`). Next: milestone 6 (term heights reach BHO), then 7 (Lean port).
 
 Source: W. A. Howard, "A system of abstract constructive ordinals",
 JSL 37 (1972), 355–374. **We do not have the paper yet.** Until we do, the
@@ -110,10 +110,20 @@ record the differences here.
    - **Decided (user, 2026-11-24): three-sorted form now.** The numeric
      Kleene-𝒪 form (needs formalized Kleene application) is a recorded
      follow-up.
-5. **`Analysis/DialecticaO.v`.**
-   - O-induction is realized by `ROc` (and `Rf`).
-   - `HAO_sound`, `HAO_consistent`, and extraction of O-witnesses (height
-     below BHO).
+5. **`Analysis/DialecticaO.v`: DONE (2026-11-24), axiom-free.**
+   - Port of `Dialectica.v` to T_O and to sorted variables: the variable
+     environment is `Vty Δ` (`sty`: N ↦ N, O ↦ O, F ↦ N→O) instead of all-N.
+   - Well-sortedness enters through `DT` (typed matrices) and as hypotheses
+     of the rules that need it; `HAO_sound` supplies it via `prov_wf`.
+   - New realizers:
+     - `R_indO`: tree induction, by `R^O`. Correctness by well-founded
+       induction on `HowardMeasure.μ`, using `μ_branch`; the branch index
+       is evaluated to a numeral first, because `Rf` fires on numerals only.
+     - `R_ac`: choice, `Φ ↦ (π₁∘Φ, π₂∘Φ)`, with the counterexample passed
+       back unchanged.
+   - Main results: `HAO_sound` and `HAO_consistent : ~ HAO Δ [] Bot`.
+   - Not done yet: a stated extraction corollary for `∃x^O` (any closed
+     tree term already has height < BHO by `height_below_BHO`).
 6. **`Analysis/HowardLower.v`.**
    - `height_cofinal`: Ω-families of `tower n` are coded by functionals at
      the types O_{k+1} = O_k → O_k.
