@@ -1,7 +1,9 @@
 # Plan: Howard's T_O and ID₁ⁱ(O), analysed against the Bachmann–Howard ordinal
 
-Status (2026-11-23): milestones 1, 2, 3a, 3b DONE. Next: 3c (revise
-SystemTO for `Rf`, the assignment `meas`, Gen lemma, `step_decreases`, SN).
+Status (2026-11-24): milestones 1, 2, 3 DONE. Strong normalization of T_O by
+Howard's assignment below the Bachmann–Howard ordinal is proved
+(`Analysis/HowardMeasure.v`). Next: milestone 4 (HAO) — first the open
+question on the numeric Kleene-𝒪 form.
 
 Source: W. A. Howard, "A system of abstract constructive ordinals",
 JSL 37 (1972), 355–374. **We do not have the paper yet.** Until we do, the
@@ -77,15 +79,31 @@ record the differences here.
        - `coll_zcl`: collapse values are closed under +, ω^x and > 1;
        - coefficient control `Klt_nadd`/`Klt_nmul`/`Klt_oexp`, and
          `coll_nf`.
-   - **3c:** `step_decreases`, `typed_SN`, `meas_below_BHO`, and
-     `height_below_BHO`.
+   - **3c: DONE (2026-11-24).**
+     - `SystemTO.v` revised:
+       - the constant `Rf` replaces the combinator term `rof` (design O1);
+       - `Rf f a b n` fires only on numerals `n` (found during 3c: the
+         bound `F(f n) < F'(f)` holds uniformly over numerals only, as for
+         Howard's recursor on N);
+       - `cd` is written with explicit nested matches and unfolded one
+         step at a time (`cd_app_eq`, `cd1`); evarconv/`simpl` on symbolic
+         `cd` terms blew up exponentially.
+     - `Analysis/HowardMeasure.v`, axiom-free:
+       - `meas`, with `lev O = 1`;
+       - `Fe` (the collapse as a countable entry, normalized by `normSX`),
+         `β`;
+       - `meas_Klt` and `gens_below` (the Gen lemma);
+       - `β_lt`, `step_decreases` (all rules), `μ_decreases`, `typed_SN`,
+         `μ_nf`, `μ_below_BHO`, `T_value`, `O_value`;
+       - `term_height_le_μ`, `height_below_BHO`, `Hts_le_BHO` (the upper
+         half of `Hts ≈ BachmannHoward`).
 4. **`Analysis/HAO.v`.**
    - Three-sorted Heyting arithmetic with sorts N, O and F = N→O, the terms
      `f·n`, `sup f`, `0_O`, and O-induction.
    - Open question for the user: the numeric Kleene-𝒪 form (needs formalized
      Kleene application). Proposed as a follow-up, to be confirmed.
 5. **`Analysis/DialecticaO.v`.**
-   - O-induction is realized by `ROc`.
+   - O-induction is realized by `ROc` (and `Rf`).
    - `HAO_sound`, `HAO_consistent`, and extraction of O-witnesses (height
      below BHO).
 6. **`Analysis/HowardLower.v`.**
