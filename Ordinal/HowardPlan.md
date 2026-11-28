@@ -541,6 +541,15 @@ of T. Folding is `a (κ a)`.
     T_O reduction only fires on numerals. These are Howard's equation axioms
     (2.12), (2.20). Sound because closed instances are joinable
     (`ostep_join`, `ostar_value`).
-- **Not covered:** the lower half (Thm 4.3: TI provable for every α <
-  BHO) needs Gerber's/Buchholz's well-ordering proof in ID₁; recorded
-  follow-up.
+- **Not covered (deferred, user decision 2026-11-28):** the lower half
+  (Thm 4.3: TI provable for every α < BHO).
+  - Route 1, faithful: Gerber's/Buchholz's well-ordering proof inside HAO,
+    with the notation system coded in T_O. Estimated 8–15k lines plus
+    2–4k of infrastructure.
+  - Route 2, cheap: the subtree relations of the closed trees from
+    milestone 6 (decidable relations on node codes), with TI proved by
+    O-induction; combined with `height_cofinal` it gives the
+    characterization of Thm 4.3. Estimated 1.5–3k lines; the bulk is an
+    arithmetic library inside HAO (pairing and its inverses for variable
+    arguments), since HAO has no tree equality and is intensional
+    (choice-sequence addresses don't work for extraction).

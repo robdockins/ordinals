@@ -58,6 +58,8 @@ import ConstructiveOrdinals.Notation.Bachmann.Interpolants
 import ConstructiveOrdinals.Notation.Bachmann.OrderType
 import ConstructiveOrdinals.Notation.Bachmann.Absorb
 import ConstructiveOrdinals.Notation.Bachmann.Improper
+import ConstructiveOrdinals.Notation.Bachmann.IdxCantor
+import ConstructiveOrdinals.Notation.Bachmann.Collapse
 import ConstructiveOrdinals.Notation.NaturalExpNotation
 import ConstructiveOrdinals.Analysis.PeanoArith
 import ConstructiveOrdinals.Analysis.HowardVectors

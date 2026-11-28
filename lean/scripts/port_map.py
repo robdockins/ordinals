@@ -87,6 +87,8 @@ MODULES = {
     "Notation.BachmannOrderType": "Notation/Bachmann/OrderType.lean",
     "Notation.BachmannAbsorb": "Notation/Bachmann/Absorb.lean",
     "Notation.BachmannImproper": "Notation/Bachmann/Improper.lean",
+    "Notation.BachmannIdxCantor": "Notation/Bachmann/IdxCantor.lean",
+    "Notation.BachmannCollapse": "Notation/Bachmann/Collapse.lean",
     "Notation.NaturalExpNotation": "Notation/NaturalExpNotation.lean",
     "Analysis.PeanoArith": "Analysis/PeanoArith.lean",
     "Analysis.HowardVectors": "Analysis/HowardVectors.lean",
