@@ -26,7 +26,20 @@ From Ordinal Require Import Analysis.SystemTOTerms.
 
     There is no equality at higher types and no extensionality; this is
     the intensional theory interpreted by Dialectica in T_O
-    ([DialecticaO]).  An earlier version had only numbers in its atoms,
+    ([DialecticaO]).
+
+    Comparison with Howard (1972): his theory U has two sorts (numbers,
+    and trees [W]) with function constants for primitive and transfinite
+    recursion and the observers [ρ] (minimal or not) and [δ] (immediate
+    predecessors); its existence principle is the axiom of "ω upper
+    bounds" (1.2), [∀u∃X D(u,X) → ∃Z∀u(ρZ = 0 ∧ D(u, Z_u))], which is
+    choice from [N] to [O] followed by [Sup].  He interprets U in [V*]:
+    finite types over [V], prime formulas equations at type [N], and the
+    characterization axioms [C ↔ C_D] of the functional interpretation.
+    The present theory lies between them: it has all finite types and
+    choice in all types (as [V*] does), but not the full scheme
+    [C ↔ C_D] (independence of premise, Markov's principle).  [ρ] and
+    [δ] are definable with [R^O].  An earlier version had only numbers in its atoms,
     so that no formula could observe a tree; see [HowardPlan.md].
 
     Variables are de Bruijn indices; a context [Δ] gives their types.

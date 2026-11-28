@@ -30,7 +30,23 @@ From Ordinal Require Import Analysis.HowardLowerCodes.
     [φ_{ε_{Ω+1}}(0)] is the supremum of the iterates of finite
     compositions of these functions, so it is below the supremum [Hts]
     of the heights of closed terms of type [O] ([BachmannHoward_le_Hts]).
-    With the upper bound of [HowardMeasure], [Hts ≈ BachmannHoward]. *)
+    With the upper bound of [HowardMeasure], [Hts ≈ BachmannHoward].
+
+    This is Howard's Theorem 4.4 ("A system of abstract constructive
+    ordinals", JSL 37, 1972) for T_O.  Howard proves the lower half
+    indirectly: transfinite induction up to any ordinal below the
+    Bachmann–Howard ordinal is provable in Heyting arithmetic with the
+    accessibility predicate (by Gerber's well-ordering proof), and the
+    functional interpretation turns such proofs into closed terms of
+    large size (his Theorems 4.1 and 4.3).  Here the terms are built
+    directly.  Howard measures a tree by its size, with minimal objects of
+    size 1, which is [1 + height]; the suprema agree since the
+    Bachmann–Howard ordinal is a limit.  Howard writes the ordinal as
+    Bachmann's [φ_c(1)], [c = ε_{Ω+1}], in Bachmann's numbering; here it
+    is [bphi powOmega bεΩ1 0] ([BachmannHoward], certified against
+    Bachmann's definition in [BachmannAgree]).  The two notations are
+    identified by the standard calibration, not by a proof in this
+    development. *)
 
 Open Scope ord_scope.
 

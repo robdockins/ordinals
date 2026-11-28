@@ -24,13 +24,19 @@ From Ordinal Require Import Analysis.HowardVectors.
 From Ordinal Require Import Analysis.SystemTO.
 From Ordinal Require Import Analysis.SystemTOModel.
 
-(** * Howard's ordinal assignment for T_O, below the Bachmann–Howard ordinal
+(** * An ordinal assignment for T_O, below the Bachmann–Howard ordinal
 
     Every term of T_O ([SystemTO]) gets a vector of Bachmann indices
     ([BachmannIdxCantor]), one per type level, built with Howard's
-    operation [box] ([HowardVectors]).  This is our reconstruction of the
-    assignment of Howard, "A system of abstract constructive ordinals"
-    (JSL 37, 1972), following [HowardPlan.md], milestone 3a:
+    operation [box] ([HowardVectors]).  The method is that of Howard's
+    assignment for T (1970, as in [SystemTCL]), extended to tree
+    ordinals; it is our own design ([HowardPlan.md], milestone 3a).
+    Howard, "A system of abstract constructive ordinals" (JSL 37, 1972,
+    §3), bounds the sizes of closed terms differently: by Tait's infinite
+    terms indexed over the tree ordinals, with lengths computed from
+    Gerber's collapsing function, and without proving strong
+    normalization.  Here every reduction step lowers the assignment, so
+    we obtain strong normalization together with the bound:
 
     - [O] has level 1, so that [Sup f] keeps [f] at levels 0 and 1;
     - the unapplied recursors [R^O_C] and [Rf_C] carry Ω at the top level

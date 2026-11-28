@@ -8,11 +8,8 @@ finite types (`Analysis/DialecticaO.v`), and the bound on provably existing
 trees (`Analysis/HAOBound.v`). Next: milestone 7 (Lean port).
 
 Source: W. A. Howard, "A system of abstract constructive ordinals",
-JSL 37 (1972), 355–374. **We do not have the paper yet.** Until we do, the
-ordinal assignment of milestone 3 is our own reconstruction, built from
-Howard 1970 (the method `SystemTCL.v` follows) and Bachmann's φ. File docs
-must say so. When the paper arrives, compare it with our design and
-record the differences here.
+JSL 37 (1972), 355–374. Read on 2026-11-28; see "Comparison with Howard
+1972" at the end of this file.
 
 ## Scope (user's decisions)
 
@@ -155,8 +152,9 @@ record the differences here.
 
 ## Milestone 3a design: the ordinal assignment for T_O
 
-Status: proposed (2026-11-23), not yet approved. This is our
-reconstruction; it has not been checked against Howard 1972.
+Status: proposed (2026-11-23), then implemented. This is our own design:
+Howard 1972 does not use a decreasing assignment (see the comparison at
+the end of this file).
 
 ### Recap: what `SystemTCL.v` does
 
@@ -470,3 +468,69 @@ of T. Folding is `a (κ a)`.
   `Maj_tower m : Maj (PHIT m) (φ_{btower m})`;
   `BachmannHoward_le_Hts`, **`Hts_BachmannHoward : Hts ≈ BachmannHoward`**,
   and `height_cofinal : α < BHO → ∃ closed M : O, α ≤ term_height M`.
+
+## Comparison with Howard 1972 (read 2026-11-28)
+
+**Howard's systems.**
+- **U** (§1): sorts N and W (trees). Function constants for primitive
+  recursion and transfinite recursion (1.4)–(1.5); `J : N → W` embeds
+  numbers as *distinct minimal* trees, `ρ : W → N` (0 iff nonminimal,
+  `ρ(Ju) = u+1`), `δ : W N W` (immediate predecessors). Atoms: equations
+  of sort N. Axioms: transfinite induction (1.3), and "ω upper bounds"
+  (1.2) `∀u∃X D(u,X) → ∃Z∀u[ρZ = 0 ∧ D(u, Z_u)]` (choice N→W, then Σ).
+  §1f–h: positive inductive definitions, in particular the
+  accessibility predicate, are derivable in U.
+- **V** (§2a): free-variable theory of functionals of finite type over N
+  and W; prime formulas are equations at **all** types with equality
+  axioms; constants I, K, S, pairing, R, J, Σ, ρ, δ, and the transfinite
+  recursor Φ with `Φ(Σf)HG = Hf(λn.Φ(fn)HG)`.
+- **V\*** (§2b): quantifiers of all types over V, prime formulas
+  equations at type N, plus the characterization axioms `C ↔ C_D`.
+  U ⊆ V\*, via the Gödel (Dialectica) interpretation.
+
+**Howard's results.**
+- Thm 3.4: every closed term of type W of V has size < Δ, where
+  Δ = Bachmann's φ_c(1), c = ε_{Ω+1}. Method: Tait's infinite terms with an
+  index ranging over W (§3a), lengths built from natural sums/products,
+  exp and Gerber's θ (§3c), and a cut-elimination-like transformation
+  (Thms 3.1–3.3). No strong normalization is proved; computability of V
+  comes from Zucker.
+- Thms 4.1–4.3: Δ is the least ordinal above the sizes of decidable
+  relations whose transfinite induction is provable in H + P
+  (accessibility predicate), equivalently in U or V\*. The upper bound is
+  Gödel interpretation + Thm 3.4. The lower bound cites Gerber's
+  well-ordering proof.
+- Thm 4.4: Δ is the least upper bound of the sizes of closed terms of
+  type W of V (from 3.4, 4.1, 4.3).
+
+**Ours, side by side.**
+- T_O ≈ V. We use one minimal object `0_O` instead of `J u` for every
+  u, and reduction semantics instead of equations at all types; `ρ` and
+  `δ` are definable. Our `R^O` has Φ's equations; `Rf` is a technical
+  device of our assignment. `Jt` is *not* Howard's J (docs fixed).
+- Size vs height: Howard's size = 1 + our height. The suprema coincide,
+  since BHO is a limit.
+- Δ = φ_c(1) in Bachmann's/Gerber's numbering; ours is
+  `bphi powOmega bεΩ1 0`, certified against our formalization of
+  Bachmann's φ (`BachmannAgree.bach_BachmannHoward`). The identification
+  of the notations is the standard calibration; it is not formalized.
+- Milestone 3 (`height_below_BHO`) ↔ Thm 3.4, by a different method: a
+  Howard-1970-style vector assignment that decreases under every
+  reduction step. This gives **strong normalization** as well, which
+  Howard does not prove. Docs that called it "Howard's assignment" were
+  corrected.
+- Milestone 6 (`Hts_BachmannHoward`) ↔ Thm 4.4, but the lower half is
+  proved **directly** (Church-coded index trees, CFE terms). Howard goes
+  through provable transfinite induction (Thm 4.3) and Gerber.
+- HAO ↔ between U and V\*: all finite types and choice in all types, as
+  in V\*, but without the full scheme `C ↔ C_D`. `HAO_Ex_O_witness` ↔
+  Thm 4.1's use of the Gödel interpretation (a proof of ∃X yields a closed
+  W-term) + Thm 3.4.
+- **Not yet covered:** Howard's headline characterization (Thms 4.2/4.3)
+  in terms of *provable transfinite induction*:
+  - upper half: if TI for a decidable ≺ is provable, then
+    |≺| < BHO (feasible: accessibility as `∃X B(X,u)` with B by
+    transfinite recursion, §1g, plus Thm 4.1's argument);
+  - lower half: TI provable for every α < BHO (needs Gerber's/Buchholz's
+    well-ordering proof in ID₁; large). This was scoped out of the
+    original plan.

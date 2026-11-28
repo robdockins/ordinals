@@ -16,7 +16,7 @@ From Ordinal Require Import Notation.CantorProduct.
 
 (** * Howard's vectors over any Cantor notation system
 
-    Howard's assignment for T ([SystemTCL]) gives each term a vector of
+    Howard's assignment for T (1970; [SystemTCL]) gives each term a vector of
     ordinals, one per type level, combined by [box n f g]: above level
     [n] the function's vector, at level [i ≤ n] the value
     [ω^(box (i+1)) ⊗ (f i ⊕ g i)].  [SystemTCL] works with the normal

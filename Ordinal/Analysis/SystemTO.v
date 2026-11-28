@@ -18,8 +18,9 @@ Import ListNotations.
 
     [Rf f a b] is [λn. R^O (f n) a b].  It could be written with the
     combinators, but that term contains the unapplied recursor; as a
-    constant, the recursion step keeps [R^O] applied, which Howard's
-    ordinal assignment needs ([HowardPlan.md], milestone 3a).
+    constant, the recursion step keeps [R^O] applied, which our ordinal
+    assignment needs ([HowardPlan.md], milestone 3a).  Howard's recursor
+    Φ (1972, (2.19)–(2.20)) has the same equations.
 
     As for the recursor on [N], which fires only on numerals, the
     recursor on [O] fires only when its first argument has the form of a
@@ -30,8 +31,15 @@ Import ListNotations.
     normal terms.  Strong normalization is the subject of the ordinal
     assignment below the Bachmann–Howard ordinal; until then the
     evaluation theorems ([T_value_of_SN], [O_value_of_SN]) take it as a
-    hypothesis.  Howard's embedding [J : N → O] and predecessor function
-    [δ] are derived terms ([Jt], [deltat]). *)
+    hypothesis.
+
+    Comparison with Howard's theory V (1972, §2): V has a minimal object
+    [J u] for each number [u], told apart by [ρ (J u) = u + 1], and
+    equations at all types; T_O has one minimal object [0_O], and its
+    semantics is given by reduction.  Howard's predecessor function [δ]
+    is the derived term [deltat]; [Jt n] is the finite tree of height
+    [n], not Howard's [J].  Neither difference affects the heights:
+    Howard's size of a tree is [1 + height]. *)
 
 (** ** Types and terms *)
 
@@ -907,10 +915,11 @@ Proof.
     apply typing_app in HNt as [Hs Hf]. inversion Hs; subst. exact Hf.
 Qed.
 
-(** ** Howard's derived functions
+(** ** Derived functions
 
-    The embedding [J : N → O], with [J 0 = 0_O] and
-    [J (n+1) = Sup (λ_. J n)], and the predecessor function
+    The finite trees [J n], with [J 0 = 0_O] and
+    [J (n+1) = Sup (λ_. J n)] (not Howard's embedding of numbers as
+    minimal objects), and the predecessor function
     [δ : O → N → O], with [δ 0_O n = 0_O] and [δ (Sup f) n = f n]. *)
 
 (** [λx. Sup (λ_. x)] as [S (K Sup) K_{O,N}]. *)
