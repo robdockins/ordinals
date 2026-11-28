@@ -36,6 +36,7 @@ Ordinal/Analysis/HowardMeasure.v
 Ordinal/Analysis/SystemTOTerms.v
 Ordinal/Analysis/HAO.v
 Ordinal/Analysis/DialecticaO.v
+Ordinal/Analysis/HAODerived.v
 Ordinal/Analysis/HAOBound.v
 Ordinal/Analysis/HAOTI.v
 Ordinal/Analysis/HowardLowerKit.v

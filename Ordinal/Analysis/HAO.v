@@ -18,7 +18,10 @@ From Ordinal Require Import Analysis.SystemTOTerms.
 
     - Atoms are equations between terms of type [N].
     - Conversion ([p_conv]): [s = t] when [s] reduces to [t].  This gives
-      the defining equations of all constants, including the recursors.
+      the defining equations of all constants, including the recursors;
+      [p_oconv] gives the recursion equations at symbolic arguments
+      ([R (S t) a b = b t (R t a b)], [Rf f a b n = R^O (f n) a b]), which
+      reduction proper applies only to numerals ([ostep]).
     - Leibniz's rule for equations, and the successor axioms.
     - Induction on [N], and induction on trees ([p_indO]): from [A(0_O)]
       and [∀n A(f n) → A(Sup f)] infer [∀x^O A(x)].
@@ -224,6 +227,7 @@ Inductive prov (Δ:nat -> sort) : list form -> form -> Prop :=
 | p_exI Γ s A t : wsort Δ t s -> wf (scons s Δ) A -> prov Δ Γ (sub1 A t) -> prov Δ Γ (Ex s A)
 | p_exE Γ s A B : prov Δ Γ (Ex s A) -> prov (scons s Δ) (A :: map fshift Γ) (fshift B) -> prov Δ Γ B
 | p_conv Γ s t : wsort Δ s sN -> wsort Δ t sN -> star s t -> prov Δ Γ (Eq s t)
+| p_oconv Γ s t : wsort Δ s sN -> wsort Δ t sN -> ostar s t -> prov Δ Γ (Eq s t)
 | p_leib Γ A s t : wf (scons sN Δ) A -> prov Δ Γ (Eq s t) -> prov Δ Γ (sub1 A s) -> prov Δ Γ (sub1 A t)
 | p_succ_ne Γ t : wsort Δ t sN -> prov Δ Γ (Neg (Eq (ts t) tz))
 | p_succ_inj Γ s t : prov Δ Γ (Eq (ts s) (ts t)) -> prov Δ Γ (Eq s t)
@@ -259,6 +263,7 @@ Proof.
   - apply p_exE with s A; auto. apply IHprov2. apply incl_cons; [apply in_eq|].
     apply incl_tl, incl_map, Hi.
   - apply p_conv; auto.
+  - apply p_oconv; auto.
   - eapply p_leib; eauto.
   - apply p_succ_ne; auto.
   - apply p_succ_inj. auto.
@@ -358,6 +363,7 @@ Proof.
   - (* exI *) auto.
   - (* exE *) eapply wf_unshift. apply IHprov2. constructor; [ apply IHprov1; auto | apply Forall_wf_shift; auto ].
   - (* conv *) split; auto.
+  - (* oconv *) split; auto.
   - (* leib *) destruct (IHprov1 HΓ) as [_ Ht]. eapply wf_sub1; eauto.
   - (* succ_ne *) split; [ split; [ econstructor; [ constructor | auto ] | constructor ] | exact Logic.I ].
   - (* succ_inj *) destruct (IHprov HΓ) as [H1 H2]. unfold wsort, ts in *.

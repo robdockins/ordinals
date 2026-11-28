@@ -526,11 +526,21 @@ of T. Folding is `a (κ a)`.
   in V\*, but without the full scheme `C ↔ C_D`. `HAO_Ex_O_witness` ↔
   Thm 4.1's use of the Gödel interpretation (a proof of ∃X yields a closed
   W-term) + Thm 3.4.
-- **Not yet covered:** Howard's headline characterization (Thms 4.2/4.3)
-  in terms of *provable transfinite induction*:
-  - upper half: if TI for a decidable ≺ is provable, then
-    |≺| < BHO (feasible: accessibility as `∃X B(X,u)` with B by
-    transfinite recursion, §1g, plus Thm 4.1's argument);
-  - lower half: TI provable for every α < BHO (needs Gerber's/Buchholz's
-    well-ordering proof in ID₁; large). This was scoped out of the
-    original plan.
+- **Howard's Thm 4.2, upper half: DONE (2026-11-28), constructively**
+  (`Analysis/HAOTI.v`). The order type is replaced by an inductive rank
+  bound `Rk u α`; "|≺| < BHO" becomes `∃α < BHO ∀u Rk u α`.
+  - (a) `HAO_acc_bound`: if HAO ⊢ ∀u ∃X^O ∀m (FB X m u = 0) (tree
+    certificates of accessibility, §1g; FB by R^O, with the pair
+    enumeration), then all ranks lie below some α < BHO.
+  - (b) `HAO_TI_bound` / `HAO_TI_scheme_bound`: the same if HAO proves
+    transfinite induction along ≺ (at the instance Acc). `prog_acc` is a
+    formal HAO derivation of progressiveness of Acc (`HAODerived.v`:
+    equality rules and number cases).
+  - It needed **open conversion** `p_oconv` (`ostep`/`ostar`): the
+    recursion equations at symbolic arguments (`R (S t)`, `Rf … n`), which
+    T_O reduction only fires on numerals. These are Howard's equation axioms
+    (2.12), (2.20). Sound because closed instances are joinable
+    (`ostep_join`, `ostar_value`).
+- **Not covered:** the lower half (Thm 4.3: TI provable for every α <
+  BHO) needs Gerber's/Buchholz's well-ordering proof in ID₁; recorded
+  follow-up.

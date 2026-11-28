@@ -430,3 +430,124 @@ Proof. intro. unfold pi1. repeat econstructor. auto. Qed.
 
 Lemma typing_pi2 A B M : typing [] M (TPr A B) -> typing [] (pi2 A B M) B.
 Proof. intro. unfold pi2. repeat econstructor. auto. Qed.
+
+(** Reduction is stable under substitution. *)
+Lemma is_num_tsub ρ t n : is_num t = Some n -> is_num (tsub ρ t) = Some n.
+Proof. intro H. rewrite (is_num_spec _ _ H), tsub_num. apply is_num_num. Qed.
+
+Lemma step_tsub ρ M M' : step M M' -> step (tsub ρ M) (tsub ρ M').
+Proof.
+  induction 1; try (unfold rostep, rfapp, roapp); cbn [tsub]; try (constructor; auto; fail).
+  - apply st_R0. apply is_num_tsub; auto.
+  - rewrite !tsub_num. apply st_RS. apply is_num_tsub; auto.
+  - refine (st_RF _ _ _ _ _ _ _ _ _ _ _). apply is_num_tsub; eassumption.
+Qed.
+
+Lemma star_tsub' ρ M M' : star M M' -> star (tsub ρ M) (tsub ρ M').
+Proof.
+  induction 1; [ apply star_refl | ]. eapply star_step; [ apply step_tsub; eauto | auto ].
+Qed.
+
+(** ** Open reduction
+
+    The recursors of T_O fire only on numerals.  For equations with free
+    variables, [ostep] also fires [R] on a successor [Suc t] and [Rf] on
+    any argument.  On closed terms such a step has a common reduct with
+    ordinary reduction, since the argument evaluates to a numeral
+    ([ostep_join]). *)
+
+Inductive ostep : term -> term -> Prop :=
+| os_step M M' : step M M' -> ostep M M'
+| os_RS C X Y W t a b :
+    ostep (app W (app Y (app X (Rc C) (app TN Suc t)) a) b)
+          (app C (app TN b t) (app (TAr TN (TAr C C)) (app C (app TN (Rc C) t) a) b))
+| os_RF C X Y W f a b n :
+    ostep (app TN (app W (app Y (app X (RFc C) f) a) b) n) (roapp C (app TN f n) a b)
+| os_l A M M' N : ostep M M' -> ostep (app A M N) (app A M' N)
+| os_r A M N N' : ostep N N' -> ostep (app A M N) (app A M N').
+
+Lemma ostep_tsub ρ M M' : ostep M M' -> ostep (tsub ρ M) (tsub ρ M').
+Proof.
+  induction 1; cbn [tsub].
+  - apply os_step, step_tsub, H.
+  - apply os_RS.
+  - unfold roapp. cbn [tsub]. apply (os_RF _ _ _ _ (tsub ρ f) (tsub ρ a) (tsub ρ b) (tsub ρ n)).
+  - apply os_l; auto.
+  - apply os_r; auto.
+Qed.
+
+Lemma ostep_join M M' A : ostep M M' -> typing [] M A -> exists N, star M N /\ star M' N.
+Proof.
+  intro H. revert A. induction H; intros T HT.
+  - exists M'. split; [ apply star_one, H | apply star_refl ].
+  - apply typing_app in HT as [HT1 _]. apply typing_app in HT1 as [HT2 _].
+    apply typing_app in HT2 as [_ Ht]. apply typing_app in Ht as [_ Ht].
+    destruct (T_eval _ Ht) as [k Hk].
+    exists (app C (app TN b (num k)) (app (TAr TN (TAr C C)) (app C (app TN (Rc C) (num k)) a) b)).
+    split.
+    + eapply star_trans; [ apply star_app_l, star_app_l, star_app_r, star_app_r, Hk | ].
+      apply star_one. apply (st_RS _ _ _ _ _ k). apply (is_num_num (S k)).
+    + apply star_app; [ apply star_app_r, Hk | ].
+      apply star_app_l, star_app_l, star_app_r, Hk.
+  - apply typing_app in HT as [_ Hn]. destruct (T_eval _ Hn) as [k Hk].
+    exists (roapp C (app TN f (num k)) a b). split.
+    + eapply star_trans; [ apply star_app_r, Hk | ]. apply star_one. eapply st_RF, is_num_num.
+    + unfold roapp. apply star_app_l, star_app_l, star_app_r, star_app_r, Hk.
+  - apply typing_app in HT as [HM _]. destruct (IHostep _ HM) as [P [H1 H2]].
+    exists (app A P N). split; apply star_app_l; auto.
+  - apply typing_app in HT as [_ HN]. destruct (IHostep _ HN) as [P [H1 H2]].
+    exists (app A M P). split; apply star_app_r; auto.
+Qed.
+
+(** An open step preserves the value of a closed term of type [N]. *)
+Lemma ostep_value M M' k : ostep M M' -> typing [] M TN -> star M' (num k) -> star M (num k).
+Proof.
+  intros H HT Hk. destruct (ostep_join _ _ _ H HT) as [P [H1 H2]].
+  destruct (confluence _ _ _ H2 Hk) as [Q [HQ1 HQ2]].
+  apply star_from_num in HQ2. subst Q. eapply star_trans; eauto.
+Qed.
+
+Lemma ostep_SR Γ M M' A : ostep M M' -> typing Γ M A -> typing Γ M' A.
+Proof.
+  intro H. revert A. induction H; intros T HT.
+  - eapply subject_reduction; eauto.
+  - apply typing_app in HT as [H1 Hb]. apply typing_app in H1 as [H1 Ha].
+    apply typing_app in H1 as [H1 Ht]. inversion H1; subst.
+    apply typing_app in Ht as [_ Ht].
+    econstructor; [econstructor; [exact Hb | exact Ht]|].
+    econstructor; [econstructor; [econstructor; [constructor | exact Ht] | exact Ha] | exact Hb].
+  - apply typing_app in HT as [H1 Hn]. apply typing_app in H1 as [H1 Hb].
+    apply typing_app in H1 as [H1 Ha]. apply typing_app in H1 as [H1 Hf].
+    inversion H1; subst. apply typing_roapp; auto. econstructor; eauto.
+  - apply typing_app in HT as [HM HN]. econstructor; eauto.
+  - apply typing_app in HT as [HM HN]. econstructor; eauto.
+Qed.
+
+(** Chains of open steps. *)
+Inductive ostar : term -> term -> Prop :=
+| ostar_refl M : ostar M M
+| ostar_step M N P : ostep M N -> ostar N P -> ostar M P.
+
+Lemma ostar_trans M N P : ostar M N -> ostar N P -> ostar M P.
+Proof. induction 1; intro HP; auto. econstructor; eauto. Qed.
+
+Lemma ostar_of_star M N : star M N -> ostar M N.
+Proof. induction 1; [ constructor | econstructor; [ apply os_step; eauto | auto ] ]. Qed.
+
+Lemma ostar_one M N : ostep M N -> ostar M N.
+Proof. intro H. econstructor; [ exact H | constructor ]. Qed.
+
+Lemma ostar_app_l A M M' N : ostar M M' -> ostar (app A M N) (app A M' N).
+Proof. induction 1; [ constructor | econstructor; [ apply os_l; eauto | auto ] ]. Qed.
+
+Lemma ostar_app_r A M N N' : ostar N N' -> ostar (app A M N) (app A M N').
+Proof. induction 1; [ constructor | econstructor; [ apply os_r; eauto | auto ] ]. Qed.
+
+Lemma ostar_tsub ρ M M' : ostar M M' -> ostar (tsub ρ M) (tsub ρ M').
+Proof. induction 1; [ constructor | econstructor; [ apply ostep_tsub; eauto | auto ] ]. Qed.
+
+Lemma ostar_value M M' k : ostar M M' -> typing [] M TN -> star M' (num k) -> star M (num k).
+Proof.
+  induction 1; intros HT Hk; auto.
+  apply (ostep_value M N k H HT). apply IHostar; [ eapply ostep_SR; eauto | exact Hk ].
+Qed.

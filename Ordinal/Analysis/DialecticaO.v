@@ -1065,23 +1065,6 @@ Proof.
   destruct (tr_value Δ ns t Hn Ht) as [k Hk]. eauto.
 Qed.
 
-(** Reduction is stable under substitution. *)
-Lemma is_num_tsub ρ t n : is_num t = Some n -> is_num (tsub ρ t) = Some n.
-Proof. intro H. rewrite (is_num_spec _ _ H), tsub_num. apply is_num_num. Qed.
-
-Lemma step_tsub ρ M M' : step M M' -> step (tsub ρ M) (tsub ρ M').
-Proof.
-  induction 1; try (unfold rostep, rfapp, roapp); cbn [tsub]; try (constructor; auto; fail).
-  - apply st_R0. apply is_num_tsub; auto.
-  - rewrite !tsub_num. apply st_RS. apply is_num_tsub; auto.
-  - refine (st_RF _ _ _ _ _ _ _ _ _ _ _). apply is_num_tsub; eassumption.
-Qed.
-
-Lemma star_tsub' ρ M M' : star M M' -> star (tsub ρ M) (tsub ρ M').
-Proof.
-  induction 1; [ apply star_refl | ]. eapply star_step; [ apply step_tsub; eauto | auto ].
-Qed.
-
 (** Conversion: the equations of all the constants. *)
 Lemma R_conv {Δ:nat -> sort} Γ s t : wsort Δ s sN -> wsort Δ t sN -> star s t -> Real Δ Γ (Eq s t).
 Proof.
@@ -1089,6 +1072,15 @@ Proof.
   apply (D_eq Δ); auto.
   destruct (tr_value Δ ns t Hn Ht) as [k Hk]. exists k. split; [ | exact Hk ].
   eapply star_trans; [ apply star_tsub', Hst | exact Hk ].
+Qed.
+
+(** Open conversion: the recursion equations at symbolic arguments. *)
+Lemma R_oconv {Δ:nat -> sort} Γ s t : wsort Δ s sN -> wsort Δ t sN -> ostar s t -> Real Δ Γ (Eq s t).
+Proof.
+  intros Hs Ht Hst. apply R_axiom; [ split; auto | ]. intros x y ns [_ [_ [_ Hn]]].
+  apply (D_eq Δ); auto.
+  destruct (tr_value Δ ns t Hn Ht) as [k Hk]. exists k. split; [ | exact Hk ].
+  eapply ostar_value; [ apply ostar_tsub, Hst | apply (typing_tr Δ ns s sN Hn Hs) | exact Hk ].
 Qed.
 
 Lemma R_succ_ne {Δ:nat -> sort} Γ t : wsort Δ t sN -> Real Δ Γ (Neg (Eq (ts t) tz)).
@@ -1461,6 +1453,7 @@ Proof.
   - (* exE *) assert (Hw : wf Δ (Ex s A)) by (eapply prov_wf; eauto).
     eapply R_exE; [ exact HΓ | auto | ]. apply IHprov2. constructor; [ exact Hw | apply Forall_wf_shift; exact HΓ ].
   - (* conv *) apply R_conv; auto.
+  - (* oconv *) apply R_oconv; auto.
   - (* leib *) assert (Hw : wf Δ (Eq s t)) by (eapply prov_wf; eauto). destruct Hw as [Hs Ht].
     exact (R_leib Γ A s t HΓ Hs Ht (IHprov1 HΓ) (IHprov2 HΓ)).
   - (* succ_ne *) apply R_succ_ne; auto.

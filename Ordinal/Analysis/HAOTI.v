@@ -15,6 +15,7 @@ From Ordinal Require Import Analysis.HowardLowerCFE.
 From Ordinal Require Import Analysis.HowardLowerFam.
 From Ordinal Require Import Analysis.HAO.
 From Ordinal Require Import Analysis.DialecticaO.
+From Ordinal Require Import Analysis.HAODerived.
 
 (** * Provable accessibility in HAO is bounded by the Bachmann–Howard ordinal
 
@@ -37,7 +38,19 @@ From Ordinal Require Import Analysis.DialecticaO.
     [HAO_acc_bound]: if [HAO] proves that every number is accessible, then
     a single [α] below the Bachmann–Howard ordinal bounds all ranks.  The
     certificates extracted by the functional interpretation are closed
-    trees, and their heights bound the ranks. *)
+    trees, and their heights bound the ranks.
+
+    [HAO_TI_scheme_bound]: the same if [HAO] proves the scheme of
+    transfinite induction along [≺].  The instance at accessibility is
+    enough, because [HAO] proves accessibility progressive ([prog_acc]):
+    a certificate for each predecessor (or [0_O] when there is none, by
+    cases on [rel n u]), choice into a sequence [f], and [Sup f].  The
+    derivation uses the recursion equations at symbolic arguments
+    ([p_oconv]).
+
+    The converse (transfinite induction is provable up to every ordinal
+    below the Bachmann–Howard ordinal, Howard's Theorem 4.3) needs a
+    well-ordering proof in [ID₁] and is not formalized. *)
 
 Open Scope ord_scope.
 
@@ -288,5 +301,209 @@ Section certificates.
     rewrite (term_height_star (app TN G (num u)) (Gt u)); [ apply term_height_Sup_lt, HG | | ].
     - apply COMP_red.
     - econstructor; [ exact HG | apply typing_num ].
+  Qed.
+
+  (** ** Transfinite induction for [≺] (part b)
+
+      [TIF A] is the scheme of transfinite induction along [≺] for the
+      formula [A] (free variable [0]): progressiveness implies [∀u A(u)].
+      Its instance at [Acc] gives [AccAll], since [Acc] is provably
+      progressive ([prog_acc]: choice and [Sup] build the certificate). *)
+
+  Definition Rt (x y:tm) : tm := app TN (app TN rel x) y.
+  Definition FBA (X m u:tm) : tm := app TN (app TN (app TO FBt X) m) u.
+  Definition Acc : form := Ex sO (All sN (Eq accMatrix tz)).
+
+  Definition subn : nat -> tm := fun i => match i with O => tv 0 | S i => tv (S (S i)) end.
+
+  Definition Prog (A:form) : form :=
+    All sN (Imp (All sN (Imp (Eq (Rt (tv 0) (tv 1)) tz) (fsubst subn A))) A).
+
+  Definition TIF (A:form) : form := Imp (Prog A) (All sN A).
+
+  Definition aBr (f p q:tm) : tm := app TN (app TN (FBi (app TN f p)) q) p.
+  Definition bBr : tm := Kt TN TN Zc.
+
+  (** The checker at [Sup f], at a symbolic [m]. *)
+  Lemma tsub_FBi ρ w : tsub ρ (FBi w) = FBi (tsub ρ w).
+  Proof.
+    unfold FBi. rewrite tsub_roapp, (typing_closed _ _ typing_BASEB), (typing_closed _ _ typing_STEPB).
+    reflexivity.
+  Qed.
+
+  Lemma tsub_aBr ρ f p q : tsub ρ (aBr f p q) = aBr (tsub ρ f) (tsub ρ p) (tsub ρ q).
+  Proof. unfold aBr. cbn [tsub]. rewrite tsub_FBi. reflexivity. Qed.
+
+  Lemma tsub_bBr ρ : tsub ρ bBr = bBr.
+  Proof. reflexivity. Qed.
+
+  Definition HypH : form :=
+    All sN (Imp (Eq (app TN (app TN rel (var 0)) (var 1)) Zc)
+             (Ex sO (All sN (Eq (app TN (app TN (app TO FBt (var 1)) (var 0)) (var 2)) Zc)))).
+  Definition Bf : form :=
+    Imp (Eq (app TN (app TN rel (var 1)) (var 2)) Zc)
+        (All sN (Eq (app TN (app TN (app TO FBt (var 1)) (var 0)) (var 2)) Zc)).
+
+  Ltac fs1 :=
+    unfold HypH, Bf, sub1, fshift, Acc, accMatrix, subn, Rt, FBA, tv, ts, tz, tzO, tsup in *;
+    cbn [fsubst tsubst tsub up inst1 shift_sub ac_sub map tv] in *;
+    unfold shift_sub, tv, tsubst in *; cbn [tsub] in *;
+    rewrite ?(typing_closed _ _ Hrel), ?(typing_closed _ _ typing_FBt),
+      ?tsub_P1m, ?tsub_P2m, ?tsub_caseN, ?tsub_Kt, ?tsub_aBr, ?tsub_bBr in *.
+
+  Ltac fs := fs1; fs1; fs1.
+
+  Lemma wt_FBi Γ w : wt Γ w TO -> wt Γ (FBi w) C3.
+  Proof. intro H. apply wt_roapp; [ exact H | apply typing_wt, typing_BASEB | apply typing_wt, typing_STEPB ]. Qed.
+
+  Ltac ws :=
+    unfold wsort, FBA, Rt, tv, ts, tz, tzO, tsup, shift_sub, tsubst in *;
+    cbn [tsub inst1 up subn] in *; unfold tv, shift_sub in *; cbn [tsub] in *;
+    rewrite ?(typing_closed _ _ Hrel), ?(typing_closed _ _ typing_FBt), ?tsub_P1m, ?tsub_P2m in *;
+    repeat match goal with
+      | |- wt _ (var _) _ => apply wt_var'; reflexivity
+      | |- wt _ rel _ => apply typing_wt, Hrel
+      | |- wt _ FBt _ => apply typing_wt, typing_FBt
+      | |- wt _ (P1m _) _ => apply wt_P1m
+      | |- wt _ (P2m _) _ => apply wt_P2m
+      | |- wt _ (FBi _) _ => apply wt_FBi
+      | |- wt _ (caseN _ _ _ _) _ => apply wt_caseN
+      | |- wt _ (Kt _ _ _) _ => apply wt_Kt
+      | |- wt _ Zc _ => constructor
+      | |- wt _ ZOc _ => constructor
+      | |- wt _ Suc _ => constructor
+      | |- wt _ Supc _ => constructor
+      | |- wt _ (app _ _ _) _ => econstructor
+      end.
+
+  Lemma conv_FBA_Sup f m u : ostar (FBA (tsup f) m u)
+    (caseN TN (Rt (P1m m) u) (aBr f (P1m m) (P2m m)) bBr).
+  Proof.
+    unfold FBA, tsup. eapply ostar_trans.
+    { apply ostar_app_l, ostar_app_l, ostar_of_star, FBt_red. }
+    unfold FBi at 1. eapply ostar_trans.
+    { apply ostar_app_l, ostar_app_l, ostar_of_star, roapp_Sup. }
+    unfold rostep, STEPB at 1. eapply ostar_trans.
+    { apply ostar_of_star. eapply star_trans; [ apply star_app_l, beta3 | apply star_Lam ]. }
+    rewrite tsub_caseN, tsub_Kt. cbn [tsub ins Nat.ltb Nat.leb Nat.eqb pred].
+    rewrite !tsub_P1m, !tsub_P2m. cbn [tsub ins Nat.ltb Nat.leb Nat.eqb pred].
+    rewrite (typing_closed _ _ Hrel).
+    unfold caseN, aBr, bBr, Rt. apply ostar_app_l, ostar_app_r.
+    apply ostar_app_l, ostar_app_l, ostar_one, os_RF.
+  Qed.
+
+  Lemma conv_case0 a b : ostar (caseN TN Zc a b) a.
+  Proof. apply ostar_of_star, caseN_0. Qed.
+
+  Lemma conv_caseS j a : ostar (caseN TN (app TN Suc j) a bBr) Zc.
+  Proof.
+    unfold caseN, bBr, KK, Kt. eapply ostar_step; [ apply os_RS | ].
+    apply ostar_of_star.
+    eapply star_step; [ apply st_l, st_S | ].
+    eapply star_step; [ apply st_l, st_l, st_K | ].
+    eapply star_step; [ apply st_K | ].
+    apply star_one, st_K.
+  Qed.
+
+  Lemma h_case_congr Δ Γ z z' a b : wsort Δ z sN -> wsort Δ a sN -> wsort Δ b (TAr TN sN) ->
+    prov Δ Γ (Eq z z') -> prov Δ Γ (Eq (caseN TN z a b) (caseN TN z' a b)).
+  Proof.
+    intros Hz Ha Hb H.
+    assert (E : forall r, tsubst (inst1 r) (caseN TN (var 0) (tsubst shift_sub a) (tsubst shift_sub b))
+                          = caseN TN r a b).
+    { intro r. unfold tsubst. rewrite tsub_caseN. fold tsubst. rewrite !tsub_inst1_shift. reflexivity. }
+    rewrite <- (E z), <- (E z'). apply h_congr; [ | exact Hz | exact H ].
+    unfold wsort in *. apply wt_caseN; [ apply wt_var'; reflexivity | | ];
+      apply (wsort_shift Δ sN); assumption.
+  Qed.
+
+  Lemma prog_acc Δ : prov Δ [] (Prog Acc).
+  Proof.
+    unfold Prog. apply p_allI. cbn [map].
+    apply p_impI; [ fs; repeat split; ws | ].
+    fs. change (prov (scons sN Δ) [HypH] (Ex sO (All sN (Eq (app TN (app TN (app TO FBt (var 1)) (var 0)) (var 2)) Zc)))).
+    set (Δ1 := scons sN Δ).
+    (* Step 1: every predecessor has a certificate, or anything does *)
+    assert (HL1 : prov Δ1 [HypH] (All sN (Ex sO Bf))).
+    { apply p_allI. cbn [map]. fs.
+      apply (p_orE _ _ (Eq (app TN (app TN rel (var 0)) (var 1)) Zc)
+               (Ex sN (Eq (tsubst shift_sub (app TN (app TN rel (var 0)) (var 1))) (ts (tv 0))))).
+      { apply h_cases. ws. }
+      - (* [n ≺ u]: use the hypothesis *)
+        assert (HA : prov (scons sN Δ1) [Eq (app TN (app TN rel (var 0)) (var 1)) Zc;
+                   All sN (Imp (Eq (app TN (app TN rel (var 0)) (var 2)) Zc)
+                     (Ex sO (All sN (Eq (app TN (app TN (app TO FBt (var 1)) (var 0)) (var 2)) Zc))))]
+                   (Ex sO (All sN (Eq (app TN (app TN (app TO FBt (var 1)) (var 0)) (var 2)) Zc)))).
+        { eapply p_impE; [ | apply p_hyp; left; reflexivity ].
+          eapply (h_allE _ _ sN _ (var 0)); [ ws | apply p_hyp; right; left; reflexivity | ].
+          fs. reflexivity. }
+        eapply p_exE; [ fs; exact HA | ]. fs.
+        apply (h_exI _ _ sO _ (var 0)); [ ws | fs; repeat split; ws | ].
+        fs. apply p_impI; [ fs; repeat split; ws | ]. apply p_hyp. right; left. reflexivity.
+      - (* otherwise: [0_O], and the premise is absurd *)
+        eapply p_exE; [ apply p_hyp; left; reflexivity | ]. fs.
+        apply (h_exI _ _ sO _ ZOc); [ ws | fs; repeat split; ws | ].
+        fs. apply p_impI; [ fs; repeat split; ws | ].
+        apply p_botE; [ fs; repeat split; ws | ].
+        eapply p_impE; [ apply (p_succ_ne _ _ (var 0)); ws | ].
+        apply (h_trans _ _ _ (app TN (app TN rel (var 1)) (var 2))); [ ws | | apply p_hyp; left; reflexivity ].
+        apply h_sym; [ ws | ]. apply p_hyp. right; left. reflexivity. }
+    (* Step 2: choice gives a sequence of certificates *)
+    assert (HL2 : prov Δ1 [HypH] (Ex (TAr sN sO) (All sN (fsubst (ac_sub sN) Bf)))).
+    { eapply p_impE; [ apply p_ac; fs; repeat split; ws | exact HL1 ]. }
+    eapply p_exE; [ exact HL2 | ]. fs.
+    (* Step 3: [Sup f] certifies [u] *)
+    apply (h_exI _ _ sO _ (app (TAr TN TO) Supc (var 0))); [ ws | fs; repeat split; ws | ].
+    fs. apply p_allI. cbn [map]. fs.
+    (* m = var 0, f = var 1, u = var 2 *)
+    set (Δ3 := scons sN (scons (TAr sN sO) Δ1)).
+    apply (h_trans _ _ _ (caseN TN (Rt (P1m (var 0)) (var 2)) (aBr (var 1) (P1m (var 0)) (P2m (var 0))) bBr));
+      [ ws | apply h_conv; [ ws | unfold aBr, bBr; ws | apply conv_FBA_Sup ] | ].
+    apply (p_orE _ _ (Eq (Rt (P1m (var 0)) (var 2)) Zc)
+             (Ex sN (Eq (tsubst shift_sub (Rt (P1m (var 0)) (var 2))) (ts (tv 0))))).
+    { apply h_cases. ws. }
+    - (* the predecessor is certified by the branch [f n] *)
+      assert (E3 : prov Δ3 [Eq (Rt (P1m (var 0)) (var 2)) Zc;
+                     All sN (Imp (Eq (app TN (app TN rel (var 0)) (var 3)) Zc)
+                       (All sN (Eq (app TN (app TN (app TO FBt (app sN (var 3) (var 1))) (var 0)) (var 1)) Zc)));
+                     All sN (Imp (Eq (app TN (app TN rel (var 0)) (var 3)) Zc)
+                       (Ex sO (All sN (Eq (app TN (app TN (app TO FBt (var 1)) (var 0)) (var 2)) Zc))))]
+                     (Eq (FBA (app sN (var 1) (P1m (var 0))) (P2m (var 0)) (P1m (var 0))) Zc)).
+      { eapply (h_allE _ _ sN _ (P2m (var 0))).
+        - ws.
+        - eapply p_impE; [ | apply p_hyp; left; reflexivity ].
+          eapply (h_allE _ _ sN _ (P1m (var 0))); [ ws | apply p_hyp; right; left; reflexivity | ].
+          fs. reflexivity.
+        - fs. reflexivity. }
+      apply (h_trans _ _ _ (caseN TN Zc (aBr (var 1) (P1m (var 0)) (P2m (var 0))) bBr));
+        [ unfold aBr, bBr; ws | apply h_case_congr; [ ws | unfold aBr; ws | unfold bBr; ws | apply p_hyp; left; reflexivity ] | ].
+      apply (h_trans _ _ _ (aBr (var 1) (P1m (var 0)) (P2m (var 0))));
+        [ unfold aBr, bBr; ws | apply h_conv; [ unfold aBr, bBr; ws | unfold aBr; ws | apply conv_case0 ] | ].
+      apply (h_trans _ _ _ (FBA (app sN (var 1) (P1m (var 0))) (P2m (var 0)) (P1m (var 0))));
+        [ unfold aBr; ws | | exact E3 ].
+      apply h_sym; [ ws | ]. apply h_conv; [ ws | unfold aBr; ws | ].
+      unfold FBA, aBr. apply ostar_app_l, ostar_app_l, ostar_of_star, FBt_red.
+    - (* no predecessor: the checker answers 0 *)
+      eapply p_exE; [ apply p_hyp; left; reflexivity | ]. fs.
+      apply (h_trans _ _ _ (caseN TN (app TN Suc (var 0)) (aBr (var 2) (P1m (var 1)) (P2m (var 1))) bBr));
+        [ unfold aBr, bBr; ws | apply h_case_congr; [ ws | unfold aBr; ws | unfold bBr; ws | ] | ].
+      + apply p_hyp. left. fs. reflexivity.
+      + apply h_conv; [ unfold aBr, bBr; ws | ws | apply conv_caseS ].
+  Qed.
+
+  (** If [HAO] proves transfinite induction along [≺] for the formula
+      [Acc], all ranks are bounded below the Bachmann–Howard ordinal. *)
+  Theorem HAO_TI_bound Δ : HAO Δ [] (TIF Acc) ->
+    exists α, α < BachmannHoward /\ forall u, Rk Rrel u α.
+  Proof.
+    intro H. apply (HAO_acc_bound Δ). exact (p_impE _ _ _ _ H (prog_acc Δ)).
+  Qed.
+
+  (** In particular if [HAO] proves the scheme of transfinite induction
+      along [≺] (Howard's Theorem 4.2, upper half). *)
+  Corollary HAO_TI_scheme_bound Δ : (forall A, wf (scons sN Δ) A -> HAO Δ [] (TIF A)) ->
+    exists α, α < BachmannHoward /\ forall u, Rk Rrel u α.
+  Proof.
+    intro H. apply (HAO_TI_bound Δ), H. unfold Acc, accMatrix. simpl. repeat split; ws.
   Qed.
 End certificates.
