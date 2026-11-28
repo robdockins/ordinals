@@ -9,7 +9,7 @@ From Ordinal Require Import Operators.
 From Ordinal Require Import Arith.
 From Ordinal Require Import Analysis.SystemTO.
 From Ordinal Require Import Analysis.SystemTOModel.
-From Ordinal Require Import Analysis.DialecticaO.
+From Ordinal Require Import Analysis.SystemTOTerms.
 From Ordinal Require Analysis.HowardMeasure.
 
 (** * A toolkit for the lower bound: closed terms of T_O and their heights

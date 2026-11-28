@@ -1,10 +1,11 @@
 # Plan: Howard's T_O and ID₁ⁱ(O), analysed against the Bachmann–Howard ordinal
 
-Status (2026-11-24): milestones 1–6 DONE: `Hts ≈ BachmannHoward`
+Status (2026-11-28): milestones 1–6 DONE: `Hts ≈ BachmannHoward`
 (`Analysis/HowardLower.v`). Strong normalization of T_O by
 Howard's assignment below the Bachmann–Howard ordinal is proved
-(`Analysis/HowardMeasure.v`), and with it the consistency of HAO
-(`Analysis/DialecticaO.v`). Next: milestone 7 (Lean port).
+(`Analysis/HowardMeasure.v`), and with it the consistency of HAO, now in
+finite types (`Analysis/DialecticaO.v`), and the bound on provably existing
+trees (`Analysis/HAOBound.v`). Next: milestone 7 (Lean port).
 
 Source: W. A. Howard, "A system of abstract constructive ordinals",
 JSL 37 (1972), 355–374. **We do not have the paper yet.** Until we do, the
@@ -98,34 +99,37 @@ record the differences here.
          `μ_nf`, `μ_below_BHO`, `T_value`, `O_value`;
        - `term_height_le_μ`, `height_below_BHO`, `Hts_le_BHO` (the upper
          half of `Hts ≈ BachmannHoward`).
-4. **`Analysis/HAO.v`: DONE (2026-11-24), axiom-free.**
-   - Sorts N, O, F; terms `tz ts tplus tmult tzO tsup tfap`; the only
-     atoms are N-equations; quantifiers are sorted.
-   - Rules: Heyting arithmetic (sorted), N-induction, O-induction
-     `p_indO`, and countable choice of trees `p_ac`
-     (`∀n∃y^O A → ∃f^F ∀n A[f·n]`). Choice is the only way to form new
-     sequences, so there are no λ-terms and no β-rule.
-   - Sorting side conditions are in the rules; `prov_wf` shows derivable
-     formulas are well-sorted.
-   - Three-sorted Heyting arithmetic with sorts N, O and F = N→O, the terms
-     `f·n`, `sup f`, `0_O`, and O-induction.
-   - **Decided (user, 2026-11-24): three-sorted form now.** The numeric
-     Kleene-𝒪 form (needs formalized Kleene application) is a recorded
-     follow-up.
-5. **`Analysis/DialecticaO.v`: DONE (2026-11-24), axiom-free.**
-   - Port of `Dialectica.v` to T_O and to sorted variables: the variable
-     environment is `Vty Δ` (`sty`: N ↦ N, O ↦ O, F ↦ N→O) instead of all-N.
-   - Well-sortedness enters through `DT` (typed matrices) and as hypotheses
-     of the rules that need it; `HAO_sound` supplies it via `prov_wf`.
-   - New realizers:
-     - `R_indO`: tree induction, by `R^O`. Correctness by well-founded
-       induction on `HowardMeasure.μ`, using `μ_branch`; the branch index
-       is evaluated to a numeral first, because `Rf` fires on numerals only.
-     - `R_ac`: choice, `Φ ↦ (π₁∘Φ, π₂∘Φ)`, with the counterexample passed
-       back unchanged.
-   - Main results: `HAO_sound` and `HAO_consistent : ~ HAO Δ [] Bot`.
-   - Not done yet: a stated extraction corollary for `∃x^O` (any closed
-     tree term already has height < BHO by `height_below_BHO`).
+4. **`Analysis/HAO.v`: REDONE (2026-11-28) in finite types, axiom-free.**
+   - **Flaw in the first version (2026-11-24):** three sorts N, O, F whose
+     only atoms were equations between *number* terms, and number terms
+     could not mention trees. So no formula could observe a tree: O-induction
+     and choice were trivially sound, and the theory was just Heyting
+     arithmetic (strength ε₀). Found when stating the witness corollary.
+   - **User decision (2026-11-28): finite-type version.** Variables of all
+     T_O types; terms are T_O terms with free variables (so `R`, `R^O`,
+     `Sup`, `0_O` are in the language); atoms are equations at type N.
+     Formulas observe trees through number-valued terms computed by `R^O`.
+   - Rules: natural deduction, conversion `p_conv` (`s = t` when s ↦* t;
+     gives all defining equations; `p_refl` is derived), Leibniz for
+     N-equations, successor axioms, N-induction, O-induction `p_indO`, and
+     choice in all types `p_ac` (`∀x^σ ∃y^τ A → ∃f^{σ→τ} ∀x A[f x]`).
+     No higher-type equality, no extensionality.
+   - The old names (`sort`, `sN`, `sO`, `sF`, `tm`, `ts`, `tzO`, `tsup`,
+     `tfap`, `tsubst`, `wsort`) are kept as abbreviations over T_O, so
+     `DialecticaO.v` ported with few changes.
+   - The term toolkit moved from `DialecticaO.v` to `Analysis/SystemTOTerms.v`.
+   - The numeric Kleene-𝒪 form remains a recorded follow-up.
+5. **`Analysis/DialecticaO.v`: REDONE (2026-11-28), axiom-free.**
+   - `sty`, `Vty`, `tr` are identities. `R_conv` replaces the arithmetic
+     realizers (reduction is stable under substitution, `step_tsub`).
+     `R_ac` is generalized to all types.
+   - `R_indO`: tree induction by `R^O`, correctness by induction on
+     `HowardMeasure.μ` (unchanged).
+   - Main results: `HAO_sound`, `HAO_consistent : ~ HAO Δ [] Bot`.
+   - **Witness corollary (`Analysis/HAOBound.v`):** `HAO_Ex_O_witness` — a
+     proof of `∃x^O A` yields a closed tree w with `term_height w <
+     BachmannHoward` at which A holds in the Dialectica sense; for an
+     equation, `HAO_Ex_O_eq`: both sides evaluate to the same numeral at w.
 6. **`Analysis/HowardLower*.v`: design below ("Milestone 6 design").**
    - `height_cofinal`: for each n, a closed T_O functional whose heights
      majorize `bphi powOmega (btower n)`; the index tree is Church-coded

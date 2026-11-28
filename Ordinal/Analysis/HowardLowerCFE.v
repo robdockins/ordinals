@@ -10,7 +10,7 @@ From Ordinal Require Import Fixpoints.
 From Ordinal Require Import BachmannCfe.
 From Ordinal Require Import Analysis.SystemTO.
 From Ordinal Require Import Analysis.SystemTOModel.
-From Ordinal Require Import Analysis.DialecticaO.
+From Ordinal Require Import Analysis.SystemTOTerms.
 From Ordinal Require Import Analysis.HowardLowerKit.
 
 (** * Common fixpoints in T_O

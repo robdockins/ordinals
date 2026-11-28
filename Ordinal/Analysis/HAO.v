@@ -3,43 +3,50 @@ From Stdlib Require Import Lia.
 From Stdlib Require Import List.
 Import ListNotations.
 
-(** * Heyting arithmetic with abstract constructive ordinals
+From Ordinal Require Import Analysis.SystemTO.
+From Ordinal Require Import Analysis.SystemTOTerms.
+
+(** * Heyting arithmetic in all finite types with tree ordinals
 
     The theory of Howard's "A system of abstract constructive ordinals"
-    (JSL 37, 1972), in three sorts: numbers [N], tree ordinals [O], and
-    sequences of trees [F = N → O].  The terms of sort [O] are [0_O],
-    [sup f] and [f·n]; the only atoms are equations between numbers.
-    Besides the axioms of Heyting arithmetic the theory has
+    (JSL 37, 1972), in the language of finite types: Heyting arithmetic
+    over the types of T_O ([SystemTO]), whose terms are the terms of T_O
+    with free variables.  In particular the theory has the tree ordinals
+    (type [O]), [0_O], [Sup], and the recursors [R] on [N] and [R^O] on
+    [O] as terms; formulas observe trees through terms of type [N]
+    computed from them.
 
-    - induction on trees ([p_indO]): from [A(0_O)] and
-      [∀n A(f·n) → A(sup f)] infer [∀x^O A(x)], and
-    - countable choice of trees ([p_ac]):
-      [∀n ∃y^O A(n,y) → ∃f^F ∀n A(n, f·n)].
+    - Atoms are equations between terms of type [N].
+    - Conversion ([p_conv]): [s = t] when [s] reduces to [t].  This gives
+      the defining equations of all constants, including the recursors.
+    - Leibniz's rule for equations, and the successor axioms.
+    - Induction on [N], and induction on trees ([p_indO]): from [A(0_O)]
+      and [∀n A(f n) → A(Sup f)] infer [∀x^O A(x)].
+    - Choice in all types ([p_ac]): [∀x^σ ∃y^τ A(x,y) → ∃f ∀x A(x, f x)].
 
-    Choice is how the theory forms new sequences, so that [sup] can be
-    applied to them; there are no other terms of sort [F].  This is the
-    intuitionistic theory of one inductive definition, [ID₁ⁱ(O)], in its
-    abstract form ([HowardPlan.md], milestone 4); the version over the
-    natural numbers, with Kleene's [𝒪], is a recorded follow-up.
+    There is no equality at higher types and no extensionality; this is
+    the intensional theory interpreted by Dialectica in T_O
+    ([DialecticaO]).  An earlier version had only numbers in its atoms,
+    so that no formula could observe a tree; see [HowardPlan.md].
 
-    Variables are de Bruijn indices shared by the three sorts; a sort
-    context [Δ] gives their sorts.  The rules carry the sorting side
-    conditions that keep every derivable formula well-sorted
-    ([prov_wf]). *)
+    Variables are de Bruijn indices; a context [Δ] gives their types.
+    The names of the earlier three-sorted version are kept as
+    abbreviations ([sort], [sN], [sO], [sF], [tm], [ts], [tzO], …). *)
 
 (** ** Syntax *)
 
-Inductive sort : Set := sN | sO | sF.
+Definition sort : Set := ty.
+Definition sN : sort := TN.
+Definition sO : sort := TO.
+Definition sF : sort := TAr TN TO.
 
-Inductive tm : Set :=
-| tv : nat -> tm
-| tz : tm
-| ts : tm -> tm
-| tplus : tm -> tm -> tm
-| tmult : tm -> tm -> tm
-| tzO : tm                     (* [0_O] *)
-| tsup : tm -> tm              (* [sup f], [f] of sort [F] *)
-| tfap : tm -> tm -> tm.       (* [f·n] *)
+Definition tm : Set := term.
+Definition tv (i:nat) : tm := var i.
+Definition tz : tm := Zc.
+Definition ts (t:tm) : tm := app TN Suc t.
+Definition tzO : tm := ZOc.
+Definition tsup (f:tm) : tm := app (TAr TN TO) Supc f.
+Definition tfap (f n:tm) : tm := app TN f n.
 
 Inductive form : Set :=
 | Eq : tm -> tm -> form
@@ -52,23 +59,15 @@ Inductive form : Set :=
 
 Definition Neg (A:form) : form := Imp A Bot.
 
-(** ** Sorting *)
+(** ** Typing *)
 
 Definition scons (s:sort) (Δ:nat -> sort) : nat -> sort :=
   fun i => match i with O => s | S i => Δ i end.
 
-Inductive wsort (Δ:nat -> sort) : tm -> sort -> Prop :=
-| ws_v i : wsort Δ (tv i) (Δ i)
-| ws_z : wsort Δ tz sN
-| ws_s t : wsort Δ t sN -> wsort Δ (ts t) sN
-| ws_plus s t : wsort Δ s sN -> wsort Δ t sN -> wsort Δ (tplus s t) sN
-| ws_mult s t : wsort Δ s sN -> wsort Δ t sN -> wsort Δ (tmult s t) sN
-| ws_zO : wsort Δ tzO sO
-| ws_sup f : wsort Δ f sF -> wsort Δ (tsup f) sO
-| ws_fap f n : wsort Δ f sF -> wsort Δ n sN -> wsort Δ (tfap f n) sO.
+Definition wsort (Δ:nat -> sort) (t:tm) (s:sort) : Prop := wt Δ t s.
 
 Lemma ws_v' Δ i s : Δ i = s -> wsort Δ (tv i) s.
-Proof. intros <-. apply ws_v. Qed.
+Proof. intros <-. apply wt_var. Qed.
 
 Fixpoint wf (Δ:nat -> sort) (A:form) : Prop :=
   match A with
@@ -80,17 +79,7 @@ Fixpoint wf (Δ:nat -> sort) (A:form) : Prop :=
 
 (** ** Substitution *)
 
-Fixpoint tsubst (σ:nat -> tm) (t:tm) : tm :=
-  match t with
-  | tv i => σ i
-  | tz => tz
-  | ts t => ts (tsubst σ t)
-  | tplus s t => tplus (tsubst σ s) (tsubst σ t)
-  | tmult s t => tmult (tsubst σ s) (tsubst σ t)
-  | tzO => tzO
-  | tsup f => tsup (tsubst σ f)
-  | tfap f n => tfap (tsubst σ f) (tsubst σ n)
-  end.
+Definition tsubst : (nat -> tm) -> tm -> tm := tsub.
 
 Definition shift_sub : nat -> tm := fun i => tv (S i).
 
@@ -118,8 +107,8 @@ Definition sub1 (A:form) (t:tm) : form := fsubst (inst1 t) A.
 Definition suc_sub : nat -> tm :=
   fun i => match i with O => ts (tv 0) | S i => tv (S i) end.
 
-(** For tree induction: variable [0] (the tree) becomes [sup (tv 0)]
-    under a new sequence variable, or [(tv 1)·(tv 0)] under a new number
+(** For tree induction: variable [0] (the tree) becomes [Sup (tv 0)]
+    under a new sequence variable, or [(tv 1) (tv 0)] under a new number
     variable inside a new sequence variable. *)
 Definition sup_sub : nat -> tm :=
   fun i => match i with O => tsup (tv 0) | S i => tv (S i) end.
@@ -127,13 +116,13 @@ Definition sup_sub : nat -> tm :=
 Definition fap_sub : nat -> tm :=
   fun i => match i with O => tfap (tv 1) (tv 0) | S i => tv (S (S i)) end.
 
-(** For choice: under [∃f ∀n], the tree variable becomes [f·n]; the body
-    [A] has [0] for the tree and [1] for the number. *)
-Definition ac_sub : nat -> tm :=
-  fun i => match i with O => tfap (tv 1) (tv 0) | 1 => tv 0 | S (S i) => tv (S (S i)) end.
+(** For choice: under [∃f ∀x], the variable [y] becomes [f x]; the body
+    [A] has [0] for [y] and [1] for [x]. *)
+Definition ac_sub (σ:sort) : nat -> tm :=
+  fun i => match i with O => app σ (tv 1) (tv 0) | 1 => tv 0 | S (S i) => tv (S (S i)) end.
 
 Lemma tsubst_ext σ τ t : (forall i, σ i = τ i) -> tsubst σ t = tsubst τ t.
-Proof. intro H. induction t; simpl; f_equal; auto. Qed.
+Proof. apply tsub_ext. Qed.
 
 Lemma up_ext σ τ : (forall i, σ i = τ i) -> forall i, up σ i = up τ i.
 Proof. intros H [|i]; simpl; auto. rewrite H. reflexivity. Qed.
@@ -142,15 +131,15 @@ Lemma fsubst_ext A : forall σ τ, (forall i, σ i = τ i) -> fsubst σ A = fsub
 Proof. induction A; intros σ τ H; simpl; f_equal; auto using tsubst_ext, up_ext. Qed.
 
 Lemma tsubst_comp σ τ t : tsubst σ (tsubst τ t) = tsubst (fun i => tsubst σ (τ i)) t.
-Proof. induction t; simpl; f_equal; auto. Qed.
+Proof. apply tsub_comp. Qed.
 
 Lemma tsubst_id t : tsubst tv t = t.
-Proof. induction t; simpl; f_equal; auto. Qed.
+Proof. apply tsub_id. Qed.
 
 Lemma up_comp σ τ i : tsubst (up σ) (up τ i) = up (fun j => tsubst σ (τ j)) i.
 Proof.
   destruct i; simpl; auto.
-  rewrite !tsubst_comp. apply tsubst_ext. intro j. reflexivity.
+  unfold tsubst. rewrite !tsub_comp. apply tsub_ext. intro j. reflexivity.
 Qed.
 
 Lemma fsubst_comp A : forall σ τ, fsubst σ (fsubst τ A) = fsubst (fun i => tsubst σ (τ i)) A.
@@ -166,11 +155,11 @@ Proof.
     apply IHA; intros [|i]; simpl; auto; rewrite H; reflexivity.
 Qed.
 
-(** Substitutions that respect sorts. *)
+(** Substitutions that respect types. *)
 Definition ssub (Δ Δ':nat -> sort) (σ:nat -> tm) : Prop := forall i, wsort Δ' (σ i) (Δ i).
 
 Lemma wsort_subst Δ Δ' σ t s : ssub Δ Δ' σ -> wsort Δ t s -> wsort Δ' (tsubst σ t) s.
-Proof. intros Hσ H. induction H; simpl; try constructor; auto. Qed.
+Proof. intros Hσ H. apply (wt_tsub Δ Δ' σ t s H Hσ). Qed.
 
 Lemma ssub_up Δ Δ' σ s : ssub Δ Δ' σ -> ssub (scons s Δ) (scons s Δ') (up σ).
 Proof.
@@ -204,7 +193,7 @@ Proof. intros. eapply wf_subst; [ apply ssub_inst1 | ]; eauto. Qed.
 (** ** Natural deduction
 
     [prov Δ Γ A]: [A] is provable from the hypotheses [Γ], whose free
-    variables have the sorts [Δ]. *)
+    variables have the types [Δ]. *)
 
 Inductive prov (Δ:nat -> sort) : list form -> form -> Prop :=
 | p_hyp Γ A : In A Γ -> prov Δ Γ A
@@ -221,22 +210,22 @@ Inductive prov (Δ:nat -> sort) : list form -> form -> Prop :=
 | p_allE Γ s A t : wsort Δ t s -> prov Δ Γ (All s A) -> prov Δ Γ (sub1 A t)
 | p_exI Γ s A t : wsort Δ t s -> wf (scons s Δ) A -> prov Δ Γ (sub1 A t) -> prov Δ Γ (Ex s A)
 | p_exE Γ s A B : prov Δ Γ (Ex s A) -> prov (scons s Δ) (A :: map fshift Γ) (fshift B) -> prov Δ Γ B
-| p_refl Γ t : wsort Δ t sN -> prov Δ Γ (Eq t t)
+| p_conv Γ s t : wsort Δ s sN -> wsort Δ t sN -> star s t -> prov Δ Γ (Eq s t)
 | p_leib Γ A s t : wf (scons sN Δ) A -> prov Δ Γ (Eq s t) -> prov Δ Γ (sub1 A s) -> prov Δ Γ (sub1 A t)
 | p_succ_ne Γ t : wsort Δ t sN -> prov Δ Γ (Neg (Eq (ts t) tz))
 | p_succ_inj Γ s t : prov Δ Γ (Eq (ts s) (ts t)) -> prov Δ Γ (Eq s t)
-| p_plus0 Γ t : wsort Δ t sN -> prov Δ Γ (Eq (tplus t tz) t)
-| p_plusS Γ s t : wsort Δ s sN -> wsort Δ t sN -> prov Δ Γ (Eq (tplus s (ts t)) (ts (tplus s t)))
-| p_mult0 Γ t : wsort Δ t sN -> prov Δ Γ (Eq (tmult t tz) tz)
-| p_multS Γ s t : wsort Δ s sN -> wsort Δ t sN -> prov Δ Γ (Eq (tmult s (ts t)) (tplus (tmult s t) s))
 | p_ind Γ A : wf (scons sN Δ) A ->
     prov Δ [] (sub1 A tz) -> prov (scons sN Δ) [A] (fsubst suc_sub A) -> prov Δ Γ (All sN A)
 | p_indO Γ A : wf (scons sO Δ) A -> prov Δ [] (sub1 A tzO) ->
     prov (scons sF Δ) [All sN (fsubst fap_sub A)] (fsubst sup_sub A) -> prov Δ Γ (All sO A)
-| p_ac Γ A : wf (scons sO (scons sN Δ)) A ->
-    prov Δ Γ (Imp (All sN (Ex sO A)) (Ex sF (All sN (fsubst ac_sub A)))).
+| p_ac Γ σ τ A : wf (scons τ (scons σ Δ)) A ->
+    prov Δ Γ (Imp (All σ (Ex τ A)) (Ex (TAr σ τ) (All σ (fsubst (ac_sub σ) A)))).
 
 Abbreviation HAO := prov.
+
+(** Reflexivity, from conversion. *)
+Lemma p_refl Δ Γ t : wsort Δ t sN -> prov Δ Γ (Eq t t).
+Proof. intro H. apply p_conv; [ exact H | exact H | apply star_refl ]. Qed.
 
 Lemma prov_weaken Δ Γ A : prov Δ Γ A -> forall Γ', incl Γ Γ' -> prov Δ Γ' A.
 Proof.
@@ -256,39 +245,35 @@ Proof.
   - eapply p_exI; eauto.
   - apply p_exE with s A; auto. apply IHprov2. apply incl_cons; [apply in_eq|].
     apply incl_tl, incl_map, Hi.
-  - apply p_refl; auto.
+  - apply p_conv; auto.
   - eapply p_leib; eauto.
   - apply p_succ_ne; auto.
   - apply p_succ_inj. auto.
-  - apply p_plus0; auto.
-  - apply p_plusS; auto.
-  - apply p_mult0; auto.
-  - apply p_multS; auto.
   - apply p_ind; auto.
   - apply p_indO; auto.
   - apply p_ac; auto.
 Qed.
 
-(** ** Derivable formulas are well-sorted *)
+(** ** Derivable formulas are well-typed *)
 
 Lemma wf_fap Δ A : wf (scons sO Δ) A -> wf (scons sN (scons sF Δ)) (fsubst fap_sub A).
 Proof.
   apply wf_subst. intros [|i]; simpl.
-  - constructor; (apply ws_v'; reflexivity).
+  - econstructor; (apply ws_v'; reflexivity).
   - (apply ws_v'; reflexivity).
 Qed.
 
 Lemma wf_sup Δ A : wf (scons sO Δ) A -> wf (scons sF Δ) (fsubst sup_sub A).
 Proof.
   apply wf_subst. intros [|i]; simpl.
-  - constructor; (apply ws_v'; reflexivity).
+  - econstructor; [ constructor | (apply ws_v'; reflexivity) ].
   - (apply ws_v'; reflexivity).
 Qed.
 
-Lemma wf_ac Δ A : wf (scons sO (scons sN Δ)) A -> wf (scons sN (scons sF Δ)) (fsubst ac_sub A).
+Lemma wf_ac Δ σ τ A : wf (scons τ (scons σ Δ)) A -> wf (scons σ (scons (TAr σ τ) Δ)) (fsubst (ac_sub σ) A).
 Proof.
   apply wf_subst. intros [|[|i]]; simpl.
-  - constructor; (apply ws_v'; reflexivity).
+  - econstructor; (apply ws_v'; reflexivity).
   - (apply ws_v'; reflexivity).
   - (apply ws_v'; reflexivity).
 Qed.
@@ -296,12 +281,12 @@ Qed.
 Lemma wf_suc Δ A : wf (scons sN Δ) A -> wf (scons sN Δ) (fsubst suc_sub A).
 Proof.
   apply wf_subst. intros [|i]; simpl.
-  - constructor; (apply ws_v'; reflexivity).
+  - econstructor; [ constructor | (apply ws_v'; reflexivity) ].
   - (apply ws_v'; reflexivity).
 Qed.
 
-(** Renamings: sorting is invariant under a sort-preserving renaming,
-    in both directions. *)
+(** Renamings: typing is invariant under a type-preserving renaming, in
+    both directions. *)
 Definition ren (r:nat -> nat) : nat -> tm := fun i => tv (r i).
 
 Definition rup (r:nat -> nat) : nat -> nat := fun i => match i with O => O | S i => S (r i) end.
@@ -312,10 +297,13 @@ Proof. destruct i; reflexivity. Qed.
 Lemma wsort_ren Δ Δ' r t s : (forall i, Δ' (r i) = Δ i) ->
   (wsort Δ' (tsubst (ren r) t) s <-> wsort Δ t s).
 Proof.
-  intro Hr. revert s. induction t; intro s0; simpl; split; intro H;
-    try (inversion H; subst; constructor; firstorder; fail).
-  - inversion H; subst. rewrite Hr. constructor.
-  - inversion H; subst. rewrite <- Hr. constructor.
+  intro Hr. split.
+  - revert s. unfold wsort, tsubst.
+    induction t as [i| | | | | | | | | | | | |B M IHM N IHN]; intros s0 H; simpl in H;
+      [ | inversion H; subst; constructor .. | ].
+    + inversion H; subst. unfold ren, tv. rewrite Hr. constructor.
+    + inversion H; subst. apply (wt_app _ B); [ apply IHM | apply IHN ]; assumption.
+  - intro H. apply (wsort_subst Δ Δ'); [ | exact H ]. intro i. apply ws_v'. apply Hr.
 Qed.
 
 Lemma wf_ren A : forall Δ Δ' r, (forall i, Δ' (r i) = Δ i) -> (wf Δ' (fsubst (ren r) A) <-> wf Δ A).
@@ -338,7 +326,7 @@ Proof. intro H. apply (wf_ren B Δ (scons s Δ) S); [ reflexivity | exact H ]. Q
 Lemma Forall_wf_shift Δ s Γ : Forall (wf Δ) Γ -> Forall (wf (scons s Δ)) (map fshift Γ).
 Proof. intro H. apply Forall_map. eapply Forall_impl; [ | exact H ]. intros; apply wf_shift; auto. Qed.
 
-(** If the hypotheses are well-sorted, so is the conclusion. *)
+(** If the hypotheses are well-typed, so is the conclusion. *)
 Theorem prov_wf Δ Γ A : prov Δ Γ A -> Forall (wf Δ) Γ -> wf Δ A.
 Proof.
   induction 1; intro HΓ; simpl in *.
@@ -356,14 +344,11 @@ Proof.
   - (* allE *) eapply wf_sub1; eauto.
   - (* exI *) auto.
   - (* exE *) eapply wf_unshift. apply IHprov2. constructor; [ apply IHprov1; auto | apply Forall_wf_shift; auto ].
-  - (* refl *) split; auto.
+  - (* conv *) split; auto.
   - (* leib *) destruct (IHprov1 HΓ) as [_ Ht]. eapply wf_sub1; eauto.
-  - (* succ_ne *) repeat constructor; auto.
-  - (* succ_inj *) destruct (IHprov HΓ) as [H1 H2]. inversion H1; inversion H2; subst. split; auto.
-  - (* plus0 *) split; repeat constructor; auto.
-  - (* plusS *) split; repeat constructor; auto.
-  - (* mult0 *) split; repeat constructor; auto.
-  - (* multS *) split; repeat constructor; auto.
+  - (* succ_ne *) split; [ split; [ econstructor; [ constructor | auto ] | constructor ] | exact Logic.I ].
+  - (* succ_inj *) destruct (IHprov HΓ) as [H1 H2]. unfold wsort, ts in *.
+    inversion H1; inversion H2; subst. split; auto.
   - (* ind *) auto.
   - (* indO *) auto.
   - (* ac *) split; [ exact H | apply wf_ac; exact H ].

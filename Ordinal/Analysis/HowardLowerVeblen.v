@@ -15,7 +15,7 @@ From Ordinal Require Import BachmannFacts.
 From Ordinal Require Import BachmannEnumeration.
 From Ordinal Require Import Analysis.SystemTO.
 From Ordinal Require Import Analysis.SystemTOModel.
-From Ordinal Require Import Analysis.DialecticaO.
+From Ordinal Require Import Analysis.SystemTOTerms.
 From Ordinal Require Import Analysis.HowardLowerKit.
 From Ordinal Require Import Analysis.HowardLowerCFE.
 

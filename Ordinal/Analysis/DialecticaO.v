@@ -5,6 +5,7 @@ From Stdlib Require Import Wellfounded.
 Import ListNotations.
 
 From Ordinal Require Import Analysis.SystemTO.
+From Ordinal Require Import Analysis.SystemTOTerms.
 From Ordinal Require Import Analysis.HAO.
 From Ordinal Require Defs.
 From Ordinal Require Analysis.HowardMeasure.
@@ -20,13 +21,15 @@ Open Scope nat_scope.
     the Dialectica matrix.  This file follows [Dialectica.v], which does
     the same for Heyting arithmetic and T, with these changes:
 
-    - variables have sorts; a variable of sort [N], [O] or [F] ranges over
-      closed terms of type [N], [O] or [N → O] ([sty]);
+    - variables range over all finite types of T_O, and the terms of
+      [HAO] are already terms of T_O, so their translation [tr] is the
+      identity; conversion ([p_conv]) is realized because reduction is
+      stable under substitution ([step_tsub]);
     - induction on trees is realized by the recursor [R^O], and its
       correctness is proved by induction on the ordinal of the tree,
       which decreases from [Sup f] to every branch [f n]
       ([HowardMeasure.μ_branch]);
-    - choice of trees is realized essentially by the identity.
+    - choice, in all types, is realized essentially by the identity.
 
     What makes the interpretation sound is that closed terms of type [N]
     evaluate to numerals and those of type [O] to constructors, which
@@ -34,431 +37,13 @@ Open Scope nat_scope.
     ordinal ([HowardMeasure]).  So the consistency of [HAO] follows from
     induction on notations below that ordinal ([HAO_consistent]). *)
 
-(** ** Terms with free variables
-
-    Terms of T have no binders, so substitution is a plain map over the
-    variables. *)
-
-Fixpoint tsub (ρ:nat -> term) (M:term) : term :=
-  match M with
-  | var i => ρ i
-  | app A M N => app A (tsub ρ M) (tsub ρ N)
-  | _ => M
-  end.
-
-Lemma tsub_ext ρ ρ' M : (forall i, ρ i = ρ' i) -> tsub ρ M = tsub ρ' M.
-Proof. intro H. induction M; simpl; f_equal; auto. Qed.
-
-Lemma tsub_comp σ ρ M : tsub σ (tsub ρ M) = tsub (fun i => tsub σ (ρ i)) M.
-Proof. induction M; simpl; f_equal; auto. Qed.
-
-Lemma tsub_num ρ n : tsub ρ (num n) = num n.
-Proof. induction n; simpl; f_equal; auto. Qed.
-
-Fixpoint prepend {X:Type} (l:list X) (f:nat -> X) (i:nat) : X :=
-  match l, i with
-  | [], _ => f i
-  | a :: _, O => a
-  | _ :: l, S i => prepend l f i
-  end.
-
-Lemma prepend_lt {X} (l:list X) f i d : i < length l -> prepend l f i = nth i l d.
-Proof.
-  revert i. induction l as [|a l IH]; intros i Hi; simpl in *; [lia|].
-  destruct i; auto. apply IH. lia.
-Qed.
-
-Lemma prepend_ge {X} (l:list X) f j : prepend l f (length l + j) = f j.
-Proof. induction l; simpl; auto. Qed.
-
-Lemma prepend_ge' {X} (l:list X) f i : length l <= i -> prepend l f i = f (i - length l).
-Proof. intro H. replace i with (length l + (i - length l)) at 1 by lia. apply prepend_ge. Qed.
-
-Lemma prepend_app {X} (l1 l2:list X) f i : prepend (l1 ++ l2) f i = prepend l1 (prepend l2 f) i.
-Proof. revert i. induction l1; intro i; simpl; auto. destruct i; auto. Qed.
-
-(** Typing with a context that assigns a type to every variable. *)
-Inductive wt (Γ:nat -> ty) : term -> ty -> Prop :=
-| wt_var i : wt Γ (var i) (Γ i)
-| wt_K A B : wt Γ (Kc A B) (TAr A (TAr B A))
-| wt_S A B C : wt Γ (Sc A B C) (TAr (TAr A (TAr B C)) (TAr (TAr A B) (TAr A C)))
-| wt_Z : wt Γ Zc TN
-| wt_Suc : wt Γ Suc (TAr TN TN)
-| wt_R C : wt Γ (Rc C) (TAr TN (TAr C (TAr (TAr TN (TAr C C)) C)))
-| wt_P A B : wt Γ (Pc A B) (TAr A (TAr B (TPr A B)))
-| wt_P1 A B : wt Γ (P1c A B) (TAr (TPr A B) A)
-| wt_P2 A B : wt Γ (P2c A B) (TAr (TPr A B) B)
-| wt_ZO : wt Γ ZOc TO
-| wt_Sup : wt Γ Supc (TAr (TAr TN TO) TO)
-| wt_RO C : wt Γ (ROc C) (ROty C)
-| wt_RF C : wt Γ (RFc C) (RFty C)
-| wt_app A B M N : wt Γ M (TAr A B) -> wt Γ N A -> wt Γ (app A M N) B.
-
-Lemma wt_var' Γ i A : Γ i = A -> wt Γ (var i) A.
-Proof. intros <-. constructor. Qed.
-
-Lemma wt_tsub Γ Δ ρ M A : wt Γ M A -> (forall i, wt Δ (ρ i) (Γ i)) -> wt Δ (tsub ρ M) A.
-Proof. intros H Hρ. induction H; simpl; eauto using wt. Qed.
-
-Lemma wt_typing Γ ρ M A : wt Γ M A -> (forall i, typing [] (ρ i) (Γ i)) -> typing [] (tsub ρ M) A.
-Proof. intros H Hρ. induction H; simpl; eauto using typing. Qed.
-
-Lemma typing_wt M A : typing [] M A -> forall Γ, wt Γ M A.
-Proof.
-  intros H Γ. induction H; eauto using wt.
-  destruct x; discriminate.
-Qed.
-
-Lemma typing_closed M A : typing [] M A -> forall ρ, tsub ρ M = M.
-Proof.
-  intros H ρ. induction H; simpl; auto.
-  - destruct x; discriminate.
-  - f_equal; auto.
-Qed.
-
-Lemma prepend_typing (xs:list term) (Ts:list ty) (ns:nat -> term) (f:nat -> ty) :
-  Forall2 (fun x T => typing [] x T) xs Ts -> (forall j, typing [] (ns j) (f j)) ->
-  forall i, typing [] (prepend xs ns i) (prepend Ts f i).
-Proof. intros H Hn. induction H; intro i; simpl; auto. destruct i; auto. Qed.
-
-(** ** Bracket abstraction *)
-
-Fixpoint infer (Γ:nat -> ty) (M:term) : option ty :=
-  match M with
-  | var i => Some (Γ i)
-  | Kc A B => Some (TAr A (TAr B A))
-  | Sc A B C => Some (TAr (TAr A (TAr B C)) (TAr (TAr A B) (TAr A C)))
-  | Zc => Some TN
-  | Suc => Some (TAr TN TN)
-  | Rc C => Some (TAr TN (TAr C (TAr (TAr TN (TAr C C)) C)))
-  | Pc A B => Some (TAr A (TAr B (TPr A B)))
-  | P1c A B => Some (TAr (TPr A B) A)
-  | P2c A B => Some (TAr (TPr A B) B)
-  | ZOc => Some TO
-  | Supc => Some (TAr (TAr TN TO) TO)
-  | ROc C => Some (ROty C)
-  | RFc C => Some (RFty C)
-  | app _ M _ => match infer Γ M with Some (TAr _ B) => Some B | _ => None end
-  end.
-
-Lemma infer_wt Γ M A : wt Γ M A -> infer Γ M = Some A.
-Proof. induction 1; simpl; auto. rewrite IHwt1. reflexivity. Qed.
-
-Definition tyof (Γ:nat -> ty) (M:term) : ty :=
-  match infer Γ M with Some A => A | None => TN end.
-
-(** [Kt T A M = λ_:A. M] and the identity [I]. *)
-Definition Kt (T A:ty) (M:term) : term := app T (Kc T A) M.
-
-Definition It (A:ty) : term :=
-  app (TAr A (TAr A A)) (app (TAr A (TAr (TAr A A) A)) (Sc A (TAr A A) A) (Kc A (TAr A A))) (Kc A A).
-
-Definition rem (j:nat) (Γ:nat -> ty) : nat -> ty :=
-  fun i => if i <? j then Γ i else Γ (S i).
-
-Definition ins {X:Type} (j:nat) (a:X) (f:nat -> X) : nat -> X :=
-  fun i => if i <? j then f i else if i =? j then a else f (pred i).
-
-(** [lam_at Γ j M] abstracts the variable [j] of [M]. *)
-Fixpoint lam_at (Γ:nat -> ty) (j:nat) (M:term) : term :=
-  match M with
-  | var i => if i =? j then It (Γ j) else Kt (Γ i) (Γ j) (var (if i <? j then i else pred i))
-  | app B P Q =>
-      app (TAr (Γ j) B) (app (TAr (Γ j) (TAr B (tyof Γ M))) (Sc (Γ j) B (tyof Γ M)) (lam_at Γ j P))
-          (lam_at Γ j Q)
-  | _ => Kt (tyof Γ M) (Γ j) M
-  end.
-
-Lemma wt_It Γ A : wt Γ (It A) (TAr A A).
-Proof. unfold It. repeat econstructor. Qed.
-
-Lemma wt_Kt Γ T A M : wt Γ M T -> wt Γ (Kt T A M) (TAr A T).
-Proof. intro H. unfold Kt. repeat econstructor. exact H. Qed.
-
-Lemma wt_lam_at Γ j M T : wt Γ M T -> wt (rem j Γ) (lam_at Γ j M) (TAr (Γ j) T).
-Proof.
-  induction 1 as [i | | | | | | | | | | | | | A B M N HM IHM HN IHN]; simpl;
-    try (apply wt_Kt; unfold tyof; simpl; constructor).
-  - destruct (Nat.eqb_spec i j) as [->|Hij]; [apply wt_It|].
-    apply wt_Kt, wt_var'. unfold rem.
-    destruct (Nat.ltb_spec i j) as [Hlt|Hge]; cbv beta iota.
-    + assert (E : (i <? j) = true) by (apply Nat.ltb_lt; auto). rewrite E. reflexivity.
-    + assert (E : (pred i <? j) = false) by (apply Nat.ltb_ge; lia). rewrite E. f_equal. lia.
-  - unfold tyof. rewrite (infer_wt _ _ _ (wt_app _ _ _ _ _ HM HN)).
-    econstructor; [econstructor; [constructor | exact IHM] | exact IHN].
-Qed.
-
-Lemma star_It X A N : star (app X (It A) N) N.
-Proof.
-  unfold It. eapply star_step; [apply st_S|]. eapply star_step; [apply st_K|]. apply star_refl.
-Qed.
-
-Lemma star_lam_at Γ j M : forall ρ X N, star (app X (tsub ρ (lam_at Γ j M)) N) (tsub (ins j N ρ) M).
-Proof.
-  induction M as [i| | | | | | | | | | | | |B P IHP Q IHQ]; intros ρ X N; simpl;
-    try (eapply star_step; [apply st_K | apply star_refl]).
-  - unfold ins. destruct (Nat.eqb_spec i j) as [->|Hij].
-    + rewrite Nat.ltb_irrefl. apply star_It.
-    + simpl. eapply star_step; [apply st_K|].
-      destruct (Nat.ltb_spec i j).
-      * apply star_refl.
-      * destruct (Nat.eqb_spec i j); [lia|].
-        destruct (Nat.ltb_spec (pred i) j); [lia|]. apply star_refl.
-  - eapply star_step; [apply st_S|]. apply star_app; auto.
-Qed.
-
-Lemma star_tsub ρ ρ' M : (forall i, star (ρ i) (ρ' i)) -> star (tsub ρ M) (tsub ρ' M).
-Proof. intro H. induction M; simpl; auto using star_refl, star_app. Qed.
-
-(** ** Evaluation
-
-    A closed term of type [N] is read as true when it reduces to [0]. *)
-
-Definition holds (M:term) : Prop := star M (num 0).
-
-Lemma num_inj n m : num n = num m -> n = m.
-Proof. intro H. apply (f_equal is_num) in H. rewrite !is_num_num in H. congruence. Qed.
-
-Lemma star_from_num n N : star (num n) N -> N = num n.
-Proof. apply star_normal. intros N' H. eapply num_normal; eauto. Qed.
-
-Lemma star_num_unique M n m : star M (num n) -> star M (num m) -> n = m.
-Proof.
-  intros H1 H2. destruct (confluence _ _ _ H1 H2) as [P [HP1 HP2]].
-  apply star_from_num in HP1. apply star_from_num in HP2. apply num_inj. congruence.
-Qed.
-
-Lemma evals_star M M' n : star M M' -> (star M (num n) <-> star M' (num n)).
-Proof.
-  intro H. split; intro Hn.
-  - destruct (confluence _ _ _ H Hn) as [P [HP1 HP2]].
-    apply star_from_num in HP2. subst. exact HP1.
-  - eapply star_trans; eauto.
-Qed.
-
-Lemma holds_star M M' : star M M' -> (holds M <-> holds M').
-Proof. apply evals_star. Qed.
-
-Lemma T_eval M : typing [] M TN -> exists n, star M (num n).
-Proof. intro H. destruct (HowardMeasure.T_value _ H) as [n [Hn _]]. eauto. Qed.
-
-Lemma holds_dec M : typing [] M TN -> holds M \/ (exists m, star M (num (S m))).
-Proof. intro H. destruct (T_eval _ H) as [[|m] Hm]; eauto. Qed.
-
-Lemma not_holds M m : star M (num (S m)) -> ~ holds M.
-Proof. intros H1 H2. pose proof (star_num_unique _ _ _ H1 H2). discriminate. Qed.
-
-(** ** Pairs, definition by cases and arithmetic *)
-
-Definition tpair (A B:ty) (a b:term) : term := app B (app A (Pc A B) a) b.
-Definition pi1 (A B:ty) (M:term) : term := app (TPr A B) (P1c A B) M.
-Definition pi2 (A B:ty) (M:term) : term := app (TPr A B) (P2c A B) M.
-
-Lemma star_pi1 A B C D a b : star (pi1 A B (tpair C D a b)) a.
-Proof. apply star_one, st_P1. Qed.
-
-Lemma star_pi2 A B C D a b : star (pi2 A B (tpair C D a b)) b.
-Proof. apply star_one, st_P2. Qed.
-
-Lemma star_pi1' A B M a b C D : star M (tpair C D a b) -> star (pi1 A B M) a.
-Proof. intro H. eapply star_trans; [apply star_app_r, H | apply star_pi1]. Qed.
-
-Lemma star_pi2' A B M a b C D : star M (tpair C D a b) -> star (pi2 A B M) b.
-Proof. intro H. eapply star_trans; [apply star_app_r, H | apply star_pi2]. Qed.
-
-Lemma wt_tpair Γ A B a b : wt Γ a A -> wt Γ b B -> wt Γ (tpair A B a b) (TPr A B).
-Proof. intros. unfold tpair. repeat econstructor; eauto. Qed.
-
-Lemma wt_pi1 Γ A B M : wt Γ M (TPr A B) -> wt Γ (pi1 A B M) A.
-Proof. intros. unfold pi1. repeat econstructor; eauto. Qed.
-
-Lemma wt_pi2 Γ A B M : wt Γ M (TPr A B) -> wt Γ (pi2 A B M) B.
-Proof. intros. unfold pi2. repeat econstructor; eauto. Qed.
-
-(** [cond σ z a b] is [a] if [z = 0], and [b] otherwise. *)
-Definition cond (σ:ty) (z a b:term) : term :=
-  app (TAr TN (TAr σ σ)) (app σ (app TN (Rc σ) z) a) (Kt (TAr σ σ) TN (Kt σ σ b)).
-
-Lemma wt_cond Γ σ z a b : wt Γ z TN -> wt Γ a σ -> wt Γ b σ -> wt Γ (cond σ z a b) σ.
-Proof. intros. unfold cond, Kt. repeat econstructor; eauto. Qed.
-
-Lemma cond_0 σ z a b : star z (num 0) -> star (cond σ z a b) a.
-Proof.
-  intro H. eapply star_trans; [apply star_app_l, star_app_l, star_app_r, H|].
-  apply star_one, st_R0. reflexivity.
-Qed.
-
-Lemma cond_S σ z a b m : star z (num (S m)) -> star (cond σ z a b) b.
-Proof.
-  intro H. eapply star_trans; [apply star_app_l, star_app_l, star_app_r, H|].
-  eapply star_step; [apply st_RS; apply is_num_num|].
-  eapply star_step; [apply st_l, st_K|]. eapply star_step; [apply st_K|]. apply star_refl.
-Qed.
-
-Definition recN (y x g:term) : term := app (TAr TN (TAr TN TN)) (app TN (app TN (Rc TN) y) x) g.
-
-Lemma wt_recN Γ y x g : wt Γ y TN -> wt Γ x TN -> wt Γ g (TAr TN (TAr TN TN)) -> wt Γ (recN y x g) TN.
-Proof. intros. unfold recN. repeat econstructor; eauto. Qed.
-
-Lemma recN_star y y' x x' g : star y y' -> star x x' -> star (recN y x g) (recN y' x' g).
-Proof. intros. unfold recN. apply star_app_l, star_app; auto. apply star_app_r. auto. Qed.
-
-Lemma recN_0 x g : star (recN (num 0) x g) x.
-Proof. apply star_one, st_R0. reflexivity. Qed.
-
-Lemma recN_S n x f : star (recN (num (S n)) x (Kt (TAr TN TN) TN f))
-                            (app TN f (recN (num n) x (Kt (TAr TN TN) TN f))).
-Proof.
-  eapply star_step; [apply st_RS; apply is_num_num|].
-  eapply star_step; [apply st_l, st_K|]. apply star_refl.
-Qed.
-
-Definition addT (x y:term) : term := recN y x (Kt (TAr TN TN) TN Suc).
-
-Definition TN0 : nat -> ty := fun _ => TN.
-
-(** [ADDR x w = w + x], [PREDF n = n - 1]. *)
-Definition ADDR : term := lam_at TN0 0 (lam_at TN0 0 (addT (var 0) (var 1))).
-Definition predT (n:term) : term := recN n Zc (Kc TN TN).
-Definition PREDF : term := lam_at TN0 0 (predT (var 0)).
-
-Definition mulT (x y:term) : term := recN y Zc (Kt (TAr TN TN) TN (app TN ADDR x)).
-Definition subT (x y:term) : term := recN y x (Kt (TAr TN TN) TN PREDF).
-Definition eqT (x y:term) : term := addT (subT x y) (subT y x).
-
-Lemma wt_addT Γ x y : wt Γ x TN -> wt Γ y TN -> wt Γ (addT x y) TN.
-Proof. intros. unfold addT, Kt. apply wt_recN; repeat econstructor; auto. Qed.
-
-Lemma wt_ext Γ Δ M A : (forall i, Γ i = Δ i) -> wt Γ M A -> wt Δ M A.
-Proof. intros E H. induction H; try rewrite E; eauto using wt. Qed.
-
-Lemma tsub_id M : tsub var M = M.
-Proof. induction M; simpl; f_equal; auto. Qed.
-
-(** Closed terms typed in [TN0] are typed everywhere. *)
-Lemma wt_TN0_closed Γ M A : wt TN0 M A -> (forall ρ, tsub ρ M = M) -> wt Γ M A.
-Proof.
-  intros H Hc. rewrite <- (Hc (fun _ => Zc)). apply typing_wt.
-  apply (wt_typing TN0); auto. intro. constructor.
-Qed.
-
-Lemma wt_ADDR Γ : wt Γ ADDR (TAr TN (TAr TN TN)).
-Proof.
-  apply wt_TN0_closed; [|reflexivity].
-  apply (wt_ext (rem 0 TN0)); [reflexivity|]. apply wt_lam_at.
-  apply (wt_ext (rem 0 TN0)); [reflexivity|]. apply wt_lam_at.
-  apply wt_addT; constructor.
-Qed.
-
-Lemma wt_predT Γ n : wt Γ n TN -> wt Γ (predT n) TN.
-Proof. intros. unfold predT. apply wt_recN; repeat constructor; auto. Qed.
-
-Lemma wt_PREDF Γ : wt Γ PREDF (TAr TN TN).
-Proof.
-  apply wt_TN0_closed; [|reflexivity].
-  apply (wt_ext (rem 0 TN0)); [reflexivity|]. apply wt_lam_at.
-  apply wt_predT; constructor.
-Qed.
-
-Lemma wt_mulT Γ x y : wt Γ x TN -> wt Γ y TN -> wt Γ (mulT x y) TN.
-Proof.
-  intros. unfold mulT, Kt. apply wt_recN; [auto | constructor |].
-  eapply wt_app; [constructor | eapply wt_app; [apply wt_ADDR | auto]].
-Qed.
-
-Lemma wt_subT Γ x y : wt Γ x TN -> wt Γ y TN -> wt Γ (subT x y) TN.
-Proof.
-  intros. unfold subT, Kt. apply wt_recN; auto.
-  eapply wt_app; [constructor | apply wt_PREDF].
-Qed.
-
-Lemma wt_eqT Γ x y : wt Γ x TN -> wt Γ y TN -> wt Γ (eqT x y) TN.
-Proof. intros. unfold eqT. apply wt_addT; apply wt_subT; auto. Qed.
-
-(** Their values. *)
-Lemma addT_num m k : star (addT (num m) (num k)) (num (m + k)).
-Proof.
-  induction k as [|k IH].
-  - rewrite Nat.add_0_r. apply recN_0.
-  - eapply star_trans; [apply recN_S|]. rewrite Nat.add_succ_r. apply star_app_r, IH.
-Qed.
-
-Lemma addT_eval x y m k : star x (num m) -> star y (num k) -> star (addT x y) (num (m + k)).
-Proof. intros. eapply star_trans; [apply recN_star; eauto | apply addT_num]. Qed.
-
-Lemma ADDR_eval X Y x w : star (app X (app Y ADDR x) w) (addT w x).
-Proof.
-  rewrite <- (tsub_id ADDR). unfold ADDR.
-  eapply star_trans; [apply star_app_l, star_lam_at|].
-  apply (star_lam_at TN0 0 (addT (var 0) (var 1))).
-Qed.
-
-Lemma mulT_num m k : star (mulT (num m) (num k)) (num (m * k)).
-Proof.
-  induction k as [|k IH].
-  - rewrite Nat.mul_0_r. apply recN_0.
-  - eapply star_trans; [apply recN_S|]. eapply star_trans; [apply ADDR_eval|].
-    rewrite Nat.mul_succ_r. apply addT_eval; [exact IH | apply star_refl].
-Qed.
-
-Lemma mulT_eval x y m k : star x (num m) -> star y (num k) -> star (mulT x y) (num (m * k)).
-Proof.
-  intros Hx Hy. unfold mulT. eapply star_trans; [apply recN_star; [exact Hy | apply star_refl]|].
-  eapply star_trans; [|apply mulT_num]. unfold mulT, recN, Kt.
-  apply star_app_r, star_app_r, star_app_r, Hx.
-Qed.
-
-Lemma predT_num n : star (predT (num n)) (num (pred n)).
-Proof.
-  destruct n as [|n].
-  - apply recN_0.
-  - eapply star_step; [apply st_RS; apply is_num_num|].
-    eapply star_step; [apply st_K|]. apply star_refl.
-Qed.
-
-Lemma PREDF_eval X x n : star x (num n) -> star (app X PREDF x) (num (pred n)).
-Proof.
-  intro H. rewrite <- (tsub_id PREDF). unfold PREDF.
-  eapply star_trans; [apply (star_lam_at TN0 0 (predT (var 0)) var)|].
-  simpl. eapply star_trans; [apply recN_star; [exact H | apply star_refl] | apply predT_num].
-Qed.
-
-Lemma subT_num m k : star (subT (num m) (num k)) (num (m - k)).
-Proof.
-  induction k as [|k IH].
-  - rewrite Nat.sub_0_r. apply recN_0.
-  - eapply star_trans; [apply recN_S|]. eapply star_trans; [apply PREDF_eval, IH|].
-    replace (m - S k) with (pred (m - k)) by lia. apply star_refl.
-Qed.
-
-Lemma subT_eval x y m k : star x (num m) -> star y (num k) -> star (subT x y) (num (m - k)).
-Proof. intros. eapply star_trans; [apply recN_star; eauto | apply subT_num]. Qed.
-
-Lemma eqT_eval x y m k : star x (num m) -> star y (num k) ->
-  exists d, star (eqT x y) (num d) /\ (d = 0 <-> m = k).
-Proof.
-  intros Hx Hy. exists ((m - k) + (k - m)). split; [|lia].
-  apply addT_eval; apply subT_eval; auto.
-Qed.
-
-(** The sorts as types of T_O. *)
-Definition sty (s:sort) : ty :=
-  match s with sN => TN | sO => TO | sF => TAr TN TO end.
+(** The types of variables, and the terms, are those of T_O; [sty], [Vty]
+    and [tr] are identities, kept from the three-sorted version. *)
+Definition sty (s:sort) : ty := s.
 
 Definition Vty (Δ:nat -> sort) : nat -> ty := fun j => sty (Δ j).
 
-(** Terms of [HAO] as terms of T_O. *)
-Fixpoint tr (t:tm) : term :=
-  match t with
-  | tv i => var i
-  | tz => Zc
-  | ts t => app TN Suc (tr t)
-  | tplus a b => addT (tr a) (tr b)
-  | tmult a b => mulT (tr a) (tr b)
-  | tzO => ZOc
-  | tsup f => app (TAr TN TO) Supc (tr f)
-  | tfap f n => app TN (tr f) (tr n)
-  end.
+Definition tr (t:tm) : term := t.
 
 Lemma tsub_addT ρ x y : tsub ρ (addT x y) = addT (tsub ρ x) (tsub ρ y).
 Proof. reflexivity. Qed.
@@ -473,33 +58,16 @@ Lemma tsub_cond ρ σ z a b : tsub ρ (cond σ z a b) = cond σ (tsub ρ z) (tsu
 Proof. reflexivity. Qed.
 
 Lemma tr_asubst σ t : tr (tsubst σ t) = tsub (fun i => tr (σ i)) (tr t).
-Proof.
-  induction t; cbn [tr tsubst]; auto.
-  - simpl. f_equal. auto.
-  - rewrite tsub_addT. f_equal; auto.
-  - rewrite tsub_mulT. f_equal; auto.
-  - simpl. f_equal. auto.
-  - simpl. f_equal; auto.
-Qed.
+Proof. reflexivity. Qed.
 
 Lemma wt_tr Γ Δ t s : (forall i, Γ i = sty (Δ i)) -> wsort Δ t s -> wt Γ (tr t) (sty s).
-Proof.
-  intros H Hs. induction Hs; simpl.
-  - apply wt_var'. auto.
-  - constructor.
-  - repeat econstructor. auto.
-  - apply wt_addT; auto.
-  - apply wt_mulT; auto.
-  - constructor.
-  - econstructor; [ constructor | exact IHHs ].
-  - econstructor; [ exact IHHs1 | exact IHHs2 ].
-Qed.
+Proof. intros H Hs. apply (wt_ext Δ); [ intro i; symmetry; apply H | exact Hs ]. Qed.
 
 (** Closed instances of the variables, at their sorts. *)
 Definition Ns (Δ:nat -> sort) (ns:nat -> term) : Prop := forall j, typing [] (ns j) (sty (Δ j)).
 
 Lemma typing_tr Δ ns t s : Ns Δ ns -> wsort Δ t s -> typing [] (tsub ns (tr t)) (sty s).
-Proof. intros H Hs. apply (wt_typing (Vty Δ)); auto. eapply wt_tr; [ | exact Hs ]. reflexivity. Qed.
+Proof. intros H Hs. apply (wt_typing (Vty Δ)); [ exact Hs | exact H ]. Qed.
 
 (** ** The Dialectica interpretation
 
@@ -648,12 +216,6 @@ Proof.
   - intros [[_ H]|[[m Hm] _]] H'; auto. elim (not_holds _ _ Hm H').
   - intro H. destruct (holds_dec _ Hp) as [H0|Hm]; auto. right. split; auto. apply star_refl.
 Qed.
-
-Lemma typing_pi1 A B M : typing [] M (TPr A B) -> typing [] (pi1 A B M) A.
-Proof. intro. unfold pi1. repeat econstructor. auto. Qed.
-
-Lemma typing_pi2 A B M : typing [] M (TPr A B) -> typing [] (pi2 A B M) B.
-Proof. intro. unfold pi2. repeat econstructor. auto. Qed.
 
 Lemma Ns_cons Δ s z ns : typing [] z (sty s) -> Ns Δ ns -> Ns (scons s Δ) (prepend [z] ns).
 Proof. intros Hz Hn [|j]; simpl; [ exact Hz | apply Hn ]. Qed.
@@ -1503,44 +1065,30 @@ Proof.
   destruct (tr_value Δ ns t Hn Ht) as [k Hk]. eauto.
 Qed.
 
-Lemma R_plus0 {Δ:nat -> sort} Γ t : wsort Δ t sN -> Real Δ Γ (Eq (tplus t tz) t).
+(** Reduction is stable under substitution. *)
+Lemma is_num_tsub ρ t n : is_num t = Some n -> is_num (tsub ρ t) = Some n.
+Proof. intro H. rewrite (is_num_spec _ _ H), tsub_num. apply is_num_num. Qed.
+
+Lemma step_tsub ρ M M' : step M M' -> step (tsub ρ M) (tsub ρ M').
 Proof.
-  intro Ht. apply R_axiom; [ split; repeat constructor; auto | ]. intros x y ns [_ [_ [_ Hn]]].
-  apply (D_eq Δ); repeat constructor; auto.
-  destruct (tr_value Δ ns t Hn Ht) as [k Hk]. exists k. split; auto.
-  cbn [tr]. rewrite tsub_addT. eapply star_trans; [apply addT_eval; [exact Hk | apply (star_refl (num 0))]|].
-  rewrite Nat.add_0_r. apply star_refl.
+  induction 1; try (unfold rostep, rfapp, roapp); cbn [tsub]; try (constructor; auto; fail).
+  - apply st_R0. apply is_num_tsub; auto.
+  - rewrite !tsub_num. apply st_RS. apply is_num_tsub; auto.
+  - refine (st_RF _ _ _ _ _ _ _ _ _ _ _). apply is_num_tsub; eassumption.
 Qed.
 
-Lemma R_plusS {Δ:nat -> sort} Γ s t : wsort Δ s sN -> wsort Δ t sN ->
-  Real Δ Γ (Eq (tplus s (ts t)) (ts (tplus s t))).
+Lemma star_tsub' ρ M M' : star M M' -> star (tsub ρ M) (tsub ρ M').
 Proof.
-  intros Hs Ht. apply R_axiom; [ split; repeat constructor; auto | ]. intros x y ns [_ [_ [_ Hn]]].
-  apply (D_eq Δ); repeat constructor; auto.
-  destruct (tr_value Δ ns s Hn Hs) as [a Ha]. destruct (tr_value Δ ns t Hn Ht) as [b Hb].
-  exists (S (a + b)). cbn [tr]. rewrite !tsub_addT. split.
-  - rewrite <- Nat.add_succ_r. apply addT_eval; auto. simpl. apply star_app_r. exact Hb.
-  - simpl. apply star_app_r. apply addT_eval; auto.
+  induction 1; [ apply star_refl | ]. eapply star_step; [ apply step_tsub; eauto | auto ].
 Qed.
 
-Lemma R_mult0 {Δ:nat -> sort} Γ t : wsort Δ t sN -> Real Δ Γ (Eq (tmult t tz) tz).
+(** Conversion: the equations of all the constants. *)
+Lemma R_conv {Δ:nat -> sort} Γ s t : wsort Δ s sN -> wsort Δ t sN -> star s t -> Real Δ Γ (Eq s t).
 Proof.
-  intro Ht. apply R_axiom; [ split; repeat constructor; auto | ]. intros x y ns [_ [_ [_ Hn]]].
-  apply (D_eq Δ); repeat constructor; auto.
-  destruct (tr_value Δ ns t Hn Ht) as [k Hk]. exists 0. split; [|apply star_refl].
-  cbn [tr]. rewrite tsub_mulT. eapply star_trans; [apply mulT_eval; [exact Hk | apply (star_refl (num 0))]|].
-  rewrite Nat.mul_0_r. apply star_refl.
-Qed.
-
-Lemma R_multS {Δ:nat -> sort} Γ s t : wsort Δ s sN -> wsort Δ t sN ->
-  Real Δ Γ (Eq (tmult s (ts t)) (tplus (tmult s t) s)).
-Proof.
-  intros Hs Ht. apply R_axiom; [ split; repeat constructor; auto | ]. intros x y ns [_ [_ [_ Hn]]].
-  apply (D_eq Δ); repeat constructor; auto.
-  destruct (tr_value Δ ns s Hn Hs) as [a Ha]. destruct (tr_value Δ ns t Hn Ht) as [b Hb].
-  exists (a * b + a). cbn [tr]. rewrite tsub_addT, !tsub_mulT. split.
-  - rewrite <- Nat.mul_succ_r. apply mulT_eval; auto. simpl. apply star_app_r. exact Hb.
-  - apply addT_eval; auto. apply mulT_eval; auto.
+  intros Hs Ht Hst. apply R_axiom; [ split; auto | ]. intros x y ns [_ [_ [_ Hn]]].
+  apply (D_eq Δ); auto.
+  destruct (tr_value Δ ns t Hn Ht) as [k Hk]. exists k. split; [ | exact Hk ].
+  eapply star_trans; [ apply star_tsub', Hst | exact Hk ].
 Qed.
 
 Lemma R_succ_ne {Δ:nat -> sort} Γ t : wsort Δ t sN -> Real Δ Γ (Neg (Eq (ts t) tz)).
@@ -1824,25 +1372,25 @@ Qed.
 Lemma tsub_comp_t ρ X Y Z f g : tsub ρ (comp X Y Z f g) = comp X Y Z (tsub ρ f) (tsub ρ g).
 Proof. reflexivity. Qed.
 
-(** Choice of trees: [∀n ∃y^O A(n,y) → ∃f ∀n A(n, f·n)] is realized by
-    [Φ ↦ (π₁ ∘ Φ, π₂ ∘ Φ)], with the counterexample passed back
-    unchanged. *)
-Lemma R_ac {Δ:nat -> sort} Γ A : wf (scons sO (scons sN Δ)) A ->
-  Real Δ Γ (Imp (All sN (Ex sO A)) (Ex sF (All sN (fsubst ac_sub A)))).
+(** Choice in all types: [∀x^σ ∃y^τ A(x,y) → ∃f ∀x A(x, f x)] is
+    realized by [Φ ↦ (π₁ ∘ Φ, π₂ ∘ Φ)], with the counterexample passed
+    back unchanged. *)
+Lemma R_ac {Δ:nat -> sort} Γ σ τ A : wf (scons τ (scons σ Δ)) A ->
+  Real Δ Γ (Imp (All σ (Ex τ A)) (Ex (TAr σ τ) (All σ (fsubst (ac_sub σ) A)))).
 Proof.
   intro HwA.
-  set (P := All sN (Ex sO A)). set (A' := fsubst ac_sub A). set (Q := Ex sF (All sN A')).
+  set (P := All σ (Ex τ A)). set (A' := fsubst (ac_sub σ) A). set (Q := Ex (TAr σ τ) (All σ A')).
   assert (EW' : wty A' = wty A) by apply wty_subst.
   assert (EC' : cty A' = cty A) by apply cty_subst.
   set (WA := wty A). set (CA := cty A).
-  assert (EWP : wty P = TAr TN (TPr TO WA)) by reflexivity.
-  assert (EWQ : wty Q = TPr (TAr TN TO) (TAr TN WA)) by (unfold Q; simpl; rewrite EW'; reflexivity).
-  assert (ECP : cty P = TPr TN CA) by reflexivity.
-  assert (ECQ : cty Q = TPr TN CA) by (unfold Q; simpl; rewrite EC'; reflexivity).
+  assert (EWP : wty P = TAr σ (TPr τ WA)) by reflexivity.
+  assert (EWQ : wty Q = TPr (TAr σ τ) (TAr σ WA)) by (unfold Q; simpl; rewrite EW'; reflexivity).
+  assert (ECP : cty P = TPr σ CA) by reflexivity.
+  assert (ECQ : cty Q = TPr σ CA) by (unfold Q; simpl; rewrite EC'; reflexivity).
   set (ctx := prepend [wty P] (hctx Δ Γ)).
-  set (body := tpair (TAr TN TO) (TAr TN WA)
-                 (comp TN (TPr TO WA) TO (P1c TO WA) (var 0))
-                 (comp TN (TPr TO WA) WA (P2c TO WA) (var 0))).
+  set (body := tpair (TAr σ τ) (TAr σ WA)
+                 (comp σ (TPr τ WA) τ (P1c τ WA) (var 0))
+                 (comp σ (TPr τ WA) WA (P2c τ WA) (var 0))).
   set (f := lam_at ctx 0 body).
   set (g := Kt (TAr (cty Q) (cty Q)) (wty P) (It (cty Q))).
   assert (Hbody : wt ctx body (wty Q)).
@@ -1874,16 +1422,16 @@ Proof.
   { eapply star_trans; [ apply star_app_l, star_pi1 | ]. unfold f. apply star_lam_at. }
   eapply Dsem_red; [ exact Ef | apply star_refl | ].
   unfold body. cbn [tsub].
-  set (F1 := comp TN (TPr TO WA) TO (P1c TO WA) a).
-  set (F2 := comp TN (TPr TO WA) WA (P2c TO WA) a).
+  set (F1 := comp σ (TPr τ WA) τ (P1c τ WA) a).
+  set (F2 := comp σ (TPr τ WA) WA (P2c τ WA) a).
   unfold Q. apply D_ex.
-  set (WQ := wty (All sN A')).
+  set (WQ := wty (All σ A')).
   refine (proj2 (Dsem_star _ _ F2 _ _ _ (prepend [F1] ns) (star_pi2 _ _ _ _ _ _) (star_refl _)
                    (Ns_star _ _ _ (star_pi1 _ _ _ _ _ _))) _).
   apply D_all. rewrite EC'. apply D_subst.
-  set (k := pi1 (sty sN) CA v).
+  set (k := pi1 (sty σ) CA v).
   unfold P in HP. apply D_all in HP. cbn [cty] in HP. apply D_ex in HP. cbn [sty] in HP.
-  refine (proj2 (Dsem_star A (app (sty sN) F2 k) (pi2 TO WA (app TN a k)) _ _ _ _ _ (star_refl _) _) HP).
+  refine (proj2 (Dsem_star A (app (sty σ) F2 k) (pi2 τ WA (app σ a k)) _ _ _ _ _ (star_refl _) _) HP).
   - apply star_comp.
   - intros [|[|j]]; cbn [ac_sub tr tsub prepend]; try apply star_refl.
     apply star_comp.
@@ -1912,23 +1460,19 @@ Proof.
   - (* exI *) eapply R_exI; eauto.
   - (* exE *) assert (Hw : wf Δ (Ex s A)) by (eapply prov_wf; eauto).
     eapply R_exE; [ exact HΓ | auto | ]. apply IHprov2. constructor; [ exact Hw | apply Forall_wf_shift; exact HΓ ].
-  - (* refl *) apply R_refl; auto.
+  - (* conv *) apply R_conv; auto.
   - (* leib *) assert (Hw : wf Δ (Eq s t)) by (eapply prov_wf; eauto). destruct Hw as [Hs Ht].
     exact (R_leib Γ A s t HΓ Hs Ht (IHprov1 HΓ) (IHprov2 HΓ)).
   - (* succ_ne *) apply R_succ_ne; auto.
   - (* succ_inj *) assert (Hw : wf Δ (Eq (ts s) (ts t))) by (eapply prov_wf; eauto). destruct Hw as [Hs Ht].
     inversion Hs; inversion Ht; subst. apply R_succ_inj; auto.
-  - (* plus0 *) apply R_plus0; auto.
-  - (* plusS *) apply R_plusS; auto.
-  - (* mult0 *) apply R_mult0; auto.
-  - (* multS *) apply R_multS; auto.
   - (* ind *) apply R_ind; [ apply IHprov1; constructor | apply IHprov2; constructor; auto ].
   - (* indO *) apply R_indO; [ apply IHprov1; constructor | apply IHprov2; constructor; [ | constructor ] ].
     simpl. apply wf_fap. exact H.
   - (* ac *) apply R_ac; auto.
 Qed.
 
-(** The theory of abstract constructive ordinals is consistent. *)
+(** The theory is consistent. *)
 Theorem HAO_consistent Δ : ~ HAO Δ [] Bot.
 Proof.
   intro H. destruct (HAO_sound Δ [] Bot H (Forall_nil _)) as [t [s [Ht [_ HR]]]].

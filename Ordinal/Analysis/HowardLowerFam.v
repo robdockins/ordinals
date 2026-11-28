@@ -7,7 +7,7 @@ From Ordinal Require Import Defs.
 From Ordinal Require Import Operators.
 From Ordinal Require Import Analysis.SystemTO.
 From Ordinal Require Import Analysis.SystemTOModel.
-From Ordinal Require Import Analysis.DialecticaO.
+From Ordinal Require Import Analysis.SystemTOTerms.
 From Ordinal Require Import Analysis.HowardLowerKit.
 
 Open Scope nat_scope.
