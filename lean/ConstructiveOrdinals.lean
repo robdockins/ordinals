@@ -64,6 +64,8 @@ import ConstructiveOrdinals.Notation.NaturalExpNotation
 import ConstructiveOrdinals.Analysis.PeanoArith
 import ConstructiveOrdinals.Analysis.HowardVectors
 import ConstructiveOrdinals.Analysis.SystemTCL
+import ConstructiveOrdinals.Analysis.SystemTO
+import ConstructiveOrdinals.Analysis.SystemTOModel
 import ConstructiveOrdinals.Analysis.Dialectica
 import ConstructiveOrdinals.Analysis.HereditarySubst
 import ConstructiveOrdinals.Analysis.HereditarySubstLF
