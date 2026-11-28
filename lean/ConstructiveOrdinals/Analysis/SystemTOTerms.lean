@@ -703,11 +703,11 @@ theorem eqT_eval {x y : Term} {m k : Nat} (hx : Star x (num m)) (hy : Star y (nu
     fun h => by subst h; rw [sub_self']⟩
 
 /-- Rocq: `Analysis.SystemTOTerms.typing_pi1`. -/
-theorem typing_pi1 (A B : Ty) {M : Term} (h : Typing [] M (TPr A B)) : Typing [] (pi1 A B M) A :=
+theorem typing_pi1 {A B : Ty} {M : Term} (h : Typing [] M (TPr A B)) : Typing [] (pi1 A B M) A :=
   .app _ _ _ _ (.P1 _ _) h
 
 /-- Rocq: `Analysis.SystemTOTerms.typing_pi2`. -/
-theorem typing_pi2 (A B : Ty) {M : Term} (h : Typing [] M (TPr A B)) : Typing [] (pi2 A B M) B :=
+theorem typing_pi2 {A B : Ty} {M : Term} (h : Typing [] M (TPr A B)) : Typing [] (pi2 A B M) B :=
   .app _ _ _ _ (.P2 _ _) h
 
 /-! ## Reduction is stable under substitution -/

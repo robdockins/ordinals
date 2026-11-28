@@ -97,6 +97,7 @@ MODULES = {
     "Analysis.HowardMeasure": "Analysis/HowardMeasure.lean",
     "Analysis.SystemTOTerms": "Analysis/SystemTOTerms.lean",
     "Analysis.HAO": "Analysis/HAO.lean",
+    "Analysis.DialecticaO": "Analysis/DialecticaO.lean",
     "Analysis.SystemTCL": "Analysis/SystemTCL.lean",
     "Analysis.Dialectica": "Analysis/Dialectica.lean",
     "Analysis.HereditarySubst": "Analysis/HereditarySubst.lean",
