@@ -72,6 +72,7 @@ import ConstructiveOrdinals.Analysis.HAO
 import ConstructiveOrdinals.Analysis.DialecticaO
 import ConstructiveOrdinals.Analysis.HAODerived
 import ConstructiveOrdinals.Analysis.HAOBound
+import ConstructiveOrdinals.Analysis.HowardLowerKit
 import ConstructiveOrdinals.Analysis.Dialectica
 import ConstructiveOrdinals.Analysis.HereditarySubst
 import ConstructiveOrdinals.Analysis.HereditarySubstLF

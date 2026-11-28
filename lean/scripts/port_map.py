@@ -100,6 +100,7 @@ MODULES = {
     "Analysis.DialecticaO": "Analysis/DialecticaO.lean",
     "Analysis.HAODerived": "Analysis/HAODerived.lean",
     "Analysis.HAOBound": "Analysis/HAOBound.lean",
+    "Analysis.HowardLowerKit": "Analysis/HowardLowerKit.lean",
     "Analysis.SystemTCL": "Analysis/SystemTCL.lean",
     "Analysis.Dialectica": "Analysis/Dialectica.lean",
     "Analysis.HereditarySubst": "Analysis/HereditarySubst.lean",
