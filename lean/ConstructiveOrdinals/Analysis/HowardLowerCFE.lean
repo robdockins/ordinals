@@ -172,10 +172,10 @@ theorem Sfam_red (b u : Term) (n : Nat) : Star (app TN (Sfam b u) (num n)) (app 
 /-- Closedness of terms built from closed pieces. -/
 macro "fvb_tac" : tactic => `(tactic| repeat (first
   | exact typing_fvb (by assumption) _
-  | exact trivial
-  | decide
   | apply fvb_lam_at
-  | refine ⟨?_, ?_⟩))
+  | (show _ < _; decide)
+  | refine ⟨?_, ?_⟩
+  | exact trivial))
 
 theorem lt_three_cases : ∀ {i : Nat}, i < 3 → i = 0 ∨ i = 1 ∨ i = 2
   | 0, _ => .inl rfl
