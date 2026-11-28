@@ -68,6 +68,7 @@ import ConstructiveOrdinals.Analysis.SystemTO
 import ConstructiveOrdinals.Analysis.SystemTOModel
 import ConstructiveOrdinals.Analysis.HowardMeasure
 import ConstructiveOrdinals.Analysis.SystemTOTerms
+import ConstructiveOrdinals.Analysis.HAO
 import ConstructiveOrdinals.Analysis.Dialectica
 import ConstructiveOrdinals.Analysis.HereditarySubst
 import ConstructiveOrdinals.Analysis.HereditarySubstLF
