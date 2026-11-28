@@ -32,11 +32,6 @@ structure zcl (z : Ordinal.{0}) : Prop where
   /-- Rocq: `Notation.BachmannCollapse.zcl_one`. -/
   one : 1 < z
 
-/-- Rocq: `Notation.BachmannCollapse.Klt_mono`. -/
-theorem Klt_mono {z z' : Ordinal.{0}} (Hz : z ≤ z') : ∀ T : BIdx, Klt z T → Klt z' T
-  | BIZ, _ => trivial
-  | BIC e _ r, ⟨H1, H2, H3⟩ => ⟨Klt_mono Hz e H1, lt_of_lt_of_le H2 Hz, Klt_mono Hz r H3⟩
-
 /-- Rocq: `Notation.BachmannCollapse.Klt_onep`. -/
 theorem Klt_onep (z : Ordinal.{0}) (e : BIdx) (Hz : zcl z) (H : Klt z e) : Klt z (onep e) := by
   match e, H with

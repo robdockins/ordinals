@@ -52,3 +52,4 @@ Notation.BachmannNormalize,red_I_mut,,dropped,induction scheme; Lean proves the 
 Notation.BachmannImproper,lead_big_ne,ConstructiveOrdinals.BachmannNotation.lead_big_ne,merged,defined in Notation/Bachmann/Absorb (used there first)
 Analysis.SystemTO,cd_top,ConstructiveOrdinals.SystemTO.cd,merged,Rocq helper to fold cd's recursive calls; Lean unfolds cd with dsimp
 Analysis.SystemTO,cd_app_eq,ConstructiveOrdinals.SystemTO.cd,merged,Rocq helper to fold cd's recursive calls; Lean unfolds cd with dsimp
+Notation.BachmannCollapse,Klt_mono,ConstructiveOrdinals.BachmannNotation.Klt_mono,merged,same lemma as Notation.BachmannNormalize.Klt_mono
