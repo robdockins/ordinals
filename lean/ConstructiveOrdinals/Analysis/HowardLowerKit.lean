@@ -159,6 +159,14 @@ theorem fvb_lam_at (Γ : Nat → Ty) (k : Nat) : ∀ M, fvb (k + 1) M → fvb k 
 theorem fvb_Lam (A : Ty) (l : List Ty) {k : Nat} {M : Term} (H : fvb (k + 1) M) : fvb k (Lam A l M) :=
   fvb_lam_at _ k M H
 
+/-- Closedness of terms built from closed pieces. -/
+macro "fvb_tac" : tactic => `(tactic| repeat (first
+  | exact typing_fvb (by assumption) _
+  | apply fvb_lam_at
+  | (show _ < _; decide)
+  | refine ⟨?_, ?_⟩
+  | exact trivial))
+
 /-- A closed, well-typed term is typed in the empty context.
 Rocq: `Analysis.HowardLowerKit.typing_of_wt`. -/
 theorem typing_of_wt {M : Term} {A : Ty} (H : Wt (ctx []) M A) (Hc : fvb 0 M) : Typing [] M A := by

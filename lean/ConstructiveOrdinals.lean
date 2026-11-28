@@ -75,6 +75,7 @@ import ConstructiveOrdinals.Analysis.HAOBound
 import ConstructiveOrdinals.Analysis.HowardLowerKit
 import ConstructiveOrdinals.Analysis.HowardLowerCFE
 import ConstructiveOrdinals.Analysis.HowardLowerVeblen
+import ConstructiveOrdinals.Analysis.HowardLowerFam
 import ConstructiveOrdinals.Analysis.Dialectica
 import ConstructiveOrdinals.Analysis.HereditarySubst
 import ConstructiveOrdinals.Analysis.HereditarySubstLF

@@ -169,13 +169,6 @@ theorem fvb_Sfam {j : Nat} {b u : Term} (Hb : fvb j b) (Hu : fvb j u) : fvb j (S
 theorem Sfam_red (b u : Term) (n : Nat) : Star (app TN (Sfam b u) (num n)) (app TO (app TN b (num n)) u) :=
   .step _ _ _ (.S _ _ _ _ _ _ _ _ _) (star_app_r _ _ (star_one (.K _ _ _ _ _ _)))
 
-/-- Closedness of terms built from closed pieces. -/
-macro "fvb_tac" : tactic => `(tactic| repeat (first
-  | exact typing_fvb (by assumption) _
-  | apply fvb_lam_at
-  | (show _ < _; decide)
-  | refine ⟨?_, ?_⟩
-  | exact trivial))
 
 theorem lt_three_cases : ∀ {i : Nat}, i < 3 → i = 0 ∨ i = 1 ∨ i = 2
   | 0, _ => .inl rfl
