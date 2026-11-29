@@ -207,7 +207,7 @@ theorem up_id {σ : Nat → tm} (h : ∀ i, σ i = tv i) : ∀ i, up σ i = tv i
 
 /-- Rocq: `Analysis.HAO.fsubst_id`. -/
 theorem fsubst_id : ∀ (A : Form) {σ : Nat → tm}, (∀ i, σ i = tv i) → fsubst σ A = A
-  | eq s t, σ, h => congrArg₂ eq ((tsubst_ext s h).trans (tsubst_id s)) ((tsubst_ext t h).trans (tsubst_id t))
+  | eq s t, _, h => congrArg₂ eq ((tsubst_ext s h).trans (tsubst_id s)) ((tsubst_ext t h).trans (tsubst_id t))
   | bot, _, _ => rfl
   | conj A B, _, h => congrArg₂ conj (fsubst_id A h) (fsubst_id B h)
   | disj A B, _, h => congrArg₂ disj (fsubst_id A h) (fsubst_id B h)

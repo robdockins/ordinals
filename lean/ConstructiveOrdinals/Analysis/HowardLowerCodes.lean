@@ -829,7 +829,7 @@ def tcode : Nat → Nat → Term
 
 /-- Rocq: `Analysis.HowardLowerCodes.rep_tcode`. -/
 theorem rep_tcode : ∀ m k, rep (lvl k) (tcode m k) (btower m)
-  | 0, k => rep_succ _ (rep_Omega _)
+  | 0, _ => rep_succ _ (rep_Omega _)
   | m + 1, k => rep_exp _ (rep_tcode m (k + 1))
 
 end ConstructiveOrdinals.HowardLower
