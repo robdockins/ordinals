@@ -105,6 +105,7 @@ MODULES = {
     "Analysis.HowardLowerVeblen": "Analysis/HowardLowerVeblen.lean",
     "Analysis.HowardLowerFam": "Analysis/HowardLowerFam.lean",
     "Analysis.HowardLowerCodes": "Analysis/HowardLowerCodes.lean",
+    "Analysis.HowardLower": "Analysis/HowardLower.lean",
     "Analysis.SystemTCL": "Analysis/SystemTCL.lean",
     "Analysis.Dialectica": "Analysis/Dialectica.lean",
     "Analysis.HereditarySubst": "Analysis/HereditarySubst.lean",
