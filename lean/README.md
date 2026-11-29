@@ -118,6 +118,8 @@ repository root) and `coqc` on the path. CI
 | `Notation/BachmannOrderType.v` | `Notation/Bachmann/OrderType.lean` | done |
 | `Notation/BachmannAbsorb.v` | `Notation/Bachmann/Absorb.lean` | done |
 | `Notation/BachmannImproper.v` | `Notation/Bachmann/Improper.lean` | done |
+| `Notation/BachmannIdxCantor.v` | `Notation/Bachmann/IdxCantor.lean` | done |
+| `Notation/BachmannCollapse.v` | `Notation/Bachmann/Collapse.lean` | done |
 | `Notation/NaturalExpNotation.v` | `Notation/NaturalExpNotation.lean` | done |
 | `Analysis/PeanoArith.v` | `Analysis/PeanoArith.lean` | done |
 | `Analysis/HowardVectors.v` | `Analysis/HowardVectors.lean` | done |
@@ -135,21 +137,43 @@ repository root) and `coqc` on the path. CI
 | `Analysis/GoodsteinIndependence.v` | `Analysis/GoodsteinIndependence.lean` | done |
 | `Analysis/GoodsteinFormula.v` | `Analysis/GoodsteinFormula.lean` | done |
 | `Analysis/ProvableTI.v` | `Analysis/ProvableTI.lean` | done |
+| `Analysis/SystemTO.v` | `Analysis/SystemTO.lean` | done |
+| `Analysis/SystemTOModel.v` | `Analysis/SystemTOModel.lean` | done |
+| `Analysis/SystemTOTerms.v` | `Analysis/SystemTOTerms.lean` | done |
+| `Analysis/HowardMeasure.v` | `Analysis/HowardMeasure.lean` | done |
+| `Analysis/HAO.v` | `Analysis/HAO.lean` | done |
+| `Analysis/DialecticaO.v` | `Analysis/DialecticaO.lean` | done |
+| `Analysis/HAODerived.v` | `Analysis/HAODerived.lean` | done |
+| `Analysis/HAOBound.v` | `Analysis/HAOBound.lean` | done |
+| `Analysis/HowardLowerKit.v` | `Analysis/HowardLowerKit.lean` | done |
+| `Analysis/HowardLowerCFE.v` | `Analysis/HowardLowerCFE.lean` | done |
+| `Analysis/HowardLowerVeblen.v` | `Analysis/HowardLowerVeblen.lean` | done |
+| `Analysis/HowardLowerFam.v` | `Analysis/HowardLowerFam.lean` | done |
+| `Analysis/HowardLowerCodes.v` | `Analysis/HowardLowerCodes.lean` | done |
+| `Analysis/HowardLower.v` | `Analysis/HowardLower.lean` | done |
+| `Analysis/HAOTI.v` | `Analysis/HAOTI.lean` | done |
 
-The port is complete. Of the 3,847 Rocq declarations outside `Countable.v`:
-- 3,805 are ported;
-- 22 are merged into an equivalent declaration (mostly the binary-number
+The port is complete. Of the 6,040 Rocq declarations outside `Countable.v`:
+- 5,986 are ported;
+- 32 are merged into an equivalent declaration (mostly the binary-number
   embeddings, which coincide with `ofNat`, helpers of `GrimmT3.v` that have
   an equivalent elsewhere, the list-splitting function of
-  `NaturalExpNotation.v`, which Lean states as one existential lemma, and
-  the three coprimality lemmas of `Analysis/GoodsteinFormula.v`);
-- 20 are dropped: `tree_selection_complete`, because its Rocq proof is
+  `NaturalExpNotation.v`, which Lean states as one existential lemma, the
+  three coprimality lemmas of `Analysis/GoodsteinFormula.v`, three section
+  `Let`s of `Notation/SchutteImproper.v` that become `have`s, four lemmas
+  proved twice in Rocq (in `BachmannFacts.v`, `Notation/SchutteImproper.v`,
+  `Notation/BachmannCollapse.v` and `Analysis/HowardLowerKit.v`), the
+  definition `lead_big_ne`, which Lean places in the earlier
+  `Notation/Bachmann/Absorb.lean`, and two helpers of `Analysis/SystemTO.v`
+  that fold the recursive calls of the complete development `cd`);
+- 22 are dropped: `tree_selection_complete`, because its Rocq proof is
   aborted; five helpers of `GrimmT3.v` (two section abbreviations, a
   boolean comparison and its correctness lemma, used only by the removed
   computed tests, and a lemma that holds by `rfl`); eleven section
-  `Let`s of `NaturalExp.v` that only name hypotheses; and the three mutual
-  induction schemes of `Analysis/HereditarySubstFNorm.v` and
-  `Analysis/Cichon.v`, whose uses become mutual structural recursion.
+  `Let`s of `NaturalExp.v` that only name hypotheses; and the five mutual
+  induction schemes of `Analysis/HereditarySubstFNorm.v`, `Analysis/Cichon.v`,
+  `Notation/BachmannNotation.v` and `Notation/BachmannNormalize.v`, whose
+  uses become mutual structural recursion.
 
 `scripts/port_overrides.csv` gives a reason for each merge and drop. No
 declaration depends on any axiom, and the build has no warnings.
@@ -243,6 +267,18 @@ Deliberate differences from Rocq (statements are otherwise transliterated):
   - `ProvableTI` writes out the propositional steps that Rocq proves with
     `tauto`, and takes the variables of Rocq's `Bounding` section as
     explicit arguments.
+- In the `Analysis` files about T_O and HAO:
+  - section variables (the relation `rel` of `HAOTI`, the base term of
+    `HowardLowerCFE`) are explicit arguments;
+  - steps that Rocq proves with `lia`, `simpl` or `cbn` are written with
+    `rfl`, `show` and lemmas such as `typing_closed`, which push
+    substitutions through closed constants, because `omega` and `simp` use
+    `propext`. `HAOTI` has two small tactics for this (`fs`, `ws`);
+  - the rank predicate `HAOTI.Rk` is a mutual inductive with `RkLt`
+    (`∃ β, β < α ∧ Rk n β`), since Lean rejects nesting `Rk` inside
+    `Exists`;
+  - the components of `bεΩ1` in `HowardLower` are indexed by
+    `ULift Nat ⊕ PEmpty` (Rocq: `nat + False`).
 - Theorems stated in a Rocq `Section` take exactly the hypotheses Rocq's
   `Check` reports after the section is closed. `Hypothesis EM` becomes an
   explicit `(em : ExcludedMiddle)` argument.

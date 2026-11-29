@@ -167,6 +167,8 @@ notation is itself denoted by some notation.
 | `BachmannOrderType.v` | Bachmann–Howard ordinal | The natural product (`BS_nmul_reflects`) and the order type of the normal forms (`BS_order_type`, `BS_order_type_BH`). |
 | `BachmannAbsorb.v` | — | Offsets and absorption of a leading summand: φ_{Ω^e·c + R}(y) = φ_R(t + y). |
 | `BachmannImproper.v` | Bachmann–Howard ordinal | Hereditary absorption (`hereditary_absorption`) and a normalizer `normSX` for *every* term, including improper indices and zero coefficients (`normalizeX_correct`, `normSX_complete`); every notation lies below BHO₁ (`BS_all_order_type_BH`). Improper terms are normalized by a function rather than a rewrite system. |
+| `BachmannIdxCantor.v` | ε_{Ω+1} (indices) | Bachmann indices Ω^e·c + r, read with Ω as an ε-number above the countable notations, form a Cantor notation system (`BI_has_cantor_decomposition`), so they inherit natural sum, natural product and ω-exponentiation. This is the index arithmetic of the ordinal assignment for T_O (`Analysis/HowardMeasure.v`). |
+| `BachmannCollapse.v` | — | The collapse φ_{Ω ⊕ x}(0) of an index x: its values are ε-numbers (`coll_zcl`), and it is strictly monotone under Bachmann's condition on coefficients (`coll_lt`), which every operation of the index arithmetic preserves (`Klt_nadd`, `Klt_nmul`, `Klt_oexp`). |
 | `NaturalExpNotation.v` | — | No natural exponentiation on notation systems, constructively: for any notation system with a Cantor decomposition and interpolants (all of the above), no operation on its notations satisfies the laws of a natural exponentiation restricted to them (`natural_exp_impossible_notation`; e.g. `natural_exp_impossible_schutte_matrix`). The `e`-free ratio lemma of `NaturalExp.v` holds constructively for notation-denoted ordinals (`no_log23_ratio_notation`). |
 
 ### Proof theory and termination (`Analysis/`)
@@ -174,7 +176,13 @@ notation is itself denoted by some notation.
 Ordinal analyses: termination of hereditary substitution, strong normalization
 of System T below ε₀, the consistency of Peano arithmetic, and, in the other
 direction, the unprovability of Goodstein's theorem in Peano arithmetic and
-of transfinite induction beyond ε₀.
+of transfinite induction beyond ε₀. The same chain is carried out one level
+up for Howard's system of abstract constructive ordinals (JSL 37, 1972):
+strong normalization of T_O, System T with a type of tree ordinals, below the
+Bachmann–Howard ordinal; the consistency of HAO, Heyting arithmetic in all
+finite types with tree ordinals; the heights of the closed trees of T_O,
+whose supremum is exactly the Bachmann–Howard ordinal; and the bound on the
+relations that HAO proves well-founded.
 
 | File | Contents |
 |------|----------|
@@ -193,6 +201,21 @@ of transfinite induction beyond ε₀.
 | `GoodsteinIndependence.v` | Every Σ₁ sentence ∀x∃y θ provable in PA, θ bounded, has witnesses below H_α(x+1) for a fixed α < ε₀ (`PA_sigma1_bound`). Against Cichon's lower bound (`goodstein_diagonal`) this gives the unprovability of any bounded formulation of Goodstein's theorem (`goodstein_unprovable`), without Gödel's incompleteness theorem. |
 | `GoodsteinFormula.v` | Goodstein's theorem as a sentence of arithmetic (`goodstein_sentence`): θ(x,y) checks a certificate coded with Gödel's β-function (`beta_exists`, by the Chinese remainder theorem), consisting of the sequence and, for each step, tables of powers and of the hereditary base change, checked through leading terms. The sentence is true (`goodstein_sentence_true`) and not provable in PA (`goodstein_independent`). |
 | `ProvableTI.v` | Peano arithmetic proves transfinite induction only below ε₀ (the upper half of "the proof-theoretic ordinal of PA is ε₀"). If PA proves TI(≺, X) for a relation ≺ given by a bounded formula, then ≺ has height below ε₀ (`PA_TI_bound`): every element is classically below a fixed L < ε₀. By Schütte's boundedness argument on the ω-logic: in a derivation of height α with cuts on bounded formulas only, the X-positive part of a sequent ¬Prog(X), Δ holds when X is read as "below γ + ω^α" (`od_TI_bound`). Since PA is classical the conclusion is a classical ("not not") rank bound, the faithful constructive reading of PA's proof; it excludes infinite descending sequences (`PA_TI_no_descent`). As a classical corollary, with the excluded middle as an explicit hypothesis, ≺ is well-founded of order type below ε₀ (`PA_TI_wf_EM`). |
+| `SystemTO.v` | Howard's T_O: combinatory System T with a type O of tree ordinals, the constructors 0_O and `Sup : (N → O) → O`, and the recursor R^O on trees, after Howard (1972). Subject reduction, confluence by complete developments (`confluence`), and the shape of closed normal values of types N and O (`T_value_of_SN`, `O_value_of_SN`), assuming strong normalization. |
+| `SystemTOModel.v` | The set-theoretic model of T_O: N as `nat`, O as Brouwer trees. Reduction preserves denotations (`den_star`). The height of a closed term of type O is the height of its tree (`term_height`), and `Hts` is the least ordinal above all of them. |
+| `SystemTOTerms.v` | Terms of T_O with free variables: substitution, typing in a context, bracket abstraction, evaluation of closed terms of type N to numerals (`T_eval`), and arithmetic as terms. |
+| `HowardMeasure.v` | Strong normalization of T_O below the Bachmann–Howard ordinal. Each term gets a vector of Bachmann indices (`Notation/BachmannIdxCantor.v`) built with Howard's operation from `HowardVectors.v`; the unapplied recursors carry Ω, and an applied recursor carries the collapse of its argument (`Notation/BachmannCollapse.v`). Every step lowers the vector (`step_decreases`), so typed terms are strongly normalizing (`typed_SN`) and closed terms have values (`T_value`, `O_value`). Every closed tree has height below the Bachmann–Howard ordinal (`height_below_BHO`, `Hts_le_BHO`). The assignment is our own design: Howard (1972, §3) bounds the sizes of trees with Tait's infinite terms instead, without proving strong normalization. |
+| `HAO.v` | HAO: Heyting arithmetic in all finite types over T_O. Its rules are conversion, Leibniz's rule, the successor axioms, induction on N and on trees (from A(0_O) and ∀n A(f n) → A(Sup f), infer ∀x^O A(x)), and choice in all types. |
+| `DialecticaO.v` | Consistency of HAO (`HAO_consistent`) by Howard's functional interpretation into T_O (`HAO_sound`), following `Dialectica.v`: induction on trees is realized by R^O and choice by the identity. It rests on strong normalization of T_O, so on induction on notations below the Bachmann–Howard ordinal. |
+| `HAODerived.v` | Derived rules of HAO: symmetry, transitivity and congruence of equality, conversion chains, and the case split k = 0 ∨ ∃j k = S j. |
+| `HAOBound.v` | Every tree that HAO proves to exist has a witness of height below the Bachmann–Howard ordinal (`HAO_Ex_O_witness`, `HAO_Ex_O_eq`). |
+| `HowardLowerKit.v` | A toolkit for the lower bound: closed λ-abstractions, induction on closed trees (`O_ind`), majorization `Maj Φ G` (the term Φ : O → O lifts every height above G), case distinction, iteration and suprema, and x + y, x·ω and ω^x on trees (`Maj_EXPW`). |
+| `HowardLowerCFE.v` | A closed term `CFE` that majorizes the enumerator of the common fixpoints of a family of functions above a base function (`Maj_CFE`), given terms majorizing them: the step that Bachmann's φ takes at each node of an index tree. |
+| `HowardLowerVeblen.v` | A first checkpoint: Veblen's hierarchy at countable indices is majorized by recursion on trees (`Maj_VEB`), and φ_Ω(0) = Γ₀ is below the heights of closed trees (`bphi_Omega_lt_Hts`). |
+| `HowardLowerFam.v` | Families of terms: composition, and the union of a family of families along the diagonal enumeration of pairs (`UNION_hit`). |
+| `HowardLowerCodes.v` | Index trees as codes. A code maps an algebra to the family of results of the children of a tree, so it can be folded with any algebra that respects a relation. Codes for joins, suprema, sums and products, and for exponentials one type level up, represent every tree of the tower below ε_{Ω+1} (`rep_tcode`). |
+| `HowardLower.v` | The heights of the closed trees of T_O reach the Bachmann–Howard ordinal. Folding the code of each level of the tower with the algebra that applies `CFE` at each node majorizes φ at that level (`Maj_tower`), so `Hts ≈ BachmannHoward` (`Hts_BachmannHoward`), and every ordinal below it is bounded by the height of a closed tree (`height_cofinal`). This is Howard's Theorem 4.4 for T_O, with the terms built directly instead of from proofs in HAO. |
+| `HAOTI.v` | The relations that HAO proves well-founded are bounded below the Bachmann–Howard ordinal (the upper half of Howard's Theorem 4.2, in constructive form). If HAO proves that every number is accessible for a decidable relation, accessibility being expressed by tree certificates, then a single α < BHO bounds the ranks of all numbers (`HAO_acc_bound`). The same follows if HAO proves the scheme of transfinite induction along the relation (`HAO_TI_scheme_bound`), since HAO proves accessibility progressive (`prog_acc`). The lower half, HAO's well-ordering proofs up to each ordinal below BHO, is not formalized. |
 
 ### Applications and examples
 
@@ -207,7 +230,7 @@ of transfinite induction beyond ε₀.
 `lean/` contains a complete port of the development (except `Countable.v`) to
 Lean 4, using only Lean core and no axioms: no declaration depends on
 `propext`, `Quot.sound` or `Classical.choice`, and the excluded middle
-appears only as an explicit hypothesis, as in Rocq. All 3,847 Rocq
+appears only as an explicit hypothesis, as in Rocq. All 6,040 Rocq
 declarations outside `Countable.v` are accounted for, and a generated
 statement review sets 470 headline statements beside their Rocq originals.
 See `lean/README.md` for how to build and check it, and for the differences
