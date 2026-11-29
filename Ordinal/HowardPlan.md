@@ -5,7 +5,10 @@ Status (2026-11-28): milestones 1–6 DONE: `Hts ≈ BachmannHoward`
 Howard's assignment below the Bachmann–Howard ordinal is proved
 (`Analysis/HowardMeasure.v`), and with it the consistency of HAO, now in
 finite types (`Analysis/DialecticaO.v`), and the bound on provably existing
-trees (`Analysis/HAOBound.v`). Next: milestone 7 (Lean port).
+trees (`Analysis/HAOBound.v`). Milestone 7 DONE (2026-11-28): every
+file is ported to Lean (port map complete, axiom audit clean), and the
+READMEs list them. Deferred (user's choice): the lower half of Howard's
+Theorem 4.3, HAO's well-ordering proofs below the Bachmann–Howard ordinal.
 
 Source: W. A. Howard, "A system of abstract constructive ordinals",
 JSL 37 (1972), 355–374. Read on 2026-11-28; see "Comparison with Howard
@@ -132,7 +135,10 @@ JSL 37 (1972), 355–374. Read on 2026-11-28; see "Comparison with Howard
      majorize `bphi powOmega (btower n)`; the index tree is Church-coded
      at a type of level n.
    - `Hts ≈ BachmannHoward`.
-7. **Lean port and README.**
+7. **Lean port and README.** DONE 2026-11-28 (71e1e6a … 19100ab): all
+   seventeen files (`Notation/Bachmann/{IdxCantor,Collapse}.lean` and the
+   Analysis files from `SystemTO` to `HAOTI`) ported, axiom free;
+   `HAOTI.Rk` is a mutual inductive with `RkLt` in Lean.
    - Done early: `Analysis/HowardVectors.lean` (all 114 declarations, axiom
      free). `SystemTCL` now instantiates `HowardVectors` with the normal V
      forms, in Rocq and in Lean, instead of carrying its own copy of the
