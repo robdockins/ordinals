@@ -22,6 +22,8 @@ import ConstructiveOrdinals.NaturalArith
 import ConstructiveOrdinals.NaturalProduct
 import ConstructiveOrdinals.NaturalExp
 import ConstructiveOrdinals.WellFounded
+import ConstructiveOrdinals.NatProdRelWF
+import ConstructiveOrdinals.NatProdRel
 import ConstructiveOrdinals.Examples
 import ConstructiveOrdinals.GoodsteinSequences
 import ConstructiveOrdinals.AckermannTower

@@ -82,6 +82,8 @@ repository root) and `coqc` on the path. CI
 | `NaturalProduct.v` | `NaturalProduct.lean` | done |
 | `NaturalExp.v` | `NaturalExp.lean` | done |
 | `WellFounded.v` | `WellFounded.lean` | done |
+| `NatProdRelWF.v` | `NatProdRelWF.lean` | done |
+| `NatProdRel.v` | `NatProdRel.lean` | done |
 | `Examples.v` | `Examples.lean` | done |
 | `GoodsteinSequences.v` | `GoodsteinSequences.lean` | done |
 | `AckermannTower.v` | `AckermannTower.lean` | done |
@@ -219,8 +221,8 @@ Deliberate differences from Rocq (statements are otherwise transliterated):
   (`decide +kernel`). Their unfolding equations are proved separately.
   Rocq's `nth_error` is `ConstructiveOrdinals.List.nthError`, because core's
   `l[i]?` depends on `propext` through its `GetElem?` instance.
-- In `NaturalProduct` and `Notation/CantorProduct`, Rocq's `flat_map`s
-  (`cut`, `cnf_prod`, `cantor_pairs`) are the same lists built by direct
+- In `NaturalProduct`, `NatProdRelWF` and `Notation/CantorProduct`, Rocq's
+  `flat_map`s (`cut`, `rcut`, `cnf_prod`, `cantor_pairs`) are the same lists built by direct
   recursion, so that their membership lemmas are axiom-free. The natural
   product is `NaturalProduct.nmul`; it has no infix notation, to avoid
   confusion with the incorrect product `⨳` of `NaturalArith`. The canonical

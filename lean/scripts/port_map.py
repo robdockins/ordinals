@@ -46,6 +46,8 @@ MODULES = {
     "Classical": "Classical.lean",
     "Reflection": "Reflection.lean",
     "WellFounded": "WellFounded.lean",
+    "NatProdRelWF": "NatProdRelWF.lean",
+    "NatProdRel": "NatProdRel.lean",
     "Examples": "Examples.lean",
     "GoodsteinSequences": "GoodsteinSequences.lean",
     "Countable": None,  # not ported (experimental)
