@@ -10,6 +10,8 @@ Ordinal/NaturalProduct.v
 Ordinal/NaturalExp.v
 Ordinal/Classical.v
 Ordinal/WellFounded.v
+Ordinal/NatProdRelWF.v
+Ordinal/NatProdRel.v
 Ordinal/Examples.v
 Ordinal/Fixpoints.v
 Ordinal/Reflection.v
