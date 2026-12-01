@@ -11,7 +11,8 @@ named in the porting plan:
 - the reverse-mathematics lemmas of `Classical.v` (`*_EM`, `*_WEM`);
 - `cantor_decomposition_is_classical*`, `KnuthUp_epsilon`, `Γ₀_least`,
   `Γ_enumerates`, `wf_ord_lt_nat_omega`;
-- the Goodstein theorems.
+- the Goodstein theorems;
+- the closure, regularity and club-intersection results of `Countable.v`.
 
 Both statements are printed by the provers themselves:
 - **Rocq:** `Check` on the compiled development. Section hypotheses such as
@@ -78,8 +79,27 @@ are presentational:
   derivation `OD n ρ β Δ`. `OmegaLogic.od_elim` takes `ρ'` with
   `ρ' = ρ + 1` in place of Rocq's `S ρ`. Both are the forms the structural
   recursion of the proofs needs.
+- **Countable trees.** Rocq's `countableOrd` has children
+  `nat -> option countableOrd`. Lean cannot recurse structurally through a
+  nested `Option`, so the option is a second type of a mutual inductive:
+  `COption.none`/`COption.some` stand for `None`/`Some`, and `cordSize` is
+  `CountableOrd.size`. Functions on trees come with a companion on options
+  (`cfoldOpt`, `cenumOpt`, …), and the statements that mention a missing
+  child use `COption.orZero` (`match f n with None => czero | Some y => Q y`).
+  `Ω` and the reflection statements (`reflects`) are otherwise the same.
+- **Pairing and parity.** Rocq takes the Cantor pairing function from the
+  standard library; Lean defines it in `Prelude/Pairing`. The `n mod 2` and
+  `n / 2` of `club` are the repeated-subtraction `Nat.mod` and `Nat.div` of
+  `Prelude/Nat`.
+- **Choice and universes.** `countable_closed` takes
+  `FunctionalCountableChoice_on CountableOrd`, as in Rocq. `sclub_inter` takes
+  `FunctionalDependentChoice` at `Type 1` (the state type contains
+  `Ordinal.{0} : Type 1`), and gets countable choice for `CountableOrd` from
+  it through `ULift`; Rocq's single global hypothesis serves for both. The
+  Rocq record `cclub` is the structure `CClub`, with its fields renamed
+  without the `c` prefix.
 
-592 statements.
+683 statements.
 
 ## Defs
 
@@ -2307,6 +2327,134 @@ Lean:
   wfOrd (ListExt R) ⋯ ≈ (wfOrd R HwfR).treeSelection
 ```
 
+## NatProdRelWF
+
+### `slt_wf`
+
+Rocq:
+```
+@NatProdRelWF.slt_wf
+     : forall (X : Type) (Rx : X -> X -> Prop),
+       well_founded Rx -> well_founded (NatProdRelWF.slt Rx)
+```
+Lean:
+```
+@NatProdRel.slt_wf : ∀ {X : Type u_1} (Rx : X → X → Prop), WellFounded Rx → WellFounded (NatProdRel.Slt Rx)
+```
+
+### `rlt_wf`
+
+Rocq:
+```
+@NatProdRelWF.rlt_wf
+     : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop),
+       well_founded R -> well_founded S -> well_founded (NatProdRelWF.rlt R S)
+```
+Lean:
+```
+@NatProdRel.rlt_wf : ∀ {A B : Type u_1} (R : A → A → Prop) (S : B → B → Prop),
+  WellFounded R → WellFounded S → WellFounded (NatProdRel.RLt R S)
+```
+
+### `rsplit_wf`
+
+Rocq:
+```
+@NatProdRelWF.rsplit_wf
+     : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop),
+       well_founded R -> well_founded S -> well_founded (NatProdRelWF.rsplit R S)
+```
+Lean:
+```
+@NatProdRel.rsplit_wf : ∀ {A B : Type u_1} (R : A → A → Prop) (S : B → B → Prop),
+  WellFounded R → WellFounded S → WellFounded (NatProdRel.RSplit R S)
+```
+
+### `gstep_wf`
+
+Rocq:
+```
+@NatProdRelWF.gstep_wf
+     : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop),
+       well_founded R -> well_founded S -> well_founded (NatProdRelWF.gstep R S)
+```
+Lean:
+```
+@NatProdRel.gstep_wf : ∀ {A B : Type u_1} (R : A → A → Prop) (S : B → B → Prop),
+  WellFounded R → WellFounded S → WellFounded (NatProdRel.GStep R S)
+```
+
+### `gstepP_wf`
+
+Rocq:
+```
+@NatProdRelWF.gstepP_wf
+     : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop),
+       well_founded R -> well_founded S -> well_founded (NatProdRelWF.gstepP R S)
+```
+Lean:
+```
+@NatProdRel.gstepP_wf : ∀ {A B : Type u_1} (R : A → A → Prop) (S : B → B → Prop),
+  WellFounded R → WellFounded S → WellFounded (NatProdRel.GStepP R S)
+```
+
+## NatProdRel
+
+### `game_rank_denote`
+
+Rocq:
+```
+@NatProdRel.game_rank_denote
+     : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HR : well_founded R)
+         (HS : well_founded S) (D : NatProdRelWF.rregion A B),
+       Defs.ord_eq
+         (WellFounded.mk_wf_ord (NatProdRelWF.rregion A B) (NatProdRelWF.gstep R S) D
+            (NatProdRel.gstep_Acc R S HR HS D))
+         (NaturalProduct.rk (NatProdRel.denote R S HR HS D))
+```
+Lean:
+```
+@NatProdRel.game_rank_denote : ∀ {A B : Type u_1} (R : A → A → Prop) (S : B → B → Prop) (hR : WellFounded R)
+  (hS : WellFounded S) (D : NatProdRel.RRegion A B),
+  mkWfOrd (NatProdRel.GStep R S) D ⋯ ≈ NaturalProduct.rk (NatProdRel.denote R S hR hS D)
+```
+
+### `game_rank_nmul`
+
+Rocq:
+```
+@NatProdRel.game_rank_nmul
+     : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HR : well_founded R)
+         (HS : well_founded S),
+       Defs.ord_eq
+         (WellFounded.mk_wf_ord (NatProdRelWF.rregion A B) (NatProdRelWF.gstep R S)
+            NatProdRelWF.groot (NatProdRel.gstep_Acc R S HR HS NatProdRelWF.groot))
+         (NaturalProduct.nmulOrd (WellFounded.wf_ord R HR) (WellFounded.wf_ord S HS))
+```
+Lean:
+```
+@NatProdRel.game_rank_nmul : ∀ {A B : Type u_1} (R : A → A → Prop) (S : B → B → Prop) (hR : WellFounded R)
+  (hS : WellFounded S),
+  mkWfOrd (NatProdRel.GStep R S) NatProdRel.groot ⋯ ≈ NaturalProduct.nmul (wfOrd R hR) (wfOrd S hS)
+```
+
+### `game_is_nmul`
+
+Rocq:
+```
+@NatProdRel.game_is_nmul
+     : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HR : well_founded R)
+         (HS : well_founded S),
+       Defs.ord_eq
+         (WellFounded.wf_ord (NatProdRelWF.gstepP R S) (NatProdRelWF.gstepP_wf R S HR HS))
+         (NaturalProduct.nmulOrd (WellFounded.wf_ord R HR) (WellFounded.wf_ord S HS))
+```
+Lean:
+```
+@NatProdRel.game_is_nmul : ∀ {A B : Type u_1} (R : A → A → Prop) (S : B → B → Prop) (hR : WellFounded R)
+  (hS : WellFounded S), wfOrd (NatProdRel.GStepP R S) ⋯ ≈ NaturalProduct.nmul (wfOrd R hR) (wfOrd S hS)
+```
+
 ## Examples
 
 ### `ackermann_bound`
@@ -2357,6 +2505,640 @@ GoodsteinSequences.goodstein_zero
 Lean:
 ```
 Goodstein.goodstein_zero : ∀ (x : Nat), ∃ i, Goodstein.goodsteinSequence x i = 0
+```
+
+## Countable
+
+### `reflects`
+
+Rocq:
+```
+Countable.reflects
+     : forall S : Reflection.Shape,
+       Reflection.ordShape S -> Reflection.reflShape S Countable.countableOrd -> Prop
+```
+Lean:
+```
+Countable.reflects : (S : Shape) → ordShape S → reflShape S Countable.CountableOrd → Prop
+```
+
+### `reflects_czero`
+
+Rocq:
+```
+Countable.reflects_czero
+     : Countable.reflects Reflection.ORD Operators.zeroOrd Countable.czero
+```
+Lean:
+```
+Countable.reflects_czero : Countable.reflects Shape.ord 0 Countable.czero
+```
+
+### `reflects_csucc`
+
+Rocq:
+```
+Countable.reflects_csucc
+     : Countable.reflects (Reflection.ARROW Reflection.ORD Reflection.ORD) Operators.succOrd
+         Countable.csucc
+```
+Lean:
+```
+Countable.reflects_csucc : Countable.reflects (Shape.ord ==> Shape.ord) succ Countable.csucc
+```
+
+### `reflects_club`
+
+Rocq:
+```
+Countable.reflects_club
+     : Countable.reflects
+         (Reflection.ARROW Reflection.ORD (Reflection.ARROW Reflection.ORD Reflection.ORD))
+         Operators.lubOrd Countable.club
+```
+Lean:
+```
+Countable.reflects_club : Countable.reflects (Shape.ord ==> Shape.ord ==> Shape.ord) lub Countable.club
+```
+
+### `citer_reflects`
+
+Rocq:
+```
+Countable.citer_reflects
+     : forall (f : Reflection.ordShape (Reflection.ARROW Reflection.ORD Reflection.ORD))
+         (g : Reflection.reflShape (Reflection.ARROW Reflection.ORD Reflection.ORD)
+                Countable.countableOrd)
+         (x : Reflection.ordShape Reflection.ORD)
+         (y : Reflection.reflShape Reflection.ORD Countable.countableOrd),
+       Countable.reflects (Reflection.ARROW Reflection.ORD Reflection.ORD) f g ->
+       Countable.reflects Reflection.ORD x y ->
+       forall i : nat,
+       Countable.reflects Reflection.ORD (Fixpoints.iter_f f x i) (Countable.citer_f g y i)
+```
+Lean:
+```
+Countable.citer_reflects : ∀ (f : Ordinal → Ordinal) (g : Countable.CountableOrd → Countable.CountableOrd) (x : Ordinal)
+  (y : Countable.CountableOrd),
+  Countable.reflects (Shape.ord ==> Shape.ord) f g →
+    Countable.reflects Shape.ord x y → ∀ (i : Nat), Countable.reflects Shape.ord (iterF f x i) (Countable.citerF g y i)
+```
+
+### `cfixOrd_reflects`
+
+Rocq:
+```
+Countable.cfixOrd_reflects
+     : Countable.reflects
+         (Reflection.ARROW (Reflection.ARROW Reflection.ORD Reflection.ORD)
+            (Reflection.ARROW Reflection.ORD Reflection.ORD))
+         Fixpoints.fixOrd Countable.cfixOrd
+```
+Lean:
+```
+Countable.cfixOrd_reflects : Countable.reflects ((Shape.ord ==> Shape.ord) ==> Shape.ord ==> Shape.ord) fixOrd
+  Countable.cfixOrd
+```
+
+### `reflects_cnat`
+
+Rocq:
+```
+Countable.reflects_cnat
+     : forall n : nat,
+       Countable.reflects Reflection.ORD (Operators.natOrdSize n) (Countable.cnat n)
+```
+Lean:
+```
+Countable.reflects_cnat : ∀ (n : Nat), Countable.reflects Shape.ord (ofNat n) (Countable.cnat n)
+```
+
+### `reflects_comega`
+
+Rocq:
+```
+Countable.reflects_comega
+     : Countable.reflects Reflection.ORD Operators.ω Countable.comega
+```
+Lean:
+```
+Countable.reflects_comega : Countable.reflects Shape.ord ω Countable.comega
+```
+
+### `reflects_cone`
+
+Rocq:
+```
+Countable.reflects_cone
+     : Countable.reflects Reflection.ORD (Operators.succOrd Operators.zeroOrd)
+         (Countable.csucc Countable.czero)
+```
+Lean:
+```
+Countable.reflects_cone : Countable.reflects Shape.ord 1 (Countable.csucc Countable.czero)
+```
+
+### `reflects_cadd`
+
+Rocq:
+```
+Countable.reflects_cadd
+     : Countable.reflects
+         (Reflection.ARROW Reflection.ORD (Reflection.ARROW Reflection.ORD Reflection.ORD))
+         Arith.addOrd Countable.cadd
+```
+Lean:
+```
+Countable.reflects_cadd : Countable.reflects (Shape.ord ==> Shape.ord ==> Shape.ord) (fun x1 x2 => x1 + x2)
+  Countable.cadd
+```
+
+### `reflects_cmul`
+
+Rocq:
+```
+Countable.reflects_cmul
+     : Countable.reflects
+         (Reflection.ARROW Reflection.ORD (Reflection.ARROW Reflection.ORD Reflection.ORD))
+         Arith.mulOrd Countable.cmul
+```
+Lean:
+```
+Countable.reflects_cmul : Countable.reflects (Shape.ord ==> Shape.ord ==> Shape.ord) (fun x1 x2 => x1 * x2)
+  Countable.cmul
+```
+
+### `reflects_cexp`
+
+Rocq:
+```
+Countable.reflects_cexp
+     : Countable.reflects
+         (Reflection.ARROW Reflection.ORD (Reflection.ARROW Reflection.ORD Reflection.ORD))
+         Arith.expOrd Countable.cexp
+```
+Lean:
+```
+Countable.reflects_cexp : Countable.reflects (Shape.ord ==> Shape.ord ==> Shape.ord) (fun x1 x2 => x1 ^ x2)
+  Countable.cexp
+```
+
+### `reflects_fn`
+
+Rocq:
+```
+Countable.reflects_fn
+     : forall (f : Defs.Ord -> Defs.Ord) (fc : Countable.countableOrd -> Countable.countableOrd),
+       (forall (x : Defs.Ord) (a : Countable.countableOrd),
+        Defs.ord_eq x (Countable.countableToOrd a) ->
+        Defs.ord_eq (f x) (Countable.countableToOrd (fc a))) ->
+       Countable.reflects (Reflection.ARROW Reflection.ORD Reflection.ORD) f fc
+```
+Lean:
+```
+Countable.reflects_fn : ∀ (f : Ordinal → Ordinal) (fc : Countable.CountableOrd → Countable.CountableOrd),
+  (∀ (x : Ordinal) (a : Countable.CountableOrd), x ≈ a.toOrd → f x ≈ (fc a).toOrd) →
+    Countable.reflects (Shape.ord ==> Shape.ord) f fc
+```
+
+### `cenum_correct`
+
+Rocq:
+```
+Countable.cenum_correct
+     : forall (f : Defs.Ord -> Defs.Ord) (fc : Countable.countableOrd -> Countable.countableOrd),
+       (forall (x : Defs.Ord) (a : Countable.countableOrd),
+        Defs.ord_eq x (Countable.countableToOrd a) ->
+        Defs.ord_eq (f x) (Countable.countableToOrd (fc a))) ->
+       forall x : Countable.countableOrd,
+       Defs.ord_eq (Fixpoints.enum_fixpoints f (Countable.countableToOrd x))
+         (Countable.countableToOrd (Countable.cenum fc x))
+```
+Lean:
+```
+Countable.cenum_correct : ∀ (f : Ordinal → Ordinal) (fc : Countable.CountableOrd → Countable.CountableOrd),
+  (∀ (x : Ordinal) (a : Countable.CountableOrd), x ≈ a.toOrd → f x ≈ (fc a).toOrd) →
+    ∀ (x : Countable.CountableOrd), enumFixpoints f x.toOrd ≈ (Countable.cenum fc x).toOrd
+```
+
+### `cveblen_correct`
+
+Rocq:
+```
+Countable.cveblen_correct
+     : forall (f : Defs.Ord -> Defs.Ord) (fc : Countable.countableOrd -> Countable.countableOrd),
+       (forall x y : Defs.Ord, Defs.ord_le x y -> Defs.ord_le (f x) (f y)) ->
+       (forall (x : Defs.Ord) (a : Countable.countableOrd),
+        Defs.ord_eq x (Countable.countableToOrd a) ->
+        Defs.ord_eq (f x) (Countable.countableToOrd (fc a))) ->
+       forall b y : Countable.countableOrd,
+       Defs.ord_eq (VeblenDefs.veblen f (Countable.countableToOrd b) (Countable.countableToOrd y))
+         (Countable.countableToOrd (Countable.cveblen fc b y))
+```
+Lean:
+```
+Countable.cveblen_correct : ∀ (f : Ordinal → Ordinal) (fc : Countable.CountableOrd → Countable.CountableOrd),
+  (∀ (x y : Ordinal), x ≤ y → f x ≤ f y) →
+    (∀ (x : Ordinal) (a : Countable.CountableOrd), x ≈ a.toOrd → f x ≈ (fc a).toOrd) →
+      ∀ (b y : Countable.CountableOrd), veblen f b.toOrd y.toOrd ≈ (Countable.cveblen fc b y).toOrd
+```
+
+### `cε_correct`
+
+Rocq:
+```
+Countable.cε_correct
+     : forall x : Countable.countableOrd,
+       Defs.ord_eq (Fixpoints.ε (Countable.countableToOrd x))
+         (Countable.countableToOrd (Countable.cε x))
+```
+Lean:
+```
+Countable.cε_correct : ∀ (x : Countable.CountableOrd), x.toOrd.ε ≈ (Countable.cε x).toOrd
+```
+
+### `reflects_cε`
+
+Rocq:
+```
+Countable.reflects_cε
+     : Countable.reflects (Reflection.ARROW Reflection.ORD Reflection.ORD) Fixpoints.ε Countable.cε
+```
+Lean:
+```
+Countable.reflects_cε : Countable.reflects (Shape.ord ==> Shape.ord) ε Countable.cε
+```
+
+### `cε₀_correct`
+
+Rocq:
+```
+Countable.cε₀_correct
+     : Defs.ord_eq (Fixpoints.ε Operators.zeroOrd) (Countable.countableToOrd Countable.cε₀)
+```
+Lean:
+```
+Countable.cε₀_correct : ε 0 ≈ Countable.cε₀.toOrd
+```
+
+### `cφ_correct`
+
+Rocq:
+```
+Countable.cφ_correct
+     : forall a x : Countable.countableOrd,
+       Defs.ord_eq
+         (VeblenDefs.veblen Arith.powOmega (Countable.countableToOrd a)
+            (Countable.countableToOrd x))
+         (Countable.countableToOrd (Countable.cφ a x))
+```
+Lean:
+```
+Countable.cφ_correct : ∀ (a x : Countable.CountableOrd), veblen powOmega a.toOrd x.toOrd ≈ (Countable.cφ a x).toOrd
+```
+
+### `cΓ_correct`
+
+Rocq:
+```
+Countable.cΓ_correct
+     : forall x : Countable.countableOrd,
+       Defs.ord_eq (VeblenDefs.Γ (Countable.countableToOrd x))
+         (Countable.countableToOrd (Countable.cΓ x))
+```
+Lean:
+```
+Countable.cΓ_correct : ∀ (x : Countable.CountableOrd), x.toOrd.Γ ≈ (Countable.cΓ x).toOrd
+```
+
+### `cΓ₀_correct`
+
+Rocq:
+```
+Countable.cΓ₀_correct
+     : Defs.ord_eq (VeblenDefs.Γ Operators.zeroOrd) (Countable.countableToOrd Countable.cΓ₀)
+```
+Lean:
+```
+Countable.cΓ₀_correct : Γ 0 ≈ Countable.cΓ₀.toOrd
+```
+
+### `ccol_correct`
+
+Rocq:
+```
+Countable.ccol_correct
+     : forall (b : Countable.countableOrd) (f : Defs.Ord -> Defs.Ord)
+         (fc : Countable.countableOrd -> Countable.countableOrd),
+       (forall x y : Defs.Ord, Defs.ord_le x y -> Defs.ord_le (f x) (f y)) ->
+       (forall (x : Defs.Ord) (a : Countable.countableOrd),
+        Defs.ord_eq x (Countable.countableToOrd a) ->
+        Defs.ord_eq (f x) (Countable.countableToOrd (fc a))) ->
+       forall a x : Countable.countableOrd,
+       Defs.ord_eq
+         (SchutteColumn.schutte_column f (Countable.countableToOrd b) (Countable.countableToOrd a)
+            (Countable.countableToOrd x))
+         (Countable.countableToOrd (Countable.ccol fc b a x))
+```
+Lean:
+```
+Countable.ccol_correct : ∀ (b : Countable.CountableOrd) (f : Ordinal → Ordinal)
+  (fc : Countable.CountableOrd → Countable.CountableOrd),
+  (∀ (x y : Ordinal), x ≤ y → f x ≤ f y) →
+    (∀ (x : Ordinal) (a : Countable.CountableOrd), x ≈ a.toOrd → f x ≈ (fc a).toOrd) →
+      ∀ (a x : Countable.CountableOrd), schutteColumn f b.toOrd a.toOrd x.toOrd ≈ (Countable.ccol fc b a x).toOrd
+```
+
+### `ccol_reflects`
+
+Rocq:
+```
+Countable.ccol_reflects
+     : forall (f : Defs.Ord -> Defs.Ord) (fc : Countable.countableOrd -> Countable.countableOrd),
+       (forall x y : Defs.Ord, Defs.ord_le x y -> Defs.ord_le (f x) (f y)) ->
+       (forall (x : Defs.Ord) (a : Countable.countableOrd),
+        Defs.ord_eq x (Countable.countableToOrd a) ->
+        Defs.ord_eq (f x) (Countable.countableToOrd (fc a))) ->
+       forall (β : Defs.Ord) (b : Countable.countableOrd) (α : Defs.Ord)
+         (a : Countable.countableOrd) (x : Defs.Ord) (xc : Countable.countableOrd),
+       Defs.ord_eq β (Countable.countableToOrd b) ->
+       Defs.ord_eq α (Countable.countableToOrd a) ->
+       Defs.ord_eq x (Countable.countableToOrd xc) ->
+       Defs.ord_eq (SchutteColumn.schutte_column f β α x)
+         (Countable.countableToOrd (Countable.ccol fc b a xc))
+```
+Lean:
+```
+Countable.ccol_reflects : ∀ (f : Ordinal → Ordinal) (fc : Countable.CountableOrd → Countable.CountableOrd),
+  (∀ (x y : Ordinal), x ≤ y → f x ≤ f y) →
+    (∀ (x : Ordinal) (a : Countable.CountableOrd), x ≈ a.toOrd → f x ≈ (fc a).toOrd) →
+      ∀ {β α x : Ordinal} {b a xc : Countable.CountableOrd},
+        β ≈ b.toOrd → α ≈ a.toOrd → x ≈ xc.toOrd → schutteColumn f β α x ≈ (Countable.ccol fc b a xc).toOrd
+```
+
+### `cψ_correct`
+
+Rocq:
+```
+Countable.cψ_correct
+     : forall b a x : Countable.countableOrd,
+       Defs.ord_eq
+         (SchutteColumn.schutte_column Arith.powOmega (Countable.countableToOrd b)
+            (Countable.countableToOrd a) (Countable.countableToOrd x))
+         (Countable.countableToOrd (Countable.cψ b a x))
+```
+Lean:
+```
+Countable.cψ_correct : ∀ (b a x : Countable.CountableOrd),
+  schutteColumn powOmega b.toOrd a.toOrd x.toOrd ≈ (Countable.cψ b a x).toOrd
+```
+
+### `cφ₃_correct`
+
+Rocq:
+```
+Countable.cφ₃_correct
+     : forall a x : Countable.countableOrd,
+       Defs.ord_eq
+         (SchutteColumn.schutte_column Arith.powOmega (Operators.natOrdSize 2)
+            (Countable.countableToOrd a) (Countable.countableToOrd x))
+         (Countable.countableToOrd (Countable.cφ₃ a x))
+```
+Lean:
+```
+Countable.cφ₃_correct : ∀ (a x : Countable.CountableOrd),
+  schutteColumn powOmega (ofNat 2) a.toOrd x.toOrd ≈ (Countable.cφ₃ a x).toOrd
+```
+
+### `cE_correct`
+
+Rocq:
+```
+Countable.cE_correct
+     : forall (f : Defs.Ord -> Defs.Ord) (fc : Countable.countableOrd -> Countable.countableOrd),
+       (forall x y : Defs.Ord, Defs.ord_le x y -> Defs.ord_le (f x) (f y)) ->
+       (forall (x : Defs.Ord) (a : Countable.countableOrd),
+        Defs.ord_eq x (Countable.countableToOrd a) ->
+        Defs.ord_eq (f x) (Countable.countableToOrd (fc a))) ->
+       forall n : Countable.countableOrd,
+       Defs.ord_eq (SchutteColumn.E_number f (Countable.countableToOrd n))
+         (Countable.countableToOrd (Countable.cE fc n))
+```
+Lean:
+```
+Countable.cE_correct : ∀ (f : Ordinal → Ordinal) (fc : Countable.CountableOrd → Countable.CountableOrd),
+  (∀ (x y : Ordinal), x ≤ y → f x ≤ f y) →
+    (∀ (x : Ordinal) (a : Countable.CountableOrd), x ≈ a.toOrd → f x ≈ (fc a).toOrd) →
+      ∀ (n : Countable.CountableOrd), eNumber f n.toOrd ≈ (Countable.cE fc n).toOrd
+```
+
+### `cSVO_correct`
+
+Rocq:
+```
+Countable.cSVO_correct
+     : Defs.ord_eq SchutteColumnFacts.SmallVeblenOrdinal (Countable.countableToOrd Countable.cSVO)
+```
+Lean:
+```
+Countable.cSVO_correct : SmallVeblenOrdinal ≈ Countable.cSVO.toOrd
+```
+
+### `cLVO_correct`
+
+Rocq:
+```
+Countable.cLVO_correct
+     : Defs.ord_eq SchutteColumnFacts.LargeVeblenOrdinal (Countable.countableToOrd Countable.cLVO)
+```
+Lean:
+```
+Countable.cLVO_correct : LargeVeblenOrdinal ≈ Countable.cLVO.toOrd
+```
+
+### `countable_closed`
+
+Rocq:
+```
+Countable.countable_closed
+     : ChoiceFacts.FunctionalCountableChoice_on Countable.countableOrd ->
+       forall f : nat -> Defs.Ord,
+       (forall n : nat, Defs.ord_lt (f n) Countable.Ω) ->
+       Defs.ord_lt (Operators.limOrd f) Countable.Ω
+```
+Lean:
+```
+Countable.countable_closed : FunctionalCountableChoice_on Countable.CountableOrd →
+  ∀ (f : Nat → Ordinal), (∀ (n : Nat), f n < Countable.Ω) → lim f < Countable.Ω
+```
+
+### `countable_closed_least`
+
+Rocq:
+```
+Countable.countable_closed_least
+     : forall z : Defs.Ord,
+       Defs.ord_lt Operators.zeroOrd z ->
+       (forall f : nat -> Defs.Ord,
+        (forall n : nat, Defs.ord_lt (f n) z) -> Defs.ord_lt (Operators.limOrd f) z) ->
+       Defs.ord_le Countable.Ω z
+```
+Lean:
+```
+Countable.countable_closed_least : ∀ (z : Ordinal),
+  0 < z → (∀ (f : Nat → Ordinal), (∀ (n : Nat), f n < z) → lim f < z) → Countable.Ω ≤ z
+```
+
+### `RegularΩ`
+
+Rocq:
+```
+Countable.RegularΩ
+     : Prop
+```
+Lean:
+```
+Countable.RegularΩ : Prop
+```
+
+### `regularΩ_of_choice`
+
+Rocq:
+```
+Countable.regularΩ_of_choice
+     : ChoiceFacts.FunctionalCountableChoice_on Countable.countableOrd -> Countable.RegularΩ
+```
+Lean:
+```
+Countable.regularΩ_of_choice : FunctionalCountableChoice_on Countable.CountableOrd → Countable.RegularΩ
+```
+
+### `regularΩ_presents`
+
+Rocq:
+```
+Countable.regularΩ_presents
+     : Countable.RegularΩ ->
+       forall f : nat -> Defs.Ord,
+       (forall n : nat, Defs.ord_lt (f n) Countable.Ω) ->
+       exists e : Countable.countableOrd,
+         forall n : nat, Defs.ord_lt (f n) (Countable.countableToOrd e)
+```
+Lean:
+```
+Countable.regularΩ_presents : Countable.RegularΩ →
+  ∀ (f : Nat → Ordinal), (∀ (n : Nat), f n < Countable.Ω) → ∃ e, ∀ (n : Nat), f n < e.toOrd
+```
+
+### `presented_bound`
+
+Rocq:
+```
+Countable.presented_bound
+     : forall (g : nat -> Countable.countableOrd) (n : nat),
+       Defs.ord_lt (Countable.countableToOrd (g n))
+         (Countable.countableToOrd {| Countable.cordSize := fun n0 : nat => Some (g n0) |})
+```
+Lean:
+```
+Countable.presented_bound : ∀ (g : Nat → Countable.CountableOrd) (n : Nat),
+  (g n).toOrd < (Countable.CountableOrd.cord fun n => Countable.COption.some (g n)).toOrd
+```
+
+### `presented_closed`
+
+Rocq:
+```
+Countable.presented_closed
+     : forall (f : nat -> Defs.Ord) (g : nat -> Countable.countableOrd),
+       (forall n : nat, Defs.ord_le (f n) (Countable.countableToOrd (g n))) ->
+       Defs.ord_lt (Operators.limOrd f) Countable.Ω
+```
+Lean:
+```
+Countable.presented_closed : ∀ (f : Nat → Ordinal) (g : Nat → Countable.CountableOrd),
+  (∀ (n : Nat), f n ≤ (g n).toOrd) → lim f < Countable.Ω
+```
+
+### `presented_not_cofinal`
+
+Rocq:
+```
+Countable.presented_not_cofinal
+     : forall g : nat -> Countable.countableOrd,
+       ~ Defs.ord_le Countable.Ω (Operators.limOrd (fun n : nat => Countable.countableToOrd (g n)))
+```
+Lean:
+```
+Countable.presented_not_cofinal : ∀ (g : Nat → Countable.CountableOrd), ¬Countable.Ω ≤ lim fun n => (g n).toOrd
+```
+
+### `fixOrd_below_Ω`
+
+Rocq:
+```
+Countable.fixOrd_below_Ω
+     : Countable.RegularΩ ->
+       forall (f : Defs.Ord -> Defs.Ord) (x : Defs.Ord),
+       Defs.ord_lt x Countable.Ω ->
+       (forall y : Defs.Ord, Defs.ord_lt y Countable.Ω -> Defs.ord_lt (f y) Countable.Ω) ->
+       Defs.ord_lt (Fixpoints.fixOrd f x) Countable.Ω
+```
+Lean:
+```
+Countable.fixOrd_below_Ω : Countable.RegularΩ →
+  ∀ (f : Ordinal → Ordinal) (x : Ordinal),
+    x < Countable.Ω → (∀ (y : Ordinal), y < Countable.Ω → f y < Countable.Ω) → fixOrd f x < Countable.Ω
+```
+
+### `fixOrd_presented_below_Ω`
+
+Rocq:
+```
+Countable.fixOrd_presented_below_Ω
+     : forall (f : Reflection.ordShape (Reflection.ARROW Reflection.ORD Reflection.ORD))
+         (g : Reflection.reflShape (Reflection.ARROW Reflection.ORD Reflection.ORD)
+                Countable.countableOrd)
+         (x : Reflection.ordShape Reflection.ORD)
+         (a : Reflection.reflShape Reflection.ORD Countable.countableOrd),
+       Countable.reflects (Reflection.ARROW Reflection.ORD Reflection.ORD) f g ->
+       Countable.reflects Reflection.ORD x a -> Defs.ord_lt (Fixpoints.fixOrd f x) Countable.Ω
+```
+Lean:
+```
+Countable.fixOrd_presented_below_Ω : ∀ (f : Ordinal → Ordinal) (g : Countable.CountableOrd → Countable.CountableOrd)
+  (x : Ordinal) (a : Countable.CountableOrd),
+  Countable.reflects (Shape.ord ==> Shape.ord) f g → Countable.reflects Shape.ord x a → fixOrd f x < Countable.Ω
+```
+
+### `cinter_mem`
+
+Rocq:
+```
+Countable.cinter_mem
+     : forall (C : nat -> Countable.cclub) (a : Countable.countableOrd),
+       Countable.cmem (Countable.cinter C) a <-> (forall n : nat, Countable.cmem (C n) a)
+```
+Lean:
+```
+Countable.cinter_mem : ∀ (C : Nat → Countable.CClub) (a : Countable.CountableOrd),
+  (Countable.cinter C).mem a ↔ ∀ (n : Nat), (C n).mem a
+```
+
+### `sclub_inter`
+
+Rocq:
+```
+Countable.sclub_inter
+     : (forall A : Type, ChoiceFacts.FunctionalDependentChoice_on A) ->
+       forall C : nat -> Defs.Ord -> Prop,
+       (forall n : nat, Countable.SClub (C n)) ->
+       Countable.SClub (fun x : Defs.Ord => forall n : nat, C n x)
+```
+Lean:
+```
+Countable.sclub_inter : FunctionalDependentChoice →
+  ∀ (C : Nat → Ordinal → Prop), (∀ (n : Nat), Countable.SClub (C n)) → Countable.SClub fun x => ∀ (n : Nat), C n x
 ```
 
 ## VeblenCon
@@ -9125,6 +9907,117 @@ Lean:
 BachmannNotation.BS_all_order_type : BachmannNotation.AllOrd ≈ BachmannNotation.BHO1
 ```
 
+## Notation.BachmannIdxCantor
+
+### `icmp_correct`
+
+Rocq:
+```
+BachmannIdxCantor.icmp_correct
+     : forall x y : BachmannNotation.BIdx,
+       BachmannNotation.BI_nf x ->
+       BachmannNotation.BI_nf y ->
+       Defs.ordering_correct (BachmannIdxCantor.icmp x y) (BachmannIdxCantor.I x)
+         (BachmannIdxCantor.I y)
+```
+Lean:
+```
+BachmannNotation.icmp_correct : ∀ (x y : BachmannNotation.BIdx),
+  BachmannNotation.BI_nf x →
+    BachmannNotation.BI_nf y → OrderingCorrect (BachmannNotation.icmp x y) (BachmannNotation.I x) (BachmannNotation.I y)
+```
+
+### `BI_decompose_correct`
+
+Rocq:
+```
+BachmannIdxCantor.BI_decompose_correct
+     : forall x : BachmannNotation.BIdx,
+       BachmannNotation.BI_nf x ->
+       Defs.each BachmannNotation.BI_nf (BachmannIdxCantor.BI_decompose x) /\
+       CantorDecomposition.cantor_ordered BachmannIdxCantor.I (BachmannIdxCantor.BI_decompose x) /\
+       Defs.ord_eq (BachmannIdxCantor.I x)
+         (CantorDecomposition.cantor_denote BachmannIdxCantor.I (BachmannIdxCantor.BI_decompose x))
+```
+Lean:
+```
+BachmannNotation.BI_decompose_correct : ∀ (x : BachmannNotation.BIdx),
+  BachmannNotation.BI_nf x →
+    Each BachmannNotation.BI_nf (BachmannNotation.BI_decompose x) ∧
+      CantorDecomposition.CantorOrdered BachmannNotation.I (BachmannNotation.BI_decompose x) ∧
+        BachmannNotation.I x ≈ CantorDecomposition.cantorDenote BachmannNotation.I (BachmannNotation.BI_decompose x)
+```
+
+### `BI_recompose_correct`
+
+Rocq:
+```
+BachmannIdxCantor.BI_recompose_correct
+     : forall ds : list BachmannNotation.BIdx,
+       Defs.each BachmannNotation.BI_nf ds ->
+       CantorDecomposition.cantor_ordered BachmannIdxCantor.I ds ->
+       BachmannNotation.BI_nf (BachmannIdxCantor.BI_recompose ds) /\
+       Defs.ord_eq (CantorDecomposition.cantor_denote BachmannIdxCantor.I ds)
+         (BachmannIdxCantor.I (BachmannIdxCantor.BI_recompose ds)) /\
+       (forall (d : BachmannNotation.BIdx) (ds' : list BachmannNotation.BIdx),
+        ds = (d :: ds')%list ->
+        exists (c : BachmannNotation.BSmall) (r : BachmannNotation.BIdx),
+          BachmannIdxCantor.BI_recompose ds =
+          BachmannNotation.BIC (fst (BachmannIdxCantor.splitD d)) c r)
+```
+Lean:
+```
+BachmannNotation.BI_recompose_correct : ∀ (ds : List BachmannNotation.BIdx),
+  Each BachmannNotation.BI_nf ds →
+    CantorDecomposition.CantorOrdered BachmannNotation.I ds →
+      BachmannNotation.BI_nf (BachmannNotation.BI_recompose ds) ∧
+        CantorDecomposition.cantorDenote BachmannNotation.I ds ≈ BachmannNotation.I (BachmannNotation.BI_recompose ds) ∧
+          ∀ (d : BachmannNotation.BIdx) (ds' : List BachmannNotation.BIdx),
+            ds = d :: ds' → ∃ c r, BachmannNotation.BI_recompose ds = (BachmannNotation.splitD d).fst.BIC c r
+```
+
+## Notation.BachmannCollapse
+
+### `coll_zcl`
+
+Rocq:
+```
+BachmannCollapse.coll_zcl
+     : forall x : BachmannNotation.BIdx,
+       BachmannNotation.BI_nf x ->
+       BachmannCollapse.zcl (BachmannNotation.BS_denote (BachmannCollapse.coll x))
+```
+Lean:
+```
+BachmannNotation.coll_zcl : ∀ (x : BachmannNotation.BIdx),
+  BachmannNotation.BI_nf x → BachmannNotation.zcl (BachmannNotation.BS_denote (BachmannNotation.coll x))
+```
+
+### `coll_lt`
+
+Rocq:
+```
+BachmannCollapse.coll_lt
+     : forall x' x : BachmannNotation.BIdx,
+       BachmannNotation.BI_nf x' ->
+       BachmannNotation.BI_nf x ->
+       Defs.ord_lt (BachmannIdxCantor.I x') (BachmannIdxCantor.I x) ->
+       BachmannNotation.Klt (BachmannNotation.BS_denote (BachmannCollapse.coll x))
+         (BachmannCollapse.iadd BachmannCollapse.Ωi x') ->
+       Defs.ord_lt (BachmannNotation.BS_denote (BachmannCollapse.coll x'))
+         (BachmannNotation.BS_denote (BachmannCollapse.coll x))
+```
+Lean:
+```
+BachmannNotation.coll_lt : ∀ (x' x : BachmannNotation.BIdx),
+  BachmannNotation.BI_nf x' →
+    BachmannNotation.BI_nf x →
+      BachmannNotation.I x' < BachmannNotation.I x →
+        BachmannNotation.Klt (BachmannNotation.BS_denote (BachmannNotation.coll x))
+            (BachmannNotation.iadd BachmannNotation.Ωi x') →
+          BachmannNotation.BS_denote (BachmannNotation.coll x') < BachmannNotation.BS_denote (BachmannNotation.coll x)
+```
+
 ## Notation.NaturalExpNotation
 
 ### `no_log23_ratio_notation`
@@ -9248,6 +10141,668 @@ PeanoArith.PA_HA_consistency
 Lean:
 ```
 PeanoArith.PA_HA_consistency : PeanoArith.PA [] PeanoArith.Form.bot → PeanoArith.HA [] PeanoArith.Form.bot
+```
+
+## Analysis.SystemTO
+
+### `subject_reduction`
+
+Rocq:
+```
+SystemTO.subject_reduction
+     : forall (Γ : list SystemTO.ty) (M M' : SystemTO.term) (A : SystemTO.ty),
+       SystemTO.step M M' -> SystemTO.typing Γ M A -> SystemTO.typing Γ M' A
+```
+Lean:
+```
+@SystemTO.subject_reduction : ∀ {Γ : List SystemTO.Ty} {M M' : SystemTO.Term},
+  SystemTO.Step M M' → ∀ {A : SystemTO.Ty}, SystemTO.Typing Γ M A → SystemTO.Typing Γ M' A
+```
+
+### `par_cd`
+
+Rocq:
+```
+SystemTO.par_cd
+     : forall M N : SystemTO.term, SystemTO.par M N -> SystemTO.par N (SystemTO.cd M)
+```
+Lean:
+```
+@SystemTO.par_cd : ∀ {M N : SystemTO.Term}, SystemTO.Par M N → SystemTO.Par N (SystemTO.cd M)
+```
+
+### `confluence`
+
+Rocq:
+```
+SystemTO.confluence
+     : forall M N1 N2 : SystemTO.term,
+       SystemTO.star M N1 ->
+       SystemTO.star M N2 -> exists P : SystemTO.term, SystemTO.star N1 P /\ SystemTO.star N2 P
+```
+Lean:
+```
+@SystemTO.confluence : ∀ {M N1 N2 : SystemTO.Term},
+  SystemTO.Star M N1 → SystemTO.Star M N2 → ∃ P, SystemTO.Star N1 P ∧ SystemTO.Star N2 P
+```
+
+### `T_value_of_SN`
+
+Rocq:
+```
+SystemTO.T_value_of_SN
+     : forall M : SystemTO.term,
+       SystemTO.SN M ->
+       SystemTO.typing nil M SystemTO.TN ->
+       exists n : nat,
+         SystemTO.star M (SystemTO.num n) /\
+         (forall m : nat, SystemTO.star M (SystemTO.num m) -> m = n)
+```
+Lean:
+```
+@SystemTO.T_value_of_SN : ∀ {M : SystemTO.Term},
+  SystemTO.SN M →
+    SystemTO.Typing [] M SystemTO.Ty.TN →
+      ∃ n, SystemTO.Star M (SystemTO.num n) ∧ ∀ (m : Nat), SystemTO.Star M (SystemTO.num m) → m = n
+```
+
+### `O_value_of_SN`
+
+Rocq:
+```
+SystemTO.O_value_of_SN
+     : forall M : SystemTO.term,
+       SystemTO.SN M ->
+       SystemTO.typing nil M SystemTO.TO ->
+       SystemTO.star M SystemTO.ZOc \/
+       (exists (V : SystemTO.ty) (f : SystemTO.term),
+          SystemTO.star M (SystemTO.app V SystemTO.Supc f) /\
+          SystemTO.typing nil f (SystemTO.TAr SystemTO.TN SystemTO.TO))
+```
+Lean:
+```
+@SystemTO.O_value_of_SN : ∀ {M : SystemTO.Term},
+  SystemTO.SN M →
+    SystemTO.Typing [] M SystemTO.Ty.TO →
+      SystemTO.Star M SystemTO.Term.ZOc ∨
+        ∃ V f,
+          SystemTO.Star M (SystemTO.Term.app V SystemTO.Term.Supc f) ∧
+            SystemTO.Typing [] f (SystemTO.Ty.TN.TAr SystemTO.Ty.TO)
+```
+
+## Analysis.SystemTOModel
+
+### `den_step`
+
+Rocq:
+```
+SystemTOModel.den_step
+     : forall M M' : SystemTO.term,
+       SystemTO.step M M' ->
+       forall A : SystemTO.ty,
+       SystemTO.typing nil M A -> SystemTOModel.den M' = SystemTOModel.den M
+```
+Lean:
+```
+@SystemTO.den_step : ∀ {M M' : SystemTO.Term},
+  SystemTO.Step M M' → ∀ {A : SystemTO.Ty}, SystemTO.Typing [] M A → SystemTO.den M' = SystemTO.den M
+```
+
+### `den_star`
+
+Rocq:
+```
+SystemTOModel.den_star
+     : forall (M M' : SystemTO.term) (A : SystemTO.ty),
+       SystemTO.star M M' -> SystemTO.typing nil M A -> SystemTOModel.den M' = SystemTOModel.den M
+```
+Lean:
+```
+@SystemTO.den_star : ∀ {M M' : SystemTO.Term} {A : SystemTO.Ty},
+  SystemTO.Star M M' → SystemTO.Typing [] M A → SystemTO.den M' = SystemTO.den M
+```
+
+### `term_height_Sup`
+
+Rocq:
+```
+SystemTOModel.term_height_Sup
+     : forall (V : SystemTO.ty) (f : SystemTO.term),
+       SystemTO.typing nil f (SystemTO.TAr SystemTO.TN SystemTO.TO) ->
+       Defs.ord_eq (SystemTOModel.term_height (SystemTO.app V SystemTO.Supc f))
+         {|
+           Defs.ordCarrier := nat;
+           Defs.ordSize :=
+             fun n : nat => SystemTOModel.term_height (SystemTO.app SystemTO.TN f (SystemTO.num n))
+         |}
+```
+Lean:
+```
+SystemTO.term_height_Sup : ∀ (V : SystemTO.Ty) {f : SystemTO.Term},
+  SystemTO.Typing [] f (SystemTO.Ty.TN.TAr SystemTO.Ty.TO) →
+    SystemTO.term_height (SystemTO.Term.app V SystemTO.Term.Supc f) ≈
+      { Carrier := Nat, size := fun n => SystemTO.term_height (SystemTO.Term.app SystemTO.Ty.TN f (SystemTO.num n)) }
+```
+
+### `term_height_Jt`
+
+Rocq:
+```
+SystemTOModel.term_height_Jt
+     : forall n : nat,
+       Defs.ord_eq (SystemTOModel.term_height (SystemTO.Jt (SystemTO.num n)))
+         (Operators.natOrdSize n)
+```
+Lean:
+```
+SystemTO.term_height_Jt : ∀ (n : Nat), SystemTO.term_height (SystemTO.Jt (SystemTO.num n)) ≈ ofNat n
+```
+
+### `term_height_SupJ`
+
+Rocq:
+```
+SystemTOModel.term_height_SupJ
+     : Defs.ord_eq
+         (SystemTOModel.term_height
+            (SystemTO.app (SystemTO.TAr SystemTO.TN SystemTO.TO) SystemTO.Supc SystemTOModel.Jfun))
+         Operators.ω
+```
+Lean:
+```
+SystemTO.term_height_SupJ : SystemTO.term_height
+    (SystemTO.Term.app (SystemTO.Ty.TN.TAr SystemTO.Ty.TO) SystemTO.Term.Supc SystemTO.Jfun) ≈
+  ω
+```
+
+## Analysis.HowardMeasure
+
+### `meas_Klt`
+
+Rocq:
+```
+HowardMeasure.meas_Klt
+     : forall (z : Defs.Ord) (M : SystemTO.term),
+       BachmannCollapse.zcl z ->
+       HowardMeasure.AllGen z M -> HowardMeasure.Kv z (HowardMeasure.meas M)
+```
+Lean:
+```
+SystemTO.meas_Klt : ∀ (z : Ordinal),
+  BachmannNotation.zcl z → ∀ (M : SystemTO.Term), SystemTO.AllGen z M → SystemTO.Kv z (SystemTO.meas M)
+```
+
+### `gens_below`
+
+Rocq:
+```
+HowardMeasure.gens_below
+     : forall (M : SystemTO.term)
+         (T : HowardVectors.CN BachmannNotation.BIdx BachmannNotation.BI_nf),
+       Defs.ord_le (Defs.sz (HowardMeasure.meas M 0)) (Defs.sz T) ->
+       HowardMeasure.AllGen
+         (BachmannNotation.BS_denote
+            (BachmannCollapse.coll
+               (HowardVectors.cv BachmannNotation.BIdx BachmannNotation.BI_nf T)))
+         M
+```
+Lean:
+```
+SystemTO.gens_below : ∀ (M : SystemTO.Term) (T : SystemTO.IN),
+  sz (SystemTO.meas M 0) ≤ sz T → SystemTO.AllGen (BachmannNotation.BS_denote (BachmannNotation.coll T.v)) M
+```
+
+### `step_decreases`
+
+Rocq:
+```
+HowardMeasure.step_decreases
+     : forall M M' : SystemTO.term,
+       SystemTO.step M M' ->
+       forall (Γ : list SystemTO.ty) (A : SystemTO.ty),
+       SystemTO.typing Γ M A ->
+       HowardMeasure.decr (HowardMeasure.lev A) (HowardMeasure.meas M) (HowardMeasure.meas M')
+```
+Lean:
+```
+@SystemTO.step_decreases : ∀ {M M' : SystemTO.Term},
+  SystemTO.Step M M' →
+    ∀ {Γ : List SystemTO.Ty} {T : SystemTO.Ty},
+      SystemTO.Typing Γ M T → SystemTO.Decr (SystemTO.lev T) (SystemTO.meas M) (SystemTO.meas M')
+```
+
+### `μ_decreases`
+
+Rocq:
+```
+HowardMeasure.μ_decreases
+     : forall (Γ : list SystemTO.ty) (M M' : SystemTO.term) (A : SystemTO.ty),
+       SystemTO.step M M' ->
+       SystemTO.typing Γ M A -> Defs.ord_lt (HowardMeasure.μ M') (HowardMeasure.μ M)
+```
+Lean:
+```
+@SystemTO.μ_decreases : ∀ {Γ : List SystemTO.Ty} {M M' : SystemTO.Term} {A : SystemTO.Ty},
+  SystemTO.Step M M' → SystemTO.Typing Γ M A → SystemTO.μ M' < SystemTO.μ M
+```
+
+### `typed_SN`
+
+Rocq:
+```
+HowardMeasure.typed_SN
+     : forall (Γ : list SystemTO.ty) (M : SystemTO.term) (A : SystemTO.ty),
+       SystemTO.typing Γ M A -> SystemTO.SN M
+```
+Lean:
+```
+@SystemTO.typed_SN : ∀ {Γ : List SystemTO.Ty} {M : SystemTO.Term} {A : SystemTO.Ty},
+  SystemTO.Typing Γ M A → SystemTO.SN M
+```
+
+### `μ_nf`
+
+Rocq:
+```
+HowardMeasure.μ_nf
+     : forall M : SystemTO.term,
+       BachmannNotation.BS_nf
+         (BachmannCollapse.coll
+            (HowardVectors.cv BachmannNotation.BIdx BachmannNotation.BI_nf (HowardMeasure.meas M 0)))
+```
+Lean:
+```
+SystemTO.μ_nf : ∀ (M : SystemTO.Term), BachmannNotation.BS_nf (BachmannNotation.coll (SystemTO.meas M 0).v)
+```
+
+### `μ_below_BHO`
+
+Rocq:
+```
+HowardMeasure.μ_below_BHO
+     : forall M : SystemTO.term, Defs.ord_lt (HowardMeasure.μ M) BachmannNormal.BachmannHoward
+```
+Lean:
+```
+SystemTO.μ_below_BHO : ∀ (M : SystemTO.Term), SystemTO.μ M < Bachmann.BachmannHoward
+```
+
+### `T_value`
+
+Rocq:
+```
+HowardMeasure.T_value
+     : forall M : SystemTO.term,
+       SystemTO.typing nil M SystemTO.TN ->
+       exists n : nat,
+         SystemTO.star M (SystemTO.num n) /\
+         (forall m : nat, SystemTO.star M (SystemTO.num m) -> m = n)
+```
+Lean:
+```
+@SystemTO.T_value : ∀ {M : SystemTO.Term},
+  SystemTO.Typing [] M SystemTO.Ty.TN →
+    ∃ n, SystemTO.Star M (SystemTO.num n) ∧ ∀ (m : Nat), SystemTO.Star M (SystemTO.num m) → m = n
+```
+
+### `O_value`
+
+Rocq:
+```
+HowardMeasure.O_value
+     : forall M : SystemTO.term,
+       SystemTO.typing nil M SystemTO.TO ->
+       SystemTO.star M SystemTO.ZOc \/
+       (exists (V : SystemTO.ty) (f : SystemTO.term),
+          SystemTO.star M (SystemTO.app V SystemTO.Supc f) /\
+          SystemTO.typing nil f (SystemTO.TAr SystemTO.TN SystemTO.TO))
+```
+Lean:
+```
+@SystemTO.O_value : ∀ {M : SystemTO.Term},
+  SystemTO.Typing [] M SystemTO.Ty.TO →
+    SystemTO.Star M SystemTO.Term.ZOc ∨
+      ∃ V f,
+        SystemTO.Star M (SystemTO.Term.app V SystemTO.Term.Supc f) ∧
+          SystemTO.Typing [] f (SystemTO.Ty.TN.TAr SystemTO.Ty.TO)
+```
+
+### `term_height_le_μ`
+
+Rocq:
+```
+HowardMeasure.term_height_le_μ
+     : forall M : SystemTO.term,
+       SystemTO.typing nil M SystemTO.TO ->
+       Defs.ord_le (SystemTOModel.term_height M) (HowardMeasure.μ M)
+```
+Lean:
+```
+@SystemTO.term_height_le_μ : ∀ {M : SystemTO.Term},
+  SystemTO.Typing [] M SystemTO.Ty.TO → SystemTO.term_height M ≤ SystemTO.μ M
+```
+
+### `height_below_BHO`
+
+Rocq:
+```
+HowardMeasure.height_below_BHO
+     : forall M : SystemTO.term,
+       SystemTO.typing nil M SystemTO.TO ->
+       Defs.ord_lt (SystemTOModel.term_height M) BachmannNormal.BachmannHoward
+```
+Lean:
+```
+@SystemTO.height_below_BHO : ∀ {M : SystemTO.Term},
+  SystemTO.Typing [] M SystemTO.Ty.TO → SystemTO.term_height M < Bachmann.BachmannHoward
+```
+
+### `Hts_le_BHO`
+
+Rocq:
+```
+HowardMeasure.Hts_le_BHO
+     : Defs.ord_le SystemTOModel.Hts BachmannNormal.BachmannHoward
+```
+Lean:
+```
+SystemTO.Hts_le_BHO : SystemTO.Hts ≤ Bachmann.BachmannHoward
+```
+
+## Analysis.HAO
+
+### `prov_wf`
+
+Rocq:
+```
+HAO.prov_wf
+     : forall (Δ : nat -> HAO.sort) (Γ : list HAO.form) (A : HAO.form),
+       HAO.prov Δ Γ A -> ListDef.Forall (HAO.wf Δ) Γ -> HAO.wf Δ A
+```
+Lean:
+```
+@HAO.prov_wf : ∀ {Δ : Nat → HAO.sort} {Γ : List HAO.Form} {A : HAO.Form},
+  HAO.Prov Δ Γ A → (∀ (B : HAO.Form), B ∈ Γ → HAO.wf Δ B) → HAO.wf Δ A
+```
+
+## Analysis.DialecticaO
+
+### `HAO_sound`
+
+Rocq:
+```
+DialecticaO.HAO_sound
+     : forall (Δ : nat -> HAO.sort) (Γ : list HAO.form) (A : HAO.form),
+       HAO.prov Δ Γ A -> ListDef.Forall (HAO.wf Δ) Γ -> DialecticaO.Real Δ Γ A
+```
+Lean:
+```
+@DialecticaO.HAO_sound : ∀ {Δ : Nat → HAO.sort} {Γ : List HAO.Form} {A : HAO.Form},
+  HAO.HAO Δ Γ A → (∀ (B : HAO.Form), B ∈ Γ → HAO.wf Δ B) → DialecticaO.Real Δ Γ A
+```
+
+### `HAO_consistent`
+
+Rocq:
+```
+DialecticaO.HAO_consistent
+     : forall Δ : nat -> HAO.sort, ~ HAO.prov Δ nil HAO.Bot
+```
+Lean:
+```
+DialecticaO.HAO_consistent : ∀ (Δ : Nat → HAO.sort), ¬HAO.HAO Δ [] HAO.Form.bot
+```
+
+## Analysis.HAOBound
+
+### `HAO_Ex_O_witness`
+
+Rocq:
+```
+HAOBound.HAO_Ex_O_witness
+     : forall (Δ : nat -> HAO.sort) (ns : nat -> SystemTO.term) (A : HAO.form),
+       HAO.prov Δ nil (HAO.Ex HAO.sO A) ->
+       DialecticaO.Ns Δ ns ->
+       exists w x : SystemTO.term,
+         SystemTO.typing nil w SystemTO.TO /\
+         Defs.ord_lt (SystemTOModel.term_height w) BachmannNormal.BachmannHoward /\
+         SystemTO.typing nil x (DialecticaO.wty A) /\
+         (forall y : SystemTO.term,
+          SystemTO.typing nil y (DialecticaO.cty A) ->
+          DialecticaO.Dsem A x y (SystemTOTerms.prepend (w :: nil) ns))
+```
+Lean:
+```
+@DialecticaO.HAO_Ex_O_witness : ∀ {Δ : Nat → HAO.sort} {ns : Nat → SystemTO.Term} {A : HAO.Form},
+  HAO.HAO Δ [] (HAO.Form.ex HAO.sO A) →
+    DialecticaO.Ns Δ ns →
+      ∃ w x,
+        SystemTO.Typing [] w SystemTO.Ty.TO ∧
+          SystemTO.term_height w < Bachmann.BachmannHoward ∧
+            SystemTO.Typing [] x (DialecticaO.wty A) ∧
+              ∀ (y : SystemTO.Term),
+                SystemTO.Typing [] y (DialecticaO.cty A) → DialecticaO.Dsem A x y (SystemTO.prepend [w] ns)
+```
+
+## Analysis.HowardLowerKit
+
+### `Maj_EXPW`
+
+Rocq:
+```
+HowardLowerKit.Maj_EXPW
+     : HowardLowerKit.Maj HowardLowerKit.EXPW Arith.powOmega
+```
+Lean:
+```
+HowardLower.Maj_EXPW : HowardLower.Maj HowardLower.EXPW powOmega
+```
+
+## Analysis.HowardLowerCFE
+
+### `Maj_CFE`
+
+Rocq:
+```
+HowardLowerCFE.Maj_CFE
+     : forall Φf : SystemTO.term,
+       SystemTO.typing nil Φf (SystemTO.TAr SystemTO.TO SystemTO.TO) ->
+       forall Fam : SystemTO.term,
+       SystemTO.typing nil Fam HowardLowerCFE.FT ->
+       forall f : Defs.Ord -> Defs.Ord,
+       HowardLowerKit.monotone f ->
+       HowardLowerKit.Maj Φf f ->
+       forall (I : Type) (F : I -> Defs.Ord -> Defs.Ord),
+       (forall i : I, HowardLowerKit.monotone (F i)) ->
+       (forall i : I,
+        exists n : nat, HowardLowerKit.Maj (SystemTO.app SystemTO.TN Fam (SystemTO.num n)) (F i)) ->
+       HowardLowerKit.Maj (SystemTO.app HowardLowerCFE.FT (HowardLowerCFE.CFE Φf) Fam)
+         (BachmannCfe.cfe f I F)
+```
+Lean:
+```
+@HowardLower.Maj_CFE : ∀ {Φf Fam : SystemTO.Term} {f : Ordinal → Ordinal} {I : Type} {F : I → Ordinal → Ordinal},
+  SystemTO.Typing [] Φf (SystemTO.Ty.TO.TAr SystemTO.Ty.TO) →
+    SystemTO.Typing [] Fam HowardLower.FT →
+      HowardLower.monotone f →
+        HowardLower.Maj Φf f →
+          (∀ (i : I), HowardLower.monotone (F i)) →
+            (∀ (i : I), ∃ n, HowardLower.Maj (SystemTO.Term.app SystemTO.Ty.TN Fam (SystemTO.num n)) (F i)) →
+              HowardLower.Maj (SystemTO.Term.app HowardLower.FT (HowardLower.CFE Φf) Fam) (Bachmann.cfe f I F)
+```
+
+## Analysis.HowardLowerVeblen
+
+### `Maj_VEB`
+
+Rocq:
+```
+HowardLowerVeblen.Maj_VEB
+     : forall t : SystemTO.term,
+       SystemTO.typing nil t SystemTO.TO ->
+       HowardLowerKit.Maj (HowardLowerVeblen.VEBt t)
+         (BachmannCfe.bphi Arith.powOmega (BachmannDefs.embed (SystemTOModel.term_height t)))
+```
+Lean:
+```
+HowardLower.Maj_VEB : ∀ (t : SystemTO.Term),
+  SystemTO.Typing [] t SystemTO.Ty.TO →
+    HowardLower.Maj (HowardLower.VEBt t) (Bachmann.bphi powOmega (Bachmann.embed (SystemTO.term_height t)))
+```
+
+### `Maj_Omega`
+
+Rocq:
+```
+HowardLowerVeblen.Maj_Omega
+     : HowardLowerKit.Maj
+         (SystemTO.app HowardLowerCFE.FT HowardLowerVeblen.CFEW HowardLowerVeblen.FAMΩ)
+         (BachmannCfe.bphi Arith.powOmega BachmannDefs.bOmega)
+```
+Lean:
+```
+HowardLower.Maj_Omega : HowardLower.Maj (SystemTO.Term.app HowardLower.FT HowardLower.CFEW HowardLower.FAMΩ)
+  (Bachmann.bphi powOmega Bachmann.bOmega)
+```
+
+## Analysis.HowardLowerCodes
+
+### `rep_exp`
+
+Rocq:
+```
+HowardLowerCodes.rep_exp
+     : forall (R : SystemTO.ty) (κ' : SystemTO.term) (y : BachmannDefs.BOrd),
+       HowardLowerCodes.rep (HowardLowerCodes.KC R) κ' y ->
+       HowardLowerCodes.rep R (HowardLowerCodes.EXPi R κ') (BachmannDefs.bexpΩ y)
+```
+Lean:
+```
+HowardLower.rep_exp : ∀ (R : SystemTO.Ty) {κ' : SystemTO.Term} {y : Bachmann.BOrd},
+  HowardLower.rep (HowardLower.KC R) κ' y → HowardLower.rep R (HowardLower.EXPi R κ') (Bachmann.bexpΩ y)
+```
+
+### `rep_tcode`
+
+Rocq:
+```
+HowardLowerCodes.rep_tcode
+     : forall m k : nat,
+       HowardLowerCodes.rep (HowardLowerCodes.lvl k) (HowardLowerCodes.tcode m k)
+         (BachmannDefs.btower m)
+```
+Lean:
+```
+HowardLower.rep_tcode : ∀ (m k : Nat), HowardLower.rep (HowardLower.lvl k) (HowardLower.tcode m k) (Bachmann.btower m)
+```
+
+## Analysis.HowardLower
+
+### `Maj_tower`
+
+Rocq:
+```
+HowardLower.Maj_tower
+     : forall m : nat,
+       HowardLowerKit.Maj (HowardLower.PHIT m)
+         (BachmannCfe.bphi Arith.powOmega (BachmannDefs.btower m))
+```
+Lean:
+```
+HowardLower.Maj_tower : ∀ (m : Nat), HowardLower.Maj (HowardLower.PHIT m) (Bachmann.bphi powOmega (Bachmann.btower m))
+```
+
+### `BachmannHoward_le_Hts`
+
+Rocq:
+```
+HowardLower.BachmannHoward_le_Hts
+     : Defs.ord_le BachmannNormal.BachmannHoward SystemTOModel.Hts
+```
+Lean:
+```
+HowardLower.BachmannHoward_le_Hts : Bachmann.BachmannHoward ≤ SystemTO.Hts
+```
+
+### `Hts_BachmannHoward`
+
+Rocq:
+```
+HowardLower.Hts_BachmannHoward
+     : Defs.ord_eq SystemTOModel.Hts BachmannNormal.BachmannHoward
+```
+Lean:
+```
+HowardLower.Hts_BachmannHoward : SystemTO.Hts ≈ Bachmann.BachmannHoward
+```
+
+## Analysis.HAOTI
+
+### `cert_Rk`
+
+Rocq:
+```
+HAOTI.cert_Rk
+     : forall rel : SystemTO.term,
+       SystemTO.typing nil rel (SystemTO.TAr SystemTO.TN (SystemTO.TAr SystemTO.TN SystemTO.TN)) ->
+       forall w : SystemTO.term,
+       SystemTO.typing nil w SystemTO.TO ->
+       forall u : nat,
+       (forall m : nat, SystemTO.star (HAOTI.FBapp rel w m u) (SystemTO.num 0)) ->
+       HAOTI.Rk (HAOTI.Rrel rel) u (SystemTOModel.term_height w)
+```
+Lean:
+```
+@HAOTI.cert_Rk : ∀ {rel : SystemTO.Term},
+  SystemTO.Typing [] rel (SystemTO.Ty.TN.TAr (SystemTO.Ty.TN.TAr SystemTO.Ty.TN)) →
+    ∀ (w : SystemTO.Term),
+      SystemTO.Typing [] w SystemTO.Ty.TO →
+        ∀ (u : Nat),
+          (∀ (m : Nat), SystemTO.Star (HAOTI.FBapp rel w m u) (SystemTO.num 0)) →
+            HAOTI.Rk (HAOTI.Rrel rel) u (SystemTO.term_height w)
+```
+
+### `HAO_acc_bound`
+
+Rocq:
+```
+HAOTI.HAO_acc_bound
+     : forall rel : SystemTO.term,
+       SystemTO.typing nil rel (SystemTO.TAr SystemTO.TN (SystemTO.TAr SystemTO.TN SystemTO.TN)) ->
+       forall Δ : nat -> HAO.sort,
+       HAO.prov Δ nil (HAOTI.AccAll rel) ->
+       exists α : Defs.Ord,
+         Defs.ord_lt α BachmannNormal.BachmannHoward /\
+         (forall u : nat, HAOTI.Rk (HAOTI.Rrel rel) u α)
+```
+Lean:
+```
+@HAOTI.HAO_acc_bound : ∀ {rel : SystemTO.Term},
+  SystemTO.Typing [] rel (SystemTO.Ty.TN.TAr (SystemTO.Ty.TN.TAr SystemTO.Ty.TN)) →
+    ∀ (Δ : Nat → HAO.sort),
+      HAO.HAO Δ [] (HAOTI.AccAll rel) → ∃ α, α < Bachmann.BachmannHoward ∧ ∀ (u : Nat), HAOTI.Rk (HAOTI.Rrel rel) u α
+```
+
+### `HAO_TI_bound`
+
+Rocq:
+```
+HAOTI.HAO_TI_bound
+     : forall rel : SystemTO.term,
+       SystemTO.typing nil rel (SystemTO.TAr SystemTO.TN (SystemTO.TAr SystemTO.TN SystemTO.TN)) ->
+       forall Δ : nat -> HAO.sort,
+       HAO.prov Δ nil (HAOTI.TIF rel (HAOTI.Acc rel)) ->
+       exists α : Defs.Ord,
+         Defs.ord_lt α BachmannNormal.BachmannHoward /\
+         (forall u : nat, HAOTI.Rk (HAOTI.Rrel rel) u α)
+```
+Lean:
+```
+@HAOTI.HAO_TI_bound : ∀ {rel : SystemTO.Term},
+  SystemTO.Typing [] rel (SystemTO.Ty.TN.TAr (SystemTO.Ty.TN.TAr SystemTO.Ty.TN)) →
+    ∀ (Δ : Nat → HAO.sort),
+      HAO.HAO Δ [] (HAOTI.TIF rel (HAOTI.Acc rel)) →
+        ∃ α, α < Bachmann.BachmannHoward ∧ ∀ (u : Nat), HAOTI.Rk (HAOTI.Rrel rel) u α
 ```
 
 ## Analysis.SystemTCL

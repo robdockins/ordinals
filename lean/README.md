@@ -82,11 +82,14 @@ repository root) and `coqc` on the path. CI
 | `NaturalProduct.v` | `NaturalProduct.lean` | done |
 | `NaturalExp.v` | `NaturalExp.lean` | done |
 | `WellFounded.v` | `WellFounded.lean` | done |
+| `NatProdRelWF.v` | `NatProdRelWF.lean` | done |
+| `NatProdRel.v` | `NatProdRel.lean` | done |
 | `Examples.v` | `Examples.lean` | done |
 | `GoodsteinSequences.v` | `GoodsteinSequences.lean` | done |
 | `AckermannTower.v` | `AckermannTower.lean` | done |
 | `SchutteColumn.v` | `Schutte/Column.lean` | done |
 | `SchutteColumnFacts.v` | `Schutte/ColumnFacts.lean` | done |
+| `Countable.v` | `Countable.lean` | done |
 | `SchutteAbsorb.v` | `Schutte/Absorb.lean` | done |
 | `BachmannDefs.v` | `Bachmann/Defs.lean` | done |
 | `BachmannAssoc.v` | `Bachmann/Assoc.lean` | done |
@@ -118,8 +121,11 @@ repository root) and `coqc` on the path. CI
 | `Notation/BachmannOrderType.v` | `Notation/Bachmann/OrderType.lean` | done |
 | `Notation/BachmannAbsorb.v` | `Notation/Bachmann/Absorb.lean` | done |
 | `Notation/BachmannImproper.v` | `Notation/Bachmann/Improper.lean` | done |
+| `Notation/BachmannIdxCantor.v` | `Notation/Bachmann/IdxCantor.lean` | done |
+| `Notation/BachmannCollapse.v` | `Notation/Bachmann/Collapse.lean` | done |
 | `Notation/NaturalExpNotation.v` | `Notation/NaturalExpNotation.lean` | done |
 | `Analysis/PeanoArith.v` | `Analysis/PeanoArith.lean` | done |
+| `Analysis/HowardVectors.v` | `Analysis/HowardVectors.lean` | done |
 | `Analysis/SystemTCL.v` | `Analysis/SystemTCL.lean` | done |
 | `Analysis/Dialectica.v` | `Analysis/Dialectica.lean` | done |
 | `Analysis/HereditarySubst.v` | `Analysis/HereditarySubst.lean` | done |
@@ -134,26 +140,48 @@ repository root) and `coqc` on the path. CI
 | `Analysis/GoodsteinIndependence.v` | `Analysis/GoodsteinIndependence.lean` | done |
 | `Analysis/GoodsteinFormula.v` | `Analysis/GoodsteinFormula.lean` | done |
 | `Analysis/ProvableTI.v` | `Analysis/ProvableTI.lean` | done |
+| `Analysis/SystemTO.v` | `Analysis/SystemTO.lean` | done |
+| `Analysis/SystemTOModel.v` | `Analysis/SystemTOModel.lean` | done |
+| `Analysis/SystemTOTerms.v` | `Analysis/SystemTOTerms.lean` | done |
+| `Analysis/HowardMeasure.v` | `Analysis/HowardMeasure.lean` | done |
+| `Analysis/HAO.v` | `Analysis/HAO.lean` | done |
+| `Analysis/DialecticaO.v` | `Analysis/DialecticaO.lean` | done |
+| `Analysis/HAODerived.v` | `Analysis/HAODerived.lean` | done |
+| `Analysis/HAOBound.v` | `Analysis/HAOBound.lean` | done |
+| `Analysis/HowardLowerKit.v` | `Analysis/HowardLowerKit.lean` | done |
+| `Analysis/HowardLowerCFE.v` | `Analysis/HowardLowerCFE.lean` | done |
+| `Analysis/HowardLowerVeblen.v` | `Analysis/HowardLowerVeblen.lean` | done |
+| `Analysis/HowardLowerFam.v` | `Analysis/HowardLowerFam.lean` | done |
+| `Analysis/HowardLowerCodes.v` | `Analysis/HowardLowerCodes.lean` | done |
+| `Analysis/HowardLower.v` | `Analysis/HowardLower.lean` | done |
+| `Analysis/HAOTI.v` | `Analysis/HAOTI.lean` | done |
 
-The port is complete. Of the 3,847 Rocq declarations outside `Countable.v`:
-- 3,805 are ported;
-- 22 are merged into an equivalent declaration (mostly the binary-number
+The port is complete. Of the 6,216 Rocq declarations:
+- 6,162 are ported;
+- 32 are merged into an equivalent declaration (mostly the binary-number
   embeddings, which coincide with `ofNat`, helpers of `GrimmT3.v` that have
   an equivalent elsewhere, the list-splitting function of
-  `NaturalExpNotation.v`, which Lean states as one existential lemma, and
-  the three coprimality lemmas of `Analysis/GoodsteinFormula.v`);
-- 20 are dropped: `tree_selection_complete`, because its Rocq proof is
+  `NaturalExpNotation.v`, which Lean states as one existential lemma, the
+  three coprimality lemmas of `Analysis/GoodsteinFormula.v`, three section
+  `Let`s of `Notation/SchutteImproper.v` that become `have`s, four lemmas
+  proved twice in Rocq (in `BachmannFacts.v`, `Notation/SchutteImproper.v`,
+  `Notation/BachmannCollapse.v` and `Analysis/HowardLowerKit.v`), the
+  definition `lead_big_ne`, which Lean places in the earlier
+  `Notation/Bachmann/Absorb.lean`, and two helpers of `Analysis/SystemTO.v`
+  that fold the recursive calls of the complete development `cd`);
+- 22 are dropped: `tree_selection_complete`, because its Rocq proof is
   aborted; five helpers of `GrimmT3.v` (two section abbreviations, a
   boolean comparison and its correctness lemma, used only by the removed
   computed tests, and a lemma that holds by `rfl`); eleven section
-  `Let`s of `NaturalExp.v` that only name hypotheses; and the three mutual
-  induction schemes of `Analysis/HereditarySubstFNorm.v` and
-  `Analysis/Cichon.v`, whose uses become mutual structural recursion.
+  `Let`s of `NaturalExp.v` that only name hypotheses; and the five mutual
+  induction schemes of `Analysis/HereditarySubstFNorm.v`, `Analysis/Cichon.v`,
+  `Notation/BachmannNotation.v` and `Notation/BachmannNormalize.v`, whose
+  uses become mutual structural recursion.
 
 `scripts/port_overrides.csv` gives a reason for each merge and drop. No
 declaration depends on any axiom, and the build has no warnings.
 
-`STATEMENT_REVIEW.md` sets the statements of 470 headline results beside their
+`STATEMENT_REVIEW.md` sets the statements of 683 headline results beside their
 Rocq originals: every Rocq `Theorem`, plus the reflection, notation and
 order-type theorems. Both sides are printed by the provers themselves. The
 review found no mathematical discrepancies, and its introduction lists the
@@ -194,8 +222,8 @@ Deliberate differences from Rocq (statements are otherwise transliterated):
   (`decide +kernel`). Their unfolding equations are proved separately.
   Rocq's `nth_error` is `ConstructiveOrdinals.List.nthError`, because core's
   `l[i]?` depends on `propext` through its `GetElem?` instance.
-- In `NaturalProduct` and `Notation/CantorProduct`, Rocq's `flat_map`s
-  (`cut`, `cnf_prod`, `cantor_pairs`) are the same lists built by direct
+- In `NaturalProduct`, `NatProdRelWF` and `Notation/CantorProduct`, Rocq's
+  `flat_map`s (`cut`, `rcut`, `cnf_prod`, `cantor_pairs`) are the same lists built by direct
   recursion, so that their membership lemmas are axiom-free. The natural
   product is `NaturalProduct.nmul`; it has no infix notation, to avoid
   confusion with the incorrect product `⨳` of `NaturalArith`. The canonical
@@ -242,11 +270,38 @@ Deliberate differences from Rocq (statements are otherwise transliterated):
   - `ProvableTI` writes out the propositional steps that Rocq proves with
     `tauto`, and takes the variables of Rocq's `Bounding` section as
     explicit arguments.
+- In the `Analysis` files about T_O and HAO:
+  - section variables (the relation `rel` of `HAOTI`, the base term of
+    `HowardLowerCFE`) are explicit arguments;
+  - steps that Rocq proves with `lia`, `simpl` or `cbn` are written with
+    `rfl`, `show` and lemmas such as `typing_closed`, which push
+    substitutions through closed constants, because `omega` and `simp` use
+    `propext`. `HAOTI` has two small tactics for this (`fs`, `ws`);
+  - the rank predicate `HAOTI.Rk` is a mutual inductive with `RkLt`
+    (`∃ β, β < α ∧ Rk n β`), since Lean rejects nesting `Rk` inside
+    `Exists`;
+  - the components of `bεΩ1` in `HowardLower` are indexed by
+    `ULift Nat ⊕ PEmpty` (Rocq: `nat + False`).
 - Theorems stated in a Rocq `Section` take exactly the hypotheses Rocq's
   `Check` reports after the section is closed. `Hypothesis EM` becomes an
   explicit `(em : ExcludedMiddle)` argument.
 
-The `Countable.v` theory is experimental and is not being ported.
+- `Countable.v`:
+  - Rocq's `countableOrd` has children `nat -> option countableOrd`. Lean
+    cannot recurse structurally through a nested `Option`, so the option is a
+    second type of a mutual inductive (`COption`), every function on trees is
+    a pair of mutually recursive functions (`cfold`/`cfoldOpt`, …), and
+    proofs by induction use `CountableOrd.ind` with `COption.All`, which play
+    the part of `Scheme All for option`. The nested `fix`es of `cveblen` and
+    `ccol` are split into inner functions as for `veblen` and `schutteColumn`.
+  - The Cantor pairing function, taken from the standard library in Rocq,
+    is `Pairing.toNat`/`Pairing.ofNat` in `Prelude/Pairing`, with the
+    cancellation law and the monotonicity facts the dovetailing needs. The
+    `n mod 2` and `n / 2` of `club` are `Nat.mod` and `Nat.div`.
+  - `FunctionalCountableChoice_on` and `FunctionalDependentChoice` are in
+    `Prelude/Logic`. `sclub_inter` takes `FunctionalDependentChoice` at
+    `Type 1`, because its state type contains `Ordinal.{0} : Type 1`, and
+    derives countable choice for `CountableOrd` from it through `ULift`.
 
 ## How this port was made
 
@@ -254,7 +309,8 @@ The port was written by an AI model, Claude Opus 5.5 (`claude-opus-5-5`),
 working in Claude Code under the direction of the Rocq development's author.
 
 **Process.** The author set the constraints at the start: mathematical
-fidelity first, no axioms, Lean core only, and `Countable.v` skipped. The
+fidelity first, no axioms, Lean core only, and `Countable.v` skipped (it was
+ported afterwards; see below). The
 model drafted a plan, the author approved it, and the author then started
 each phase:
 - **Phase 0:** tooling and a pilot.
@@ -299,3 +355,10 @@ the work ran as a single long session with periodic context compaction.
   of the conversation context, which is re-sent on every call. About
   5.5 million were cache writes, and only a few thousand were uncached.
 - **Not counted:** the machine time for Lean builds and Rocq checks.
+
+**Later addition.** `Countable.v` was ported afterwards, in a separate session
+with Claude Sonnet 5.5 (`claude-sonnet-5-5`), once the Rocq file had grown from
+a small experiment into a full development (arithmetic, Veblen and Schütte
+column functions, regularity and club intersections). It follows the same
+rules and the same tooling: every declaration is accounted for in
+`PORTING_MAP.csv`, the axiom audit passes, and the statement review includes it.

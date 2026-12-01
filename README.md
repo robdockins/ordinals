@@ -36,6 +36,9 @@ where it is needed, or in a few cases where no constructive proof has been
 found yet. Where it is used, it appears as an explicit hypothesis
 (`EM : excluded_middle`) rather than as a global axiom. The same applies to
 the dependent functional choice used in proofs about the infimum operator.
+The theory of countable ordinals in `Countable.v` likewise takes countable or
+dependent choice as explicit hypotheses where it needs them, and shows which
+results hold without it.
 Most theorems should therefore report "Closed under the global context" under
 `Print Assumptions`.
 
@@ -54,9 +57,6 @@ the counterexamples were found by the Kripke-model search in `tools/kripke`.
 The notation systems are well founded because of their semantic denotation
 into `Ord`. Unlike the usual approach of the Schütte school, they need no
 separate syntactic well-foundedness proof.
-
-> **Exception:** `Countable.v` postulates bijections between `nat` and
-> `nat + nat` / `nat * nat` with `Parameter`/`Axiom` declarations.
 
 ## Building
 
@@ -95,6 +95,8 @@ Files are listed roughly in dependency order. All paths are relative to
 | File | Contents |
 |------|----------|
 | `WellFounded.v` | The ordinal of a well-founded relation (`wf_ord`), which depends only on the relation and not on the accessibility proof. Includes simulations and dominations between relations, and the transitive-closure construction that turns any ordinal back into a well-founded relation (`ord_R`). Computes the ordinals of standard constructions: inverse image, inclusion, transitive closure, the empty relation (0), successor, disjoint union (addition), symmetric product (smash sum / natural sum), lexicographic product (multiplication; `nat × nat` gives ω²), and lexicographic order on lists (exponentiation). Proves that the list-extension relation has the ordinal of the `tree_selection` operator (`NaturalArith.v`), hence ω^x classically. Read as Aczel sets, `wf_ord` is exactly the Mostowski collapse: constructively the unique solution of the collapse equation, injective on extensional relations and transitive-set-valued on transitive ones. So the round trip through `ord_R` (`vn_collapse`) is a von Neumann ordinal (a transitive set of transitive sets), constructively. Classically the von Neumann ordinals are exactly its fixed points and it identifies trees up to `≈` with them (`vn_collapse_quotient_classical`); but both `≈`-invariance (`vn_collapse_ext_EM`) and the fixed-point property (`vn_collapse_czf_fixed_EM`) imply EM. The transitive closure preserves completeness (`ord_transitive_closure_complete`). |
+| `NatProdRelWF.v` | The natural product as an operation on well-founded relations: the cone-deletion game of `NaturalProduct.v` played directly on two well-founded relations `R` and `S`, with sides kept as formal meets (lists of upper bounds). Defines the game relation and proves it well-founded using only `R` and `S`, with no ordinals; the file imports nothing from the ordinal development. |
+| `NatProdRel.v` | The order type of the relation of `NatProdRelWF.v` is the natural product of the order types of `R` and `S` (`game_is_nmul`), constructively. The relational moves correspond exactly to the moves of the ordinal game. |
 
 ### The Veblen hierarchy and beyond
 
@@ -116,7 +118,8 @@ exceed Ω, reaching the Bachmann–Howard ordinal. Indices are trees `BOrd` whos
 nodes carry small children (treated by the Veblen "intersect" rule) and
 Ω-families `C → Ord → BOrd` (treated by Bachmann's "diagonalize" rule); Ω is
 the type `Ord` itself, so its regularity comes from universe stratification
-rather than choice. Everything is constructive and axiom-free. The design
+rather than choice (compare the countable Ω of `Countable.v`, whose regularity
+needs countable choice). Everything is constructive and axiom-free. The design
 choices, and why a type of large ordinals is not enough, are explained in
 [`BachmannNotes.md`](Ordinal/BachmannNotes.md).
 
@@ -167,6 +170,8 @@ notation is itself denoted by some notation.
 | `BachmannOrderType.v` | Bachmann–Howard ordinal | The natural product (`BS_nmul_reflects`) and the order type of the normal forms (`BS_order_type`, `BS_order_type_BH`). |
 | `BachmannAbsorb.v` | — | Offsets and absorption of a leading summand: φ_{Ω^e·c + R}(y) = φ_R(t + y). |
 | `BachmannImproper.v` | Bachmann–Howard ordinal | Hereditary absorption (`hereditary_absorption`) and a normalizer `normSX` for *every* term, including improper indices and zero coefficients (`normalizeX_correct`, `normSX_complete`); every notation lies below BHO₁ (`BS_all_order_type_BH`). Improper terms are normalized by a function rather than a rewrite system. |
+| `BachmannIdxCantor.v` | ε_{Ω+1} (indices) | Bachmann indices Ω^e·c + r, read with Ω as an ε-number above the countable notations, form a Cantor notation system (`BI_has_cantor_decomposition`), so they inherit natural sum, natural product and ω-exponentiation. This is the index arithmetic of the ordinal assignment for T_O (`Analysis/HowardMeasure.v`). |
+| `BachmannCollapse.v` | — | The collapse φ_{Ω ⊕ x}(0) of an index x: its values are ε-numbers (`coll_zcl`), and it is strictly monotone under Bachmann's condition on coefficients (`coll_lt`), which every operation of the index arithmetic preserves (`Klt_nadd`, `Klt_nmul`, `Klt_oexp`). |
 | `NaturalExpNotation.v` | — | No natural exponentiation on notation systems, constructively: for any notation system with a Cantor decomposition and interpolants (all of the above), no operation on its notations satisfies the laws of a natural exponentiation restricted to them (`natural_exp_impossible_notation`; e.g. `natural_exp_impossible_schutte_matrix`). The `e`-free ratio lemma of `NaturalExp.v` holds constructively for notation-denoted ordinals (`no_log23_ratio_notation`). |
 
 ### Proof theory and termination (`Analysis/`)
@@ -174,7 +179,13 @@ notation is itself denoted by some notation.
 Ordinal analyses: termination of hereditary substitution, strong normalization
 of System T below ε₀, the consistency of Peano arithmetic, and, in the other
 direction, the unprovability of Goodstein's theorem in Peano arithmetic and
-of transfinite induction beyond ε₀.
+of transfinite induction beyond ε₀. The same chain is carried out one level
+up for Howard's system of abstract constructive ordinals (JSL 37, 1972):
+strong normalization of T_O, System T with a type of tree ordinals, below the
+Bachmann–Howard ordinal; the consistency of HAO, Heyting arithmetic in all
+finite types with tree ordinals; the heights of the closed trees of T_O,
+whose supremum is exactly the Bachmann–Howard ordinal; and the bound on the
+relations that HAO proves well-founded.
 
 | File | Contents |
 |------|----------|
@@ -183,7 +194,7 @@ of transfinite induction beyond ε₀.
 | `HereditarySubstF.v` | An ordinal measure for Leivant's predicative System F: the kinds of a type become the natural sum of ω^k over its quantifiers (`kord`), substitution adds one copy of the instance per occurrence (`kord_tsubst`), and since ω^k is closed under natural sums, instantiating a quantifier with a well-kinded type decreases the measure ω·κ + depth (`tord_inst`). A type of kind k has measure below ω^(k+1), so all measures are below ω^ω (`tord_bound`). |
 | `HereditarySubstFNorm.v` | Hereditary substitution for predicative System F: terminating on all inputs by the ordinal measure, with a decidable kind check at type-application redexes (`hsub_total`); type-preserving (`HS_typed`) and correct with respect to β-reduction (`HS_red`) on well-typed input. Hence every well-typed term reduces to a normal form of the same type (`normalization_red`), and ∀X:0. X is uninhabited (`consistency`). |
 | `SystemT.v` | An ordinal analysis of Gödel's System T below ε₀, after Tait: the recursor becomes an ω-branching term, and derivations of infinitary terms carry a cut rank and a height that is a V form (`VNotation`). A term t translates at height `h t` < ω^ω and cut rank `tlev t` (`tr_typed`, `h_below_ω_ω`); one pass of cut elimination lowers the cut rank by one and sends height α to ω^α (`elim_typed`), so the normal form has height `ord_of t`, a tower of `tlev t` exponentials over `h t`, so below ω_{tlev t + 2} (`T_normalization`, `ord_of_bound`). Closed terms of type nat reduce to numerals (`T_total`). |
-| `SystemTCL.v` | Strong normalization of combinatory System T (K, S, recursor, pairs) by a Howard–Schütte style ordinal assignment below ε₀. Each term gets a vector of normal V forms indexed by type levels, built with Howard's operation ω^(next level) ⊗ (f ⊕ g); every reduction step lowers the vector (`step_decreases`, with Howard's lemma for S in `S_decrease` and the recursor in `R_decrease`), so typed terms are strongly normalizing (`typed_SN`). Confluence by complete developments (`confluence`); every closed term of type N reduces to a unique numeral (`T_value`). The recursor reduces on numeral arguments, as in Howard (1970); projections reduce like K. |
+| `SystemTCL.v` | Strong normalization of combinatory System T (K, S, recursor, pairs) by a Howard–Schütte style ordinal assignment below ε₀. Each term gets a vector of normal V forms indexed by type levels, built with Howard's operation ω^(next level) ⊗ (f ⊕ g); every reduction step lowers the vector (`step_decreases`, with Howard's lemma for S and the recursor, `S_decrease` and `R_decrease`, taken from `HowardVectors.v`, which develops the vectors over any Cantor notation system), so typed terms are strongly normalizing (`typed_SN`). Confluence by complete developments (`confluence`); every closed term of type N reduces to a unique numeral (`T_value`). The recursor reduces on numeral arguments, as in Howard (1970); projections reduce like K. |
 | `PeanoArith.v` | Peano and Heyting arithmetic in natural deduction (de Bruijn variables, `0`, `S`, `+`, `·`, and a unary predicate variable `X` with no axioms), with the induction rule and the derived induction axiom (`induction_axiom`), closure under substitution (`prov_subst`), and the Gödel–Gentzen negative translation of PA into HA (`negative_translation`, `PA_HA_consistency`). |
 | `Dialectica.v` | Consistency of Peano arithmetic (`PA_consistent`) by Gödel's Dialectica interpretation into `SystemTCL.v`. Each formula gets witness and counterexample types and a quantifier-free matrix, a term of type N that is true when it reduces to 0, read on closed instances. Every HA derivation yields T terms realizing it (`HA_sound`); contraction merges counterexamples by deciding the matrices, and induction uses the recursor. Both steps rest on `T_value` (every closed term of type N has a unique numeral value), so on the ε₀ strong-normalization proof. The predicate variable `X` is read as the empty set. |
 | `Hardy.v` | The Hardy hierarchy below ε₀ on V forms (not necessarily normal): the predecessors P_n of the standard fundamental sequences, the relation β ≼_n α (β reached from α by P_n steps) and H_α, as inductive relations. Proves the Bachmann property P_n α ≼_{n+1} P_{n+1} α (`Pn_bachmann`), that H_α is increasing and monotone along ≼_n (`hardy_mono`), H_{γ+δ} = H_γ ∘ H_δ (`hardy_vcat`), and that for normal forms α < β gives α ≼_n β once n exceeds the size of α (`reach_of_lt`, `hardy_dominated`). |
@@ -193,6 +204,21 @@ of transfinite induction beyond ε₀.
 | `GoodsteinIndependence.v` | Every Σ₁ sentence ∀x∃y θ provable in PA, θ bounded, has witnesses below H_α(x+1) for a fixed α < ε₀ (`PA_sigma1_bound`). Against Cichon's lower bound (`goodstein_diagonal`) this gives the unprovability of any bounded formulation of Goodstein's theorem (`goodstein_unprovable`), without Gödel's incompleteness theorem. |
 | `GoodsteinFormula.v` | Goodstein's theorem as a sentence of arithmetic (`goodstein_sentence`): θ(x,y) checks a certificate coded with Gödel's β-function (`beta_exists`, by the Chinese remainder theorem), consisting of the sequence and, for each step, tables of powers and of the hereditary base change, checked through leading terms. The sentence is true (`goodstein_sentence_true`) and not provable in PA (`goodstein_independent`). |
 | `ProvableTI.v` | Peano arithmetic proves transfinite induction only below ε₀ (the upper half of "the proof-theoretic ordinal of PA is ε₀"). If PA proves TI(≺, X) for a relation ≺ given by a bounded formula, then ≺ has height below ε₀ (`PA_TI_bound`): every element is classically below a fixed L < ε₀. By Schütte's boundedness argument on the ω-logic: in a derivation of height α with cuts on bounded formulas only, the X-positive part of a sequent ¬Prog(X), Δ holds when X is read as "below γ + ω^α" (`od_TI_bound`). Since PA is classical the conclusion is a classical ("not not") rank bound, the faithful constructive reading of PA's proof; it excludes infinite descending sequences (`PA_TI_no_descent`). As a classical corollary, with the excluded middle as an explicit hypothesis, ≺ is well-founded of order type below ε₀ (`PA_TI_wf_EM`). |
+| `SystemTO.v` | Howard's T_O: combinatory System T with a type O of tree ordinals, the constructors 0_O and `Sup : (N → O) → O`, and the recursor R^O on trees, after Howard (1972). Subject reduction, confluence by complete developments (`confluence`), and the shape of closed normal values of types N and O (`T_value_of_SN`, `O_value_of_SN`), assuming strong normalization. |
+| `SystemTOModel.v` | The set-theoretic model of T_O: N as `nat`, O as Brouwer trees. Reduction preserves denotations (`den_star`). The height of a closed term of type O is the height of its tree (`term_height`), and `Hts` is the least ordinal above all of them. |
+| `SystemTOTerms.v` | Terms of T_O with free variables: substitution, typing in a context, bracket abstraction, evaluation of closed terms of type N to numerals (`T_eval`), and arithmetic as terms. |
+| `HowardMeasure.v` | Strong normalization of T_O below the Bachmann–Howard ordinal. Each term gets a vector of Bachmann indices (`Notation/BachmannIdxCantor.v`) built with Howard's operation from `HowardVectors.v`; the unapplied recursors carry Ω, and an applied recursor carries the collapse of its argument (`Notation/BachmannCollapse.v`). Every step lowers the vector (`step_decreases`), so typed terms are strongly normalizing (`typed_SN`) and closed terms have values (`T_value`, `O_value`). Every closed tree has height below the Bachmann–Howard ordinal (`height_below_BHO`, `Hts_le_BHO`). The assignment is our own design: Howard (1972, §3) bounds the sizes of trees with Tait's infinite terms instead, without proving strong normalization. |
+| `HAO.v` | HAO: Heyting arithmetic in all finite types over T_O. Its rules are conversion, Leibniz's rule, the successor axioms, induction on N and on trees (from A(0_O) and ∀n A(f n) → A(Sup f), infer ∀x^O A(x)), and choice in all types. |
+| `DialecticaO.v` | Consistency of HAO (`HAO_consistent`) by Howard's functional interpretation into T_O (`HAO_sound`), following `Dialectica.v`: induction on trees is realized by R^O and choice by the identity. It rests on strong normalization of T_O, so on induction on notations below the Bachmann–Howard ordinal. |
+| `HAODerived.v` | Derived rules of HAO: symmetry, transitivity and congruence of equality, conversion chains, and the case split k = 0 ∨ ∃j k = S j. |
+| `HAOBound.v` | Every tree that HAO proves to exist has a witness of height below the Bachmann–Howard ordinal (`HAO_Ex_O_witness`, `HAO_Ex_O_eq`). |
+| `HowardLowerKit.v` | A toolkit for the lower bound: closed λ-abstractions, induction on closed trees (`O_ind`), majorization `Maj Φ G` (the term Φ : O → O lifts every height above G), case distinction, iteration and suprema, and x + y, x·ω and ω^x on trees (`Maj_EXPW`). |
+| `HowardLowerCFE.v` | A closed term `CFE` that majorizes the enumerator of the common fixpoints of a family of functions above a base function (`Maj_CFE`), given terms majorizing them: the step that Bachmann's φ takes at each node of an index tree. |
+| `HowardLowerVeblen.v` | A first checkpoint: Veblen's hierarchy at countable indices is majorized by recursion on trees (`Maj_VEB`), and φ_Ω(0) = Γ₀ is below the heights of closed trees (`bphi_Omega_lt_Hts`). |
+| `HowardLowerFam.v` | Families of terms: composition, and the union of a family of families along the diagonal enumeration of pairs (`UNION_hit`). |
+| `HowardLowerCodes.v` | Index trees as codes. A code maps an algebra to the family of results of the children of a tree, so it can be folded with any algebra that respects a relation. Codes for joins, suprema, sums and products, and for exponentials one type level up, represent every tree of the tower below ε_{Ω+1} (`rep_tcode`). |
+| `HowardLower.v` | The heights of the closed trees of T_O reach the Bachmann–Howard ordinal. Folding the code of each level of the tower with the algebra that applies `CFE` at each node majorizes φ at that level (`Maj_tower`), so `Hts ≈ BachmannHoward` (`Hts_BachmannHoward`), and every ordinal below it is bounded by the height of a closed tree (`height_cofinal`). This is Howard's Theorem 4.4 for T_O, with the terms built directly instead of from proofs in HAO. |
+| `HAOTI.v` | The relations that HAO proves well-founded are bounded below the Bachmann–Howard ordinal (the upper half of Howard's Theorem 4.2, in constructive form). If HAO proves that every number is accessible for a decidable relation, accessibility being expressed by tree certificates, then a single α < BHO bounds the ranks of all numbers (`HAO_acc_bound`). The same follows if HAO proves the scheme of transfinite induction along the relation (`HAO_TI_scheme_bound`), since HAO proves accessibility progressive (`prog_acc`). The lower half, HAO's well-ordering proofs up to each ordinal below BHO, is not formalized. |
 
 ### Applications and examples
 
@@ -200,16 +226,16 @@ of transfinite induction beyond ε₀.
 |------|----------|
 | `Examples.v` | Uses ordinals as size measures: sizes for function spaces and dependent functions, lexicographic orders encoded as ordinals, a termination bound for the Ackermann function, sizes for lists, streams and countably branching rose trees, some Ltac support, and examples with mutual and indexed inductive types. |
 | `GoodsteinSequences.v` | Goodstein sequences via hereditary base-n notation (`HBN`). Checks the first terms of the sequence starting at 4 against OEIS A056193, and proves Goodstein's theorem (`goodstein_zero`: every Goodstein sequence reaches 0) by mapping hereditary base notation to ordinals below ε₀. |
-| `Countable.v` | Experimental. Countable (ω-branching) ordinals `countableOrd`, the ordinal Ω of all such trees, and an operation on them (`club`). Postulates the `nat` pairing bijections noted above. |
+| `Countable.v` | Countable (ω-branching) ordinals `countableOrd`, as trees whose children are `nat -> option countableOrd`, and the ordinal Ω of all of them. Presented operations on trees (`club`, `csup`, `cfixOrd`, then `cfold`, `cadd`, `cmul`, `cexp`, then `cenum`, `cveblen`, `ccol`) are each proved to denote the corresponding `Ord` operation (`reflects_club`, `csup_correct`, `cfixOrd_reflects`, `reflects_cadd`, `reflects_cmul`, `reflects_cexp`, `cenum_correct`, `cveblen_correct`, `ccol_correct`). This gives explicit trees for the whole ε function (`cε`, `reflects_cε`; ε₀ is `cε₀`), the Veblen functions (`cφ`), Γ₀ (`cΓ₀`), Schütte's column function (`cψ`, and `cφ₃` for φ(ξ,0,x)), the E-numbers (`cE`) and the small and large Veblen ordinals (`cSVO`, `cLVO`). Ω is the least ordinal closed under countable suprema (`countable_closed_least`). Its regularity (`RegularΩ`) needs countable choice (`countable_closed`); the file isolates what holds without it for presented families (`presented_closed`, `presented_not_cofinal`, `fixOrd_presented_below_Ω`), and proves that countably many closed unbounded subsets of Ω have a closed unbounded intersection twice: choice-free for presented clubs (`cinter`), and from dependent choice for semantic ones (`sclub_inter`). Axiom-free apart from those explicit choice hypotheses. |
 
 ## Lean port
 
-`lean/` contains a complete port of the development (except `Countable.v`) to
+`lean/` contains a complete port of the development to
 Lean 4, using only Lean core and no axioms: no declaration depends on
 `propext`, `Quot.sound` or `Classical.choice`, and the excluded middle
-appears only as an explicit hypothesis, as in Rocq. All 3,847 Rocq
-declarations outside `Countable.v` are accounted for, and a generated
-statement review sets 470 headline statements beside their Rocq originals.
+appears only as an explicit hypothesis, as in Rocq. All 6,216 Rocq
+declarations are accounted for, and a generated
+statement review sets 683 headline statements beside their Rocq originals.
 See `lean/README.md` for how to build and check it, and for the differences
 from Rocq.
 

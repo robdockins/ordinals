@@ -10,6 +10,8 @@ Ordinal/NaturalProduct.v
 Ordinal/NaturalExp.v
 Ordinal/Classical.v
 Ordinal/WellFounded.v
+Ordinal/NatProdRelWF.v
+Ordinal/NatProdRel.v
 Ordinal/Examples.v
 Ordinal/Fixpoints.v
 Ordinal/Reflection.v
@@ -29,6 +31,22 @@ Ordinal/Analysis/Embedding.v
 Ordinal/Analysis/GoodsteinIndependence.v
 Ordinal/Analysis/GoodsteinFormula.v
 Ordinal/Analysis/ProvableTI.v
+Ordinal/Analysis/SystemTO.v
+Ordinal/Analysis/SystemTOModel.v
+Ordinal/Analysis/HowardVectors.v
+Ordinal/Analysis/HowardMeasure.v
+Ordinal/Analysis/SystemTOTerms.v
+Ordinal/Analysis/HAO.v
+Ordinal/Analysis/DialecticaO.v
+Ordinal/Analysis/HAODerived.v
+Ordinal/Analysis/HAOBound.v
+Ordinal/Analysis/HAOTI.v
+Ordinal/Analysis/HowardLowerKit.v
+Ordinal/Analysis/HowardLowerCFE.v
+Ordinal/Analysis/HowardLowerVeblen.v
+Ordinal/Analysis/HowardLowerFam.v
+Ordinal/Analysis/HowardLowerCodes.v
+Ordinal/Analysis/HowardLower.v
 
 Ordinal/VeblenDefs.v
 Ordinal/VeblenClassical.v
@@ -72,3 +90,5 @@ Ordinal/Notation/BachmannInterpolants.v
 Ordinal/Notation/BachmannOrderType.v
 Ordinal/Notation/BachmannAbsorb.v
 Ordinal/Notation/BachmannImproper.v
+Ordinal/Notation/BachmannIdxCantor.v
+Ordinal/Notation/BachmannCollapse.v

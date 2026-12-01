@@ -653,7 +653,7 @@ theorem eqT_eval {x y : Term} {m k : Nat} (hx : Star x (num m)) (hy : Star y (nu
   ⟨(m - k) + (k - m), addT_eval (subT_eval hx hy) (subT_eval hy hx),
     fun h =>
       let ⟨h1, h2⟩ := add_eq_zero h
-      Nat.le_antisymm (le_of_sub_eq_zero' h1) (le_of_sub_eq_zero' h2),
+      Nat.le_antisymm (HowardVectors.le_of_sub_eq_zero' h1) (HowardVectors.le_of_sub_eq_zero' h2),
     fun h => by subst h; rw [sub_self']⟩
 
 /-- Arithmetic terms as terms of T. Rocq: `Analysis.Dialectica.tr`. -/

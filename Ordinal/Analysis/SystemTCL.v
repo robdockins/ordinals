@@ -14,614 +14,51 @@ From Ordinal Require Import Reflection.
 From Ordinal Require Import NaturalArith.
 From Ordinal Require Import VeblenFacts.
 From Ordinal Require Import Notation.VNotation.
-From Ordinal Require Notation.CantorProduct.
+From Ordinal Require Import Notation.CantorDecomposition.
+From Ordinal Require Import Analysis.HowardVectors.
 
 (** * Strong normalization of combinatory System T below ε₀
 
     Gödel's T in combinatory form, with pairs, and the ordinal assignment
     of Howard and Schütte: each term gets a vector of ordinals below ε₀,
     indexed by type levels, and every reduction step decreases it.  The
-    projections reduce like [K], so pairs need nothing new. *)
+    projections reduce like [K], so pairs need nothing new.
+
+    The vectors and their combinatorics ([box], the decrease lemmas for
+    [S] and the recursor) are those of [HowardVectors], which develops
+    them for any Cantor notation system; here they are instantiated with
+    the normal V forms ([VNotation]), so every ordinal is below ε₀. *)
 
 Open Scope ord_scope.
 
 (** ** Ordinals: normal V forms
 
-    The vectors hold normal V forms ([VNotation]), with the natural sum
-    [⊕], the natural product [⊗] and [ω^x], computed on normal forms.  On
-    notations these satisfy the usual laws constructively
-    ([CantorProduct]). *)
+    The entries of the vectors are normal V forms, with the natural sum
+    and products by powers of ω of [HowardVectors]. *)
 
-Record ON : Set := mkON { onv : VForm ; onn : VF_normal onv }.
+Local Abbreviation VFX := VF_has_cantor_decomposition.
 
-Definition ON_denote (x:ON) : Ord := VF_denote (onv x).
-
-Canonical Structure ONo := ord ON ON_denote.
-
-Lemma ON_complete (x:ON) : complete (sz x).
-Proof. apply VF_complete. Qed.
-
-Local Hint Resolve ON_complete : core.
-
-Lemma ON_below_ε0 (x:ON) : sz x < ε 0.
-Proof. apply VNotation_below_ε₀. Qed.
-
-Lemma nadd_ok a b : VF_normal a -> VF_normal b ->
-  VF_denote (VF_nadd a b) ≈ VF_denote a ⊕ VF_denote b /\ VF_normal (VF_nadd a b).
-Proof.
-  intros Ha Hb. destruct (VF_reflects_nadd (VF_denote a) a (conj (ord_eq_refl _) Ha)
-                                         (VF_denote b) b (conj (ord_eq_refl _) Hb)) as [H1 H2].
-  split; [symmetry; exact H1 | exact H2].
-Qed.
-
-Lemma nmul_ok a b : VF_normal a -> VF_normal b ->
-  VF_denote (VF_nmul a b) ≈ NaturalProduct.nmulOrd (VF_denote a) (VF_denote b) /\ VF_normal (VF_nmul a b).
-Proof.
-  intros Ha Hb. destruct (VF_reflects_nmul (VF_denote a) a (conj (ord_eq_refl _) Ha)
-                                         (VF_denote b) b (conj (ord_eq_refl _) Hb)) as [H1 H2].
-  split; [symmetry; exact H1 | exact H2].
-Qed.
-
-Definition oadd (x y:ON) : ON :=
-  mkON (VF_nadd (onv x) (onv y)) (proj2 (nadd_ok _ _ (onn x) (onn y))).
-Definition omul (x y:ON) : ON :=
-  mkON (VF_nmul (onv x) (onv y)) (proj2 (nmul_ok _ _ (onn x) (onn y))).
-Definition oexp (x:ON) : ON := mkON (V (onv x) Z) (conj (onn x) (conj I I)).
-Definition ozero : ON := mkON Z I.
-Definition oone : ON := oexp ozero.
-Fixpoint onat (n:nat) : ON := match n with O => ozero | S n => oadd (onat n) oone end.
-Definition oomega : ON := oexp oone.
+Abbreviation ON := (CN VForm VF_normal).
+Abbreviation vec := (HowardVectors.vec VForm VF_normal).
+Local Abbreviation box := (HowardVectors.box VForm VF_denote VF_normal VFX).
+Local Abbreviation wm := (HowardVectors.wm VForm VF_denote VF_normal VFX).
+Local Abbreviation oadd := (HowardVectors.oadd VForm VF_denote VF_normal VFX).
+Local Abbreviation oexp := (HowardVectors.oexp VForm VF_denote VF_normal VFX).
+Local Abbreviation oone := (HowardVectors.oone VForm VF_denote VF_normal VFX).
+Local Abbreviation onat := (HowardVectors.onat VForm VF_denote VF_normal VFX).
+Local Abbreviation oomega := (HowardVectors.oomega VForm VF_denote VF_normal VFX).
+Local Abbreviation gen := (HowardVectors.gen VForm VF_denote VF_normal VFX).
+Local Abbreviation vspec := (HowardVectors.vspec VForm VF_denote VF_normal VFX).
 
 Infix "⊕'" := oadd (at level 45, right associativity).
-Infix "⊗'" := omul (at level 35, right associativity).
 
-Local Abbreviation nmul := NaturalProduct.nmulOrd.
+(** The ordinal denoted by an entry. *)
+Local Abbreviation szV := (@sz (CNo VForm VF_denote VF_normal)).
+Local Notation "x ◃' y" := (szV x < szV y) (at level 80, no associativity).
+Local Notation "x ⊴' y" := (szV x ≤ szV y) (at level 80, no associativity).
 
-#[local] Instance nmul_le_mor : Proper (ord_le ==> ord_le ==> ord_le) NaturalProduct.nmulOrd.
-Proof. intros x y H a b H'. apply NaturalProduct.nmulOrd_monotone; auto. Qed.
-
-#[local] Instance nmul_eq_mor : Proper (ord_eq ==> ord_eq ==> ord_eq) NaturalProduct.nmulOrd.
-Proof. intros x y [] a b []. split; apply NaturalProduct.nmulOrd_monotone; auto. Qed.
-
-Lemma oadd_eq x y : sz (x ⊕' y) ≈ sz x ⊕ sz y.
-Proof. apply (nadd_ok _ _ (onn x) (onn y)). Qed.
-
-Lemma omul_eq x y : sz (x ⊗' y) ≈ nmul (sz x) (sz y).
-Proof. apply (nmul_ok _ _ (onn x) (onn y)). Qed.
-
-Lemma oexp_eq x : sz (oexp x) ≈ expOrd ω (sz x).
-Proof. unfold sz; simpl. unfold ON_denote; simpl. rewrite veblen_onePlus; [apply addOrd_zero_r | apply VF_complete | apply zero_complete]. Qed.
-
-Lemma ozero_eq : sz ozero ≈ 0.
-Proof. reflexivity. Qed.
-
-Lemma oone_eq : sz oone ≈ 1.
-Proof. unfold oone. rewrite oexp_eq, ozero_eq. apply expOrd_zero. Qed.
-
-Lemma onat_eq n : sz (onat n) ≈ natOrdSize n.
-Proof.
-  induction n as [|n IH]; simpl onat; [reflexivity|].
-  rewrite oadd_eq, IH, oone_eq. simpl natOrdSize.
-  rewrite naddOrd_succ2, naddOrd_zero_r. reflexivity.
-Qed.
-
-Lemma oomega_eq : sz oomega ≈ ω.
-Proof.
-  unfold oomega. rewrite oexp_eq, oone_eq. apply expOrd_one'. apply omega_gt0.
-Qed.
-
-(** The laws of the natural product, on notations. *)
-
-Lemma omul_comm x y : sz (x ⊗' y) ≈ sz (y ⊗' x).
-Proof. apply CantorProduct.cantor_nmul_comm; apply onn. Qed.
-
-Lemma omul_assoc x y z : sz ((x ⊗' y) ⊗' z) ≈ sz (x ⊗' (y ⊗' z)).
-Proof. apply CantorProduct.cantor_nmul_assoc; apply onn. Qed.
-
-Lemma omul_distr x y z : sz (x ⊗' (y ⊕' z)) ≈ sz (x ⊗' y) ⊕ sz (x ⊗' z).
-Proof.
-  unfold sz; simpl; unfold ON_denote; simpl.
-  rewrite (CantorProduct.cantor_nmul_nadd_r _ _ _ VF_has_cantor_decomposition); try apply onn.
-  apply (nadd_ok _ _ (onn (x ⊗' y)) (onn (x ⊗' z))).
-Qed.
-
-Lemma oexp_mul a b : sz (oexp a ⊗' oexp b) ≈ sz (oexp (a ⊕' b)).
-Proof. apply (CantorProduct.cantor_nmul_exp _ _ _ VF_has_cantor_decomposition); apply onn. Qed.
-
-(** ** Powers of ω times an ordinal
-
-    [wm w y] is [ω^w ⊗ y].  These are the only products the assignment
-    uses. *)
-
-Definition wm (w y:ON) : ON := oexp w ⊗' y.
-
-Lemma wm_eq w y : sz (wm w y) ≈ nmul (expOrd ω (sz w)) (sz y).
-Proof. unfold wm. rewrite omul_eq, oexp_eq. reflexivity. Qed.
-
-Lemma oadd_mono (x x' y y':ON) : x ⊴ x' -> y ⊴ y' -> x ⊕' y ⊴ x' ⊕' y'.
-Proof. intros. rewrite !oadd_eq. apply naddOrd_monotone; auto. Qed.
-
-Lemma oadd_le1 (x y:ON) : x ⊴ x ⊕' y.
-Proof. rewrite oadd_eq. apply naddOrd_le1. Qed.
-
-Lemma oadd_le2 (x y:ON) : y ⊴ x ⊕' y.
-Proof. rewrite oadd_eq. apply naddOrd_le2. Qed.
-
-Lemma oadd_lt1 (x y:ON) : 0 < sz y -> x ◃ x ⊕' y.
-Proof.
-  intro H. rewrite oadd_eq. rewrite <- (naddOrd_zero_r (sz x)) at 1.
-  apply naddOrd_increasing2. exact H.
-Qed.
-
-Lemma oadd_lt2 (x y:ON) : 0 < sz x -> y ◃ x ⊕' y.
-Proof.
-  intro H. rewrite oadd_eq. rewrite <- (naddOrd_zero_l (sz y)) at 1.
-  apply naddOrd_increasing1. exact H.
-Qed.
-
-Lemma oadd_pos1 (x y:ON) : 0 < sz x -> 0 < sz (x ⊕' y).
-Proof. intro H. eapply ord_lt_le_trans; [exact H | apply oadd_le1]. Qed.
-
-Lemma oexp_mono (x y:ON) : x ⊴ y -> oexp x ⊴ oexp y.
-Proof. intro H. rewrite !oexp_eq. apply expOrd_monotone. exact H. Qed.
-
-Lemma oexp_increasing (x y:ON) : x ◃ y -> oexp x ◃ oexp y.
-Proof. intro H. rewrite !oexp_eq. apply expOrd_increasing; [apply omega_gt1 | exact H]. Qed.
-
-Lemma oexp_pos (x:ON) : 0 < sz (oexp x).
-Proof. rewrite oexp_eq. apply expOrd_nonzero. Qed.
-
-Lemma oexp_ge (x:ON) : x ⊴ oexp x.
-Proof. rewrite oexp_eq. apply CantorProduct.le_expOmega. Qed.
-
-(** [ω^c] is closed under the natural sum. *)
-Lemma below_oexp (c:ON) (x y:Ord) :
-  x < sz (oexp c) -> y < sz (oexp c) -> x ⊕ y < sz (oexp c).
-Proof. rewrite !oexp_eq. apply nadd_closed_con. apply ON_complete. Qed.
-
-Lemma wm_mono (w w' y y':ON) : w ⊴ w' -> y ⊴ y' -> wm w y ⊴ wm w' y'.
-Proof.
-  intros Hw Hy. rewrite !wm_eq. apply NaturalProduct.nmulOrd_monotone; auto.
-  apply expOrd_monotone. exact Hw.
-Qed.
-
-Lemma wm_increasing (w y y':ON) : y ◃ y' -> wm w y ◃ wm w y'.
-Proof.
-  intros Hy. rewrite !wm_eq. apply NaturalProduct.nmulOrd_increasing2; auto.
-  apply expOrd_nonzero.
-Qed.
-
-Lemma wm_ge (w y:ON) : y ⊴ wm w y.
-Proof.
-  rewrite wm_eq. rewrite <- (NaturalProduct.nmulOrd_one (sz y)) at 1.
-  rewrite NaturalProduct.nmulOrd_comm. apply NaturalProduct.nmulOrd_monotone; [|reflexivity].
-  apply succ_least. apply expOrd_nonzero.
-Qed.
-
-Lemma wm_pos (w y:ON) : 0 < sz y -> 0 < sz (wm w y).
-Proof. intro H. eapply ord_lt_le_trans; [exact H | apply wm_ge]. Qed.
-
-Lemma wm_ge_exp (w y:ON) : 0 < sz y -> oexp w ⊴ wm w y.
-Proof.
-  intro H. rewrite wm_eq, oexp_eq. rewrite <- (NaturalProduct.nmulOrd_one (expOrd ω (sz w))) at 1.
-  apply NaturalProduct.nmulOrd_monotone; [reflexivity|]. apply succ_least. exact H.
-Qed.
-
-Lemma wm_add (w y z:ON) : sz (wm w (y ⊕' z)) ≈ sz (wm w y) ⊕ sz (wm w z).
-Proof. apply omul_distr. Qed.
-
-Lemma wm_wm (a b y:ON) : sz (wm a (wm b y)) ≈ sz (wm (a ⊕' b) y).
-Proof.
-  unfold wm. rewrite <- omul_assoc. rewrite !omul_eq.
-  rewrite <- (omul_eq (oexp a) (oexp b)). rewrite oexp_mul. reflexivity.
-Qed.
-
-Lemma wm_oexp (a b:ON) : sz (wm a (oexp b)) ≈ sz (oexp (a ⊕' b)).
-Proof. apply oexp_mul. Qed.
-
-Lemma wm_zero (y:ON) : sz (wm ozero y) ≈ sz y.
-Proof.
-  rewrite wm_eq, ozero_eq, expOrd_zero, NaturalProduct.nmulOrd_comm.
-  apply NaturalProduct.nmulOrd_one.
-Qed.
-
-(** *** Absorption
-
-    A finite natural sum of ordinals below [ω^E ⊗ y] is below
-    [ω^L ⊗ y], when [E < L] and [y > 0]: [ω^L ⊗ y ≥ ω^E ⊗ (ω ⊗ y)]. *)
-
-Fixpoint sumO (us:list Ord) : Ord :=
-  match us with [] => 0 | u :: us => u ⊕ sumO us end.
-
-Fixpoint orep (k:nat) (y:ON) : ON :=
-  match k with O => ozero | S k => orep k y ⊕' y end.
-
-Lemma wm_orep k w y : sz (wm w (orep k y)) ≈ NaturalProduct.nrep k (sz (wm w y)).
-Proof.
-  induction k as [|k IH]; simpl orep; simpl NaturalProduct.nrep.
-  - rewrite wm_eq, ozero_eq. apply NaturalProduct.nmulOrd_zero.
-  - rewrite wm_add, IH. reflexivity.
-Qed.
-
-Lemma orep_eq k (y:ON) : sz (orep k y) ≈ nmul (natOrdSize k) (sz y).
-Proof.
-  induction k as [|k IH]; simpl orep.
-  - rewrite ozero_eq, NaturalProduct.nmulOrd_comm. symmetry. apply NaturalProduct.nmulOrd_zero.
-  - rewrite oadd_eq, IH. rewrite <- (onat_eq (S k)), <- (onat_eq k).
-    rewrite !(NaturalProduct.nmulOrd_comm _ (sz y)). rewrite <- !omul_eq.
-    change (onat (S k)) with (onat k ⊕' oone).
-    rewrite omul_distr, (omul_eq y oone), oone_eq, NaturalProduct.nmulOrd_one. reflexivity.
-Qed.
-
-Lemma orep_below_omega k (y:ON) : 0 < sz y -> orep k y ◃ oomega ⊗' y.
-Proof.
-  intro Hy. rewrite orep_eq, omul_eq, oomega_eq.
-  apply NaturalProduct.nmulOrd_increasing1; auto. apply index_lt.
-Qed.
-
-Lemma absorb (E L y:ON) (us:list Ord) :
-  0 < sz y -> E ◃ L -> Forall (fun u => u ≤ sz (wm E y)) us -> sumO us < sz (wm L y).
-Proof.
-  intros Hy HEL Hus.
-  apply ord_le_lt_trans with (NaturalProduct.nrep (length us) (sz (wm E y))).
-  { clear -Hus. induction Hus as [|u us Hu _ IH]; simpl; [reflexivity|].
-    rewrite (naddOrd_comm (NaturalProduct.nrep _ _)). apply naddOrd_monotone; auto. }
-  rewrite <- wm_orep.
-  eapply ord_lt_le_trans; [apply wm_increasing, orep_below_omega, Hy|].
-  unfold oomega. fold (wm oone y). rewrite wm_wm.
-  apply wm_mono; [|reflexivity].
-  rewrite oadd_eq, oone_eq. rewrite naddOrd_succ2, naddOrd_zero_r. apply succ_least. exact HEL.
-Qed.
-
-(** From here on the operations are used only through their laws; keeping
-    them opaque stops unification from computing with V forms. *)
-#[local] Opaque ON_denote oadd omul oexp wm onat ozero oone oomega.
-
-Lemma oadd_lt_mono (x x' y y':ON) : x' ◃ x -> y' ⊴ y -> x' ⊕' y' ◃ x ⊕' y.
-Proof. intros. rewrite !oadd_eq. apply (proj1 (naddOrd_increasing_both _ _ _ _)); auto. Qed.
-
-Lemma oadd_lt_mono2 (x x' y y':ON) : x' ⊴ x -> y' ◃ y -> x' ⊕' y' ◃ x ⊕' y.
-Proof. intros. rewrite !oadd_eq. apply (proj2 (naddOrd_increasing_both _ _ _ _)); auto. Qed.
-
-(** ** Vectors and Howard's operation
-
-    A vector assigns an ordinal to each type level.  Applying a function
-    with vector [f] to an argument of level [n] with vector [g] gives
-    [box n f g]: above [n] the vector of the function, and at level
-    [i ≤ n] the value [ω^(box n f g (i+1)) ⊗ (f i ⊕ g i)].  Each level
-    exponentiates the one above it, as cut elimination does. *)
-
-Definition vec := nat -> ON.
-
-Fixpoint boxd (f g:vec) (i d:nat) : ON :=
-  match d with
-  | O => wm (f (S i)) (f i ⊕' g i)
-  | S d => wm (boxd f g (S i) d) (f i ⊕' g i)
-  end.
-
-Definition box (n:nat) (f g:vec) : vec :=
-  fun i => if i <=? n then boxd f g i (n - i) else f i.
-
-Lemma box_hi n f g i : (n < i)%nat -> box n f g i = f i.
-Proof. intro H. unfold box. destruct (Nat.leb_spec i n); [lia | reflexivity]. Qed.
-
-Lemma box_lo n f g i : (i <= n)%nat -> box n f g i = wm (box n f g (S i)) (f i ⊕' g i).
-Proof.
-  intro H. unfold box. rewrite (proj2 (Nat.leb_le i n) H).
-  remember (n - i)%nat as d. destruct d as [|d]; cbn [boxd].
-  - rewrite (proj2 (Nat.leb_gt (S i) n)) by lia. reflexivity.
-  - rewrite (proj2 (Nat.leb_le (S i) n)) by lia. replace (n - S i)%nat with d by lia. reflexivity.
-Qed.
-
-(** Downward induction on levels. *)
-Lemma down_ind (P:nat -> Prop) (m:nat) :
-  (forall i, (i <= m)%nat -> (forall j, (i < j)%nat -> (j <= m)%nat -> P j) -> P i) ->
-  forall i, (i <= m)%nat -> P i.
-Proof.
-  intros H i Hi. remember (m - i)%nat as d. revert i Hi Heqd.
-  induction d as [d IH] using lt_wf_ind. intros i Hi Hd.
-  apply H; auto. intros j Hij Hjm. apply (IH (m - j)%nat); auto; lia.
-Qed.
-
-Lemma box_ge_f n f g i : f i ⊴ box n f g i.
-Proof.
-  destruct (le_lt_dec i n).
-  - rewrite box_lo by auto. eapply ord_le_trans; [apply oadd_le1 | apply wm_ge].
-  - rewrite box_hi by auto. reflexivity.
-Qed.
-
-Lemma box_ge_sum n f g i : (i <= n)%nat -> f i ⊕' g i ⊴ box n f g i.
-Proof. intro H. rewrite box_lo by auto. apply wm_ge. Qed.
-
-Lemma box_pos n f g : (forall j, 0 < sz (f j)) -> forall i, 0 < sz (box n f g i).
-Proof. intros Hf i. eapply ord_lt_le_trans; [apply Hf | apply box_ge_f]. Qed.
-
-Lemma box_mono m n f f' g g' : (n < m)%nat ->
-  (forall j, (j <= m)%nat -> f' j ⊴ f j) -> (forall j, (j <= n)%nat -> g' j ⊴ g j) ->
-  forall i, (i <= m)%nat -> box n f' g' i ⊴ box n f g i.
-Proof.
-  intros Hnm Hf Hg. apply down_ind. intros i Hi IH.
-  destruct (le_lt_dec i n).
-  - rewrite (box_lo n f' g' i), (box_lo n f g i) by auto. apply wm_mono; [apply IH; lia|].
-    apply oadd_mono; auto.
-  - rewrite (box_hi n f' g' i), (box_hi n f g i) by auto. auto.
-Qed.
-
-Lemma box_mono_all n f f' g g' :
-  (forall j, f' j ⊴ f j) -> (forall j, g' j ⊴ g j) -> forall i, box n f' g' i ⊴ box n f g i.
-Proof.
-  intros Hf Hg i. apply box_mono with (m := Nat.max i (S n)); auto; lia.
-Qed.
-
-Lemma box_lt0 m n (f f' g g':vec) : (n < m)%nat ->
-  (forall j, (j <= m)%nat -> f' j ⊴ f j) -> (forall j, (j <= n)%nat -> g' j ⊴ g j) ->
-  (f' 0%nat ◃ f 0%nat \/ g' 0%nat ◃ g 0%nat) -> box n f' g' 0%nat ◃ box n f g 0%nat.
-Proof.
-  intros Hnm Hf Hg H0. rewrite (box_lo n f' g' 0%nat), (box_lo n f g 0%nat) by lia.
-  eapply ord_le_lt_trans; [apply wm_mono; [apply (box_mono m n f f' g g'); auto; lia | reflexivity]|].
-  apply wm_increasing. destruct H0 as [H0|H0].
-  - apply oadd_lt_mono; auto. apply Hg; lia.
-  - apply oadd_lt_mono2; auto. apply Hf; lia.
-Qed.
-
-Lemma box_ext n f f' g g' i0 :
-  (forall j, (i0 <= j)%nat -> (j <= S n)%nat -> f j = f' j) ->
-  (forall j, (i0 <= j)%nat -> (j <= n)%nat -> g j = g' j) ->
-  forall i, (i0 <= i)%nat -> (i <= S n)%nat -> box n f g i = box n f' g' i.
-Proof.
-  intros Hf Hg i Hi0 Hi. revert Hi0.
-  apply (down_ind (fun i => (i0 <= i)%nat -> box n f g i = box n f' g' i) (S n)); auto.
-  intros k Hk IH Hk0. destruct (le_lt_dec k n).
-  - rewrite (box_lo n f g k), (box_lo n f' g' k) by auto. rewrite IH by lia. rewrite Hf, Hg by lia. reflexivity.
-  - rewrite (box_hi n f g k), (box_hi n f' g' k) by auto. apply Hf; lia.
-Qed.
-
-Lemma sumO3 a b c : sumO [a; b; c] ≈ a ⊕ b ⊕ c.
-Proof. simpl. rewrite naddOrd_zero_r. reflexivity. Qed.
-
-Lemma le_sumO3 a b c : a ≤ sumO [a; b; c].
-Proof. simpl. apply naddOrd_le1. Qed.
-
-(** Regrouping sums, stated once for abstract ordinals: rewriting inside
-    the large goals below is very slow. *)
-Lemma split_head u a b us : u ≤ a ⊕ b -> sumO (u :: us) ≤ sumO (a :: b :: us).
-Proof.
-  intro H. cbn [sumO]. rewrite naddOrd_assoc. apply naddOrd_monotone; [exact H | reflexivity].
-Qed.
-
-Lemma le_sumO4 a b c d : a ⊕ b ⊕ c ⊕ d ≤ sumO [a; b; c; d].
-Proof. cbn [sumO]. rewrite naddOrd_zero_r. reflexivity. Qed.
-
-Lemma split_sum3 u a b c : u ≤ (a ⊕ b) ⊕ c -> u ≤ sumO [a; b; c].
-Proof. intro H. cbn [sumO]. rewrite naddOrd_zero_r, naddOrd_assoc. exact H. Qed.
-
-(** ** The key inequalities
-
-    The combinator [S]: [S a b d] at levels [p, q, r] (the levels of the
-    types of [a], [b], [d]) has a larger vector than [a d (b d)], whose
-    middle application is at level [s], at every level up to [t].  This
-    is Howard's lemma: above [r] the vector of [S a b] dominates that of
-    [a b] with room to spare, and below [r] the duplicated [d] is paid
-    for by one extra power of ω at each level. *)
-
-Lemma S_decrease (p q r s t:nat) (Sv A B D:vec) :
-  (forall j, 0 < sz (Sv j)) -> (forall j, 0 < sz (A j)) -> (forall j, 0 < sz (B j)) ->
-  (forall j, 0 < sz (D j)) ->
-  (r < p)%nat -> (r < q)%nat -> (s <= q)%nat -> (s < p)%nat -> (t <= p)%nat ->
-  forall i, (i <= t)%nat ->
-    box s (box r A D) (box r B D) i ◃ box r (box q (box p Sv A) B) D i.
-Proof.
-  intros HS HA HB HD H1 H2 H3 H4 H5.
-  set (Sa := box p Sv A). set (c := box q Sa B). set (X := box r A D). set (Y := box r B D).
-  set (Rb := box s A B).
-  assert (HSa : forall j, 0 < sz (Sa j)) by (apply box_pos; auto).
-  assert (Hc : forall j, 0 < sz (c j)) by (apply box_pos; auto).
-  assert (HRb : forall i, (r < i)%nat -> box s X Y i = Rb i).
-  { intros i Hi. destruct (le_lt_dec i (S s)) as [Hle|Hgt].
-    - apply box_ext with (i0 := S r); auto; intros j Hj _; unfold X, Y; apply box_hi; lia.
-    - unfold Rb. rewrite (box_hi s X Y i), (box_hi s A B i) by lia. unfold X. apply box_hi; lia. }
-  (* Above [r]: [S a b] against [a b]. *)
-  assert (Hup : forall i, (i <= p)%nat -> (S r <= i)%nat ->
-            ((i <= q)%nat -> sumO [sz (Rb i); sz (A i); sz (B i)] < sz (c i)) /\ Rb i ◃ c i).
-  { apply (down_ind (fun i => (S r <= i)%nat ->
-             ((i <= q)%nat -> sumO [sz (Rb i); sz (A i); sz (B i)] < sz (c i)) /\ Rb i ◃ c i) p).
-    intros i Hip IH Hri.
-    destruct (le_lt_dec i q) as [Hiq|Hiq].
-    - assert (Hci : c i = wm (c (S i)) (Sa i ⊕' B i)) by (apply box_lo; auto).
-      assert (HSai : Sv i ⊕' A i ⊴ Sa i) by (apply box_ge_sum; lia).
-      assert (HAy : A i ◃ Sa i ⊕' B i).
-      { eapply ord_lt_le_trans; [apply oadd_lt2, HS|].
-        eapply ord_le_trans; [exact HSai | apply oadd_le1]. }
-      assert (HBy : B i ⊴ Sa i ⊕' B i) by apply oadd_le2.
-      assert (Hy : 0 < sz (Sa i ⊕' B i)) by (apply oadd_pos1; auto).
-      assert (Hfirst : sumO [sz (Rb i); sz (A i); sz (B i)] < sz (c i)).
-      { rewrite Hci. destruct (le_lt_dec i s) as [His|His].
-        - assert (HR : Rb i = wm (Rb (S i)) (A i ⊕' B i)) by (apply box_lo; auto).
-          assert (IH1 : Rb (S i) ◃ c (S i)) by (apply (IH (S i)); lia).
-          apply absorb with (E := Rb (S i)); auto.
-          repeat constructor.
-          + rewrite HR. apply wm_mono; [reflexivity|]. apply oadd_mono; [|reflexivity].
-            apply ord_lt_le. eapply ord_lt_le_trans; [apply oadd_lt2, HS | exact HSai].
-          + eapply ord_le_trans; [apply ord_lt_le, HAy | apply wm_ge].
-          + eapply ord_le_trans; [exact HBy | apply wm_ge].
-        - assert (HR : Rb i = A i) by (apply box_hi; auto). rewrite HR.
-          apply absorb with (E := ozero); auto.
-          repeat constructor; rewrite wm_zero; auto using ord_lt_le. }
-      split; [intros _; exact Hfirst|].
-      eapply ord_le_lt_trans; [apply le_sumO3 | exact Hfirst].
-    - split; [intro; lia|].
-      unfold c. rewrite box_hi by auto. unfold Rb. rewrite box_hi by lia.
-      eapply ord_lt_le_trans; [apply oadd_lt2, HS | apply box_ge_sum; auto]. }
-  (* Below [r]: the duplicated argument. *)
-  assert (Hlow : forall i, (i <= S r)%nat ->
-            sumO [sz (box s X Y i); sz (X i); sz (Y i)] < sz (box r c D i)).
-  { apply down_ind. intros i Hi IH.
-    destruct (Nat.eq_dec i (S r)) as [->|Hne].
-    - rewrite HRb by lia. unfold X, Y. rewrite (box_hi r A D (S r)), (box_hi r B D (S r)), (box_hi r c D (S r)) by lia.
-      apply Hup; lia.
-    - assert (Hir : (i <= r)%nat) by lia.
-      set (E := box s X Y (S i) ⊕' (X (S i) ⊕' Y (S i))).
-      assert (HE : E ◃ box r c D (S i)).
-      { unfold E. rewrite !oadd_eq. rewrite <- (naddOrd_zero_r (sz (Y (S i)))). apply (IH (S i)); lia. }
-      assert (HAc : A i ⊴ c i).
-      { eapply ord_le_trans; [|apply (box_ge_sum q Sa B i); lia].
-        eapply ord_le_trans; [|apply oadd_le1].
-        eapply ord_le_trans; [|apply (box_ge_sum p Sv A i); lia]. apply oadd_le2. }
-      assert (HBc : B i ⊴ c i).
-      { eapply ord_le_trans; [|apply (box_ge_sum q Sa B i); lia]. apply oadd_le2. }
-      set (y := c i ⊕' D i).
-      assert (Hy : 0 < sz y) by (apply oadd_pos1; auto).
-      assert (HXi : X i = wm (X (S i)) (A i ⊕' D i)) by (apply box_lo; auto).
-      assert (HYi : Y i = wm (Y (S i)) (B i ⊕' D i)) by (apply box_lo; auto).
-      assert (HX : X i ⊴ wm E y).
-      { rewrite HXi. apply wm_mono; [|apply oadd_mono; auto; reflexivity].
-        unfold E. eapply ord_le_trans; [|apply oadd_le2]. apply oadd_le1. }
-      assert (HY : Y i ⊴ wm E y).
-      { rewrite HYi. apply wm_mono; [|apply oadd_mono; auto; reflexivity].
-        unfold E. eapply ord_le_trans; [|apply oadd_le2]. apply oadd_le2. }
-      rewrite (box_lo r c D i) by auto.
-      destruct (le_lt_dec i s) as [His|His].
-      + rewrite (box_lo s X Y i) by auto.
-        set (Rh := box s X Y (S i)).
-        apply ord_le_lt_trans with (sumO [sz (wm Rh (X i)); sz (wm Rh (Y i)); sz (X i); sz (Y i)]).
-        { apply split_head. rewrite wm_add. reflexivity. }
-        apply absorb with (E := E); auto.
-        repeat constructor; auto.
-        * rewrite HXi, wm_wm. apply wm_mono; [|apply oadd_mono; auto; reflexivity].
-          unfold E, Rh. apply oadd_mono; [reflexivity | apply oadd_le1].
-        * rewrite HYi, wm_wm. apply wm_mono; [|apply oadd_mono; auto; reflexivity].
-          unfold E, Rh. apply oadd_mono; [reflexivity | apply oadd_le2].
-      + rewrite (box_hi s X Y i) by auto.
-        apply absorb with (E := E); repeat constructor; auto. }
-  intros i Hi. destruct (le_lt_dec i r).
-  - eapply ord_le_lt_trans; [apply le_sumO3 | apply Hlow; lia].
-  - rewrite HRb by lia. rewrite (box_hi r c D i) by lia. apply Hup; lia.
-Qed.
-
-(** The recursor.  [R n̄] at a type of level [k] has the vector [vspec k n]:
-    [n+1] at level [k+2], the level of the recursor, and [1] elsewhere;
-    the unapplied recursor has [ω] there instead ([gen]). *)
-
-Definition vspec (k n:nat) : vec := fun j => if j =? S (S k) then onat (S n) else oone.
-Definition gen (k:nat) : vec := fun j => if j =? S (S k) then oomega else oone.
-
-Lemma oone_pos : 0 < sz oone.
-Proof. rewrite oone_eq. apply succ_lt. Qed.
-
-Lemma onat_pos n : 0 < sz (onat (S n)).
-Proof. rewrite onat_eq. apply (natOrdSize_increasing 0 (S n)). lia. Qed.
-
-Lemma vspec_pos k n j : 0 < sz (vspec k n j).
-Proof. unfold vspec. destruct (j =? S (S k)); auto using oone_pos, onat_pos. Qed.
-
-Lemma gen_pos k j : 0 < sz (gen k j).
-Proof.
-  unfold gen. destruct (j =? S (S k)); auto using oone_pos.
-  rewrite oomega_eq. apply omega_gt0.
-Qed.
-
-Lemma sumO4 a b c d : sumO [a; b; c; d] ≈ a ⊕ b ⊕ c ⊕ d.
-Proof. cbn [sumO]. rewrite naddOrd_zero_r. reflexivity. Qed.
-
-(** The recursion step [R (n+1) a b ↦ b n (R n a b)], at a type of level
-    [k]: the vector of the redex is larger at every level up to [k].  The
-    extra power of ω at level [k+1], from [n+2] against [n+1], pays for
-    the extra application of [b]. *)
-Lemma R_decrease (k n:nat) (A B Nv:vec) :
-  (forall j, 0 < sz (A j)) -> (forall j, 0 < sz (B j)) ->
-  Nv 0%nat ◃ oexp (onat (S n)) ->
-  forall i, (i <= k)%nat ->
-    box k (box 0 B Nv) (box (S k) (box k (vspec k n) A) B) i
-      ◃ box (S k) (box k (vspec k (S n)) A) B i.
-Proof.
-  intros HA HB HN.
-  set (P := box k (vspec k n) A). set (P' := box k (vspec k (S n)) A).
-  set (W := box (S k) P B). set (L := box (S k) P' B). set (Bn := box 0 B Nv).
-  set (Rh := box k Bn W).
-  assert (HPP : forall j, (j <= S k)%nat -> P j = P' j).
-  { intros j Hj. apply box_ext with (i0 := 0%nat); [| intros; reflexivity | lia | lia].
-    intros j' _ Hj'. unfold vspec. rewrite (proj2 (Nat.eqb_neq j' (S (S k)))) by lia. reflexivity. }
-  assert (HP : forall j, 0 < sz (P j)) by (apply box_pos, vspec_pos).
-  assert (HW1 : W (S k) = wm (onat (S n)) (oone ⊕' B (S k))).
-  { unfold W. rewrite box_lo by auto. unfold P. rewrite !box_hi by lia.
-    unfold vspec. rewrite Nat.eqb_refl, (proj2 (Nat.eqb_neq (S k) (S (S k)))) by lia. reflexivity. }
-  assert (HL1 : L (S k) = wm (onat (S (S n))) (oone ⊕' B (S k))).
-  { unfold L. rewrite box_lo by auto. unfold P'. rewrite !box_hi by lia.
-    unfold vspec. rewrite Nat.eqb_refl, (proj2 (Nat.eqb_neq (S k) (S (S k)))) by lia. reflexivity. }
-  assert (Hup : forall i, (i <= S k)%nat -> (1 <= i)%nat ->
-            sumO [sz (Rh i); sz (W i); sz (B i); sz (onat (S n))] < sz (L i)).
-  { apply (down_ind (fun i => (1 <= i)%nat ->
-             sumO [sz (Rh i); sz (W i); sz (B i); sz (onat (S n))] < sz (L i)) (S k)).
-    intros i Hi IH H1i.
-    destruct (Nat.eq_dec i (S k)) as [->|Hne].
-    - assert (HR : Rh (S k) = B (S k)).
-      { unfold Rh. rewrite box_hi by lia. unfold Bn. apply box_hi; lia. }
-      rewrite HR, HW1, HL1.
-      assert (Hy : 0 < sz (oone ⊕' B (S k))) by (apply oadd_pos1, oone_pos).
-      apply absorb with (E := onat (S n)); auto.
-      + rewrite !onat_eq. apply natOrdSize_increasing. lia.
-      + repeat constructor.
-        * eapply ord_le_trans; [apply oadd_le2 | apply wm_ge].
-        * reflexivity.
-        * eapply ord_le_trans; [apply oadd_le2 | apply wm_ge].
-        * eapply ord_le_trans; [apply oexp_ge | apply wm_ge_exp; auto].
-    - assert (Hik : (i <= k)%nat) by lia.
-      set (y := P i ⊕' B i).
-      assert (Hy : 0 < sz y) by (apply oadd_pos1; auto).
-      set (E := Rh (S i) ⊕' (W (S i) ⊕' (B (S i) ⊕' onat (S n)))).
-      assert (HE : E ◃ L (S i)).
-      { unfold E. rewrite !oadd_eq. eapply ord_le_lt_trans; [apply le_sumO4 | apply (IH (S i)); lia]. }
-      assert (HLi : L i = wm (L (S i)) (P i ⊕' B i)).
-      { unfold L. rewrite box_lo by lia. rewrite HPP by lia. reflexivity. }
-      assert (HWi : W i = wm (W (S i)) y) by (apply box_lo; lia).
-      assert (HRi : Rh i = wm (Rh (S i)) (B i ⊕' W i)).
-      { unfold Rh. rewrite box_lo by lia. unfold Bn. rewrite (box_hi 0 B Nv i) by lia. reflexivity. }
-      rewrite HLi.
-      apply ord_le_lt_trans with
-        (sumO [sz (wm (Rh (S i)) (B i)); sz (wm (Rh (S i)) (W i)); sz (W i); sz (B i); sz (onat (S n))]).
-      { apply split_head. rewrite HRi, wm_add. reflexivity. }
-      apply absorb with (E := E); auto.
-      repeat constructor.
-      + apply wm_mono; [apply oadd_le1 | apply oadd_le2].
-      + rewrite HWi, wm_wm. apply wm_mono; [|reflexivity].
-        unfold E. apply oadd_mono; [reflexivity | apply oadd_le1].
-      + rewrite HWi. apply wm_mono; [|reflexivity].
-        unfold E. eapply ord_le_trans; [|apply oadd_le2]. apply oadd_le1.
-      + eapply ord_le_trans; [apply oadd_le2 | apply wm_ge].
-      + eapply ord_le_trans; [|apply wm_ge_exp; auto].
-        eapply ord_le_trans; [|apply oexp_ge].
-        unfold E. eapply ord_le_trans; [|apply oadd_le2].
-        eapply ord_le_trans; [|apply oadd_le2]. apply oadd_le2. }
-  intros i Hi. destruct i as [|i].
-  - assert (HB0 : Bn 0%nat = wm (B 1%nat) (B 0%nat ⊕' Nv 0%nat)).
-    { unfold Bn. rewrite box_lo by lia. rewrite box_hi by lia. reflexivity. }
-    assert (HW0 : W 0%nat = wm (W 1%nat) (P 0%nat ⊕' B 0%nat)) by (apply box_lo; lia).
-    assert (HR0 : Rh 0%nat = wm (Rh 1%nat) (Bn 0%nat ⊕' W 0%nat)) by (apply box_lo; lia).
-    assert (HL0 : L 0%nat = wm (L 1%nat) (P 0%nat ⊕' B 0%nat)).
-    { unfold L. rewrite box_lo by lia. rewrite HPP by lia. reflexivity. }
-    set (y := P 0%nat ⊕' B 0%nat).
-    assert (Hy : 0 < sz y) by (apply oadd_pos1; auto).
-    set (E := Rh 1%nat ⊕' (W 1%nat ⊕' (B 1%nat ⊕' onat (S n)))).
-    assert (HE : E ◃ L 1%nat).
-    { unfold E. rewrite !oadd_eq. eapply ord_le_lt_trans; [apply le_sumO4 | apply Hup; lia]. }
-    change (Rh 0%nat ◃ L 0%nat). rewrite HL0.
-    apply ord_le_lt_trans with
-      (sumO [sz (wm (Rh 1%nat ⊕' B 1%nat) (B 0%nat)); sz (wm (Rh 1%nat ⊕' B 1%nat) (Nv 0%nat));
-             sz (wm (Rh 1%nat) (W 0%nat))]).
-    { apply split_sum3. rewrite HR0, wm_add, HB0, wm_wm, wm_add. reflexivity. }
-    apply absorb with (E := E); auto.
-    repeat constructor.
-    + apply wm_mono; [|apply oadd_le2].
-      unfold E. apply oadd_mono; [reflexivity|].
-      eapply ord_le_trans; [|apply oadd_le2]. apply oadd_le1.
-    + eapply ord_le_trans; [apply wm_mono; [reflexivity | apply ord_lt_le, HN]|].
-      rewrite wm_oexp. eapply ord_le_trans; [|apply wm_ge_exp; auto].
-      apply oexp_mono. unfold E. rewrite !oadd_eq. rewrite <- !naddOrd_assoc.
-      apply naddOrd_monotone; [reflexivity|]. apply naddOrd_le2.
-    + rewrite HW0, wm_wm. apply wm_mono; [|reflexivity].
-      unfold E. apply oadd_mono; [reflexivity | apply oadd_le1].
-  - eapply ord_le_lt_trans; [|apply (Hup (S i)); lia]. cbn [sumO]. apply naddOrd_le1.
-Qed.
+Lemma ON_below_ε0 (x:ON) : szV x < ε 0.
+Proof. apply VNotation_below_ε₀. Qed.
 
 (** ** Combinatory System T
 
@@ -773,25 +210,25 @@ Proof. intro H. destruct M; simpl; auto. elim (H t); auto. Qed.
 Lemma meas_app_nonum A M N : is_num N = None -> meas (app A M N) = box (lev A) (meas M) (meas N).
 Proof. intro H. destruct M; simpl; auto. rewrite H. reflexivity. Qed.
 
-Lemma vspec_le_gen k n j : vspec k n j ⊴ gen k j.
+Lemma vspec_le_gen k n j : vspec k n j ⊴' gen k j.
 Proof.
-  unfold vspec, gen. destruct (j =? S (S k)); [|reflexivity].
+  unfold HowardVectors.vspec, HowardVectors.gen. destruct (j =? S (S k)); [|reflexivity].
   apply ord_lt_le. rewrite onat_eq, oomega_eq. apply index_lt.
 Qed.
 
 (** The vector of a numeral-applied recursor is at most that of the
     unapplied recursor applied to the numeral. *)
-Lemma meas_app_le A M N j : meas (app A M N) j ⊴ box (lev A) (meas M) (meas N) j.
+Lemma meas_app_le A M N j : meas (app A M N) j ⊴' box (lev A) (meas M) (meas N) j.
 Proof.
   destruct M; simpl; try reflexivity.
   destruct (is_num N); [|reflexivity].
   eapply ord_le_trans; [apply vspec_le_gen | apply box_ge_f].
 Qed.
 
-Lemma ones_pos j : 0 < sz (ones j).
+Lemma ones_pos j : 0 < szV (ones j).
 Proof. apply oone_pos. Qed.
 
-Lemma meas_pos M j : 0 < sz (meas M j).
+Lemma meas_pos M j : 0 < szV (meas M j).
 Proof.
   revert j. induction M as [| | | | | C | | | | A M IHM N IHN]; intro j; try apply ones_pos.
   - apply gen_pos.
@@ -799,21 +236,21 @@ Proof.
     simpl. destruct (is_num N); [apply vspec_pos | apply box_pos, gen_pos].
 Qed.
 
-Lemma one_lt_oexp_onat n : oone ◃ oexp (onat (S n)).
+Lemma one_lt_oexp_onat n : oone ◃' oexp (onat (S n)).
 Proof.
   rewrite oone_eq, oexp_eq, onat_eq.
   apply ord_le_lt_trans with (expOrd ω 0); [rewrite expOrd_zero; reflexivity|].
   apply expOrd_increasing; [apply omega_gt1 | apply (natOrdSize_increasing 0 (S n)); lia].
 Qed.
 
-Lemma num_meas n : meas (num n) 0%nat ◃ oexp (onat (S n)).
+Lemma num_meas n : meas (num n) 0%nat ◃' oexp (onat (S n)).
 Proof.
   induction n as [|n IH].
   - apply one_lt_oexp_onat.
   - change (num (S n)) with (app TN Suc (num n)).
     rewrite meas_app by (intros ? ?; discriminate). change (meas Suc) with ones. change (lev TN) with 0%nat.
-    rewrite (box_lo 0 ones (meas (num n)) 0%nat), (box_hi 0 ones (meas (num n)) 1%nat) by lia.
-    eapply ord_lt_le_trans; [apply (wm_increasing _ _ (oexp (onat (S n))))|].
+    rewrite (box_lo _ _ _ VFX 0 ones (meas (num n)) 0%nat), (box_hi _ _ _ VFX 0 ones (meas (num n)) 1%nat) by lia.
+    eapply ord_lt_le_trans; [apply (wm_increasing _ _ _ VFX _ _ (oexp (onat (S n))))|].
     + rewrite oadd_eq. apply below_oexp; [apply one_lt_oexp_onat | exact IH].
     + unfold ones. rewrite wm_oexp, !oexp_eq. apply expOrd_monotone.
       rewrite oadd_eq, oone_eq, !onat_eq. rewrite naddOrd_comm.
@@ -827,9 +264,9 @@ Qed.
     it at level [0]. *)
 
 Definition decr (m:nat) (f g:vec) : Prop :=
-  (g 0%nat ◃ f 0%nat) /\ forall i, (i <= m)%nat -> (g i ⊴ f i).
+  (g 0%nat ◃' f 0%nat) /\ forall i, (i <= m)%nat -> (g i ⊴' f i).
 
-Lemma decr_of_lt m (f g:vec) : (forall i, (i <= m)%nat -> g i ◃ f i) -> decr m f g.
+Lemma decr_of_lt m (f g:vec) : (forall i, (i <= m)%nat -> g i ◃' f i) -> decr m f g.
 Proof. intro H. split; [apply H; lia | intros; apply ord_lt_le, H; auto]. Qed.
 
 Lemma meas_R_num A C t n : is_num t = Some n -> meas (app A (Rc C) t) = vspec (lev C) n.
@@ -891,7 +328,7 @@ Proof.
     change (meas (P1c _ _)) with ones. change (meas (Pc _ _)) with ones.
     apply decr_of_lt. intros i Hi.
     eapply ord_lt_le_trans; [|apply box_ge_sum; cbn [lev]; lia].
-    eapply ord_lt_le_trans; [apply (oadd_lt2 (ones i) (meas a i)), ones_pos|].
+    eapply ord_lt_le_trans; [apply (oadd_lt2 _ _ _ VFX (ones i) (meas a i)), ones_pos|].
     apply oadd_mono; [reflexivity|].
     eapply ord_le_trans; [|apply box_ge_f].
     eapply ord_le_trans; [|apply box_ge_sum; lia]. apply oadd_le2.
@@ -902,7 +339,7 @@ Proof.
     change (meas (P2c _ _)) with ones. change (meas (Pc _ _)) with ones.
     apply decr_of_lt. intros i Hi.
     eapply ord_lt_le_trans; [|apply box_ge_sum; cbn [lev]; lia].
-    eapply ord_lt_le_trans; [apply (oadd_lt2 (ones i) (meas b i)), ones_pos|].
+    eapply ord_lt_le_trans; [apply (oadd_lt2 _ _ _ VFX (ones i) (meas b i)), ones_pos|].
     apply oadd_mono; [reflexivity|].
     eapply ord_le_trans; [|apply box_ge_sum; lia]. apply oadd_le2.
   - (* left congruence *)
@@ -938,7 +375,7 @@ Theorem typed_SN Γ M A : typing Γ M A -> SN M.
 Proof.
   revert Γ A.
   induction M as [M IH] using
-    (well_founded_induction (wf_inverse_image _ _ ord_lt (fun M => sz (meas M 0%nat)) ord_lt_wf)).
+    (well_founded_induction (wf_inverse_image _ _ ord_lt (fun M => szV (meas M 0%nat)) ord_lt_wf)).
   intros Γ A H. constructor. intros M' Hs.
   apply IH with Γ A.
   - apply (step_decreases _ _ Hs _ _ H).
@@ -946,7 +383,7 @@ Proof.
 Qed.
 
 (** The ordinal of a term is a notation, so below ε₀. *)
-Theorem meas_below_ε0 M : sz (meas M 0%nat) < ε 0.
+Theorem meas_below_ε0 M : szV (meas M 0%nat) < ε 0.
 Proof. apply ON_below_ε0. Qed.
 
 (** ** Confluence
