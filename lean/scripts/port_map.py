@@ -50,7 +50,7 @@ MODULES = {
     "NatProdRel": "NatProdRel.lean",
     "Examples": "Examples.lean",
     "GoodsteinSequences": "GoodsteinSequences.lean",
-    "Countable": None,  # not ported (experimental)
+    "Countable": "Countable.lean",
     "VeblenDefs": "Veblen/Defs.lean",
     "VeblenCon": "Veblen/Constructive.lean",
     "VeblenClassical": "Veblen/Classical.lean",

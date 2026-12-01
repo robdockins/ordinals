@@ -11,7 +11,8 @@ named in the porting plan:
 - the reverse-mathematics lemmas of `Classical.v` (`*_EM`, `*_WEM`);
 - `cantor_decomposition_is_classical*`, `KnuthUp_epsilon`, `Γ₀_least`,
   `Γ_enumerates`, `wf_ord_lt_nat_omega`;
-- the Goodstein theorems.
+- the Goodstein theorems;
+- the closure, regularity and club-intersection results of `Countable.v`.
 
 Both statements are printed by the provers themselves:
 - **Rocq:** `Check` on the compiled development. Section hypotheses such as
@@ -78,3 +79,22 @@ are presentational:
   derivation `OD n ρ β Δ`. `OmegaLogic.od_elim` takes `ρ'` with
   `ρ' = ρ + 1` in place of Rocq's `S ρ`. Both are the forms the structural
   recursion of the proofs needs.
+- **Countable trees.** Rocq's `countableOrd` has children
+  `nat -> option countableOrd`. Lean cannot recurse structurally through a
+  nested `Option`, so the option is a second type of a mutual inductive:
+  `COption.none`/`COption.some` stand for `None`/`Some`, and `cordSize` is
+  `CountableOrd.size`. Functions on trees come with a companion on options
+  (`cfoldOpt`, `cenumOpt`, …), and the statements that mention a missing
+  child use `COption.orZero` (`match f n with None => czero | Some y => Q y`).
+  `Ω` and the reflection statements (`reflects`) are otherwise the same.
+- **Pairing and parity.** Rocq takes the Cantor pairing function from the
+  standard library; Lean defines it in `Prelude/Pairing`. The `n mod 2` and
+  `n / 2` of `club` are the repeated-subtraction `Nat.mod` and `Nat.div` of
+  `Prelude/Nat`.
+- **Choice and universes.** `countable_closed` takes
+  `FunctionalCountableChoice_on CountableOrd`, as in Rocq. `sclub_inter` takes
+  `FunctionalDependentChoice` at `Type 1` (the state type contains
+  `Ordinal.{0} : Type 1`), and gets countable choice for `CountableOrd` from
+  it through `ULift`; Rocq's single global hypothesis serves for both. The
+  Rocq record `cclub` is the structure `CClub`, with its fields renamed
+  without the `c` prefix.

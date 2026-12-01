@@ -2,6 +2,7 @@ import ConstructiveOrdinals.Tactic.OrdAuto
 import ConstructiveOrdinals.Tactic.OrdRewrite
 import ConstructiveOrdinals.Tactic.NatRing
 import ConstructiveOrdinals.Prelude.Logic
+import ConstructiveOrdinals.Prelude.Pairing
 import ConstructiveOrdinals.Prelude.Nat
 import ConstructiveOrdinals.Prelude.NatRing
 import ConstructiveOrdinals.Prelude.List
@@ -29,6 +30,7 @@ import ConstructiveOrdinals.GoodsteinSequences
 import ConstructiveOrdinals.AckermannTower
 import ConstructiveOrdinals.Schutte.Column
 import ConstructiveOrdinals.Schutte.ColumnFacts
+import ConstructiveOrdinals.Countable
 import ConstructiveOrdinals.Schutte.Absorb
 import ConstructiveOrdinals.Bachmann.Defs
 import ConstructiveOrdinals.Bachmann.Assoc

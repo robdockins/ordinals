@@ -36,6 +36,9 @@ where it is needed, or in a few cases where no constructive proof has been
 found yet. Where it is used, it appears as an explicit hypothesis
 (`EM : excluded_middle`) rather than as a global axiom. The same applies to
 the dependent functional choice used in proofs about the infimum operator.
+The theory of countable ordinals in `Countable.v` likewise takes countable or
+dependent choice as explicit hypotheses where it needs them, and shows which
+results hold without it.
 Most theorems should therefore report "Closed under the global context" under
 `Print Assumptions`.
 
@@ -54,9 +57,6 @@ the counterexamples were found by the Kripke-model search in `tools/kripke`.
 The notation systems are well founded because of their semantic denotation
 into `Ord`. Unlike the usual approach of the Schütte school, they need no
 separate syntactic well-foundedness proof.
-
-> **Exception:** `Countable.v` postulates bijections between `nat` and
-> `nat + nat` / `nat * nat` with `Parameter`/`Axiom` declarations.
 
 ## Building
 
@@ -118,7 +118,8 @@ exceed Ω, reaching the Bachmann–Howard ordinal. Indices are trees `BOrd` whos
 nodes carry small children (treated by the Veblen "intersect" rule) and
 Ω-families `C → Ord → BOrd` (treated by Bachmann's "diagonalize" rule); Ω is
 the type `Ord` itself, so its regularity comes from universe stratification
-rather than choice. Everything is constructive and axiom-free. The design
+rather than choice (compare the countable Ω of `Countable.v`, whose regularity
+needs countable choice). Everything is constructive and axiom-free. The design
 choices, and why a type of large ordinals is not enough, are explained in
 [`BachmannNotes.md`](Ordinal/BachmannNotes.md).
 
@@ -225,16 +226,16 @@ relations that HAO proves well-founded.
 |------|----------|
 | `Examples.v` | Uses ordinals as size measures: sizes for function spaces and dependent functions, lexicographic orders encoded as ordinals, a termination bound for the Ackermann function, sizes for lists, streams and countably branching rose trees, some Ltac support, and examples with mutual and indexed inductive types. |
 | `GoodsteinSequences.v` | Goodstein sequences via hereditary base-n notation (`HBN`). Checks the first terms of the sequence starting at 4 against OEIS A056193, and proves Goodstein's theorem (`goodstein_zero`: every Goodstein sequence reaches 0) by mapping hereditary base notation to ordinals below ε₀. |
-| `Countable.v` | Experimental. Countable (ω-branching) ordinals `countableOrd`, the ordinal Ω of all such trees, and an operation on them (`club`). Postulates the `nat` pairing bijections noted above. |
+| `Countable.v` | Countable (ω-branching) ordinals `countableOrd`, as trees whose children are `nat -> option countableOrd`, and the ordinal Ω of all of them. Presented operations on trees (`club`, `csup`, `cfixOrd`, then `cfold`, `cadd`, `cmul`, `cexp`, then `cenum`, `cveblen`, `ccol`) are each proved to denote the corresponding `Ord` operation (`reflects_club`, `csup_correct`, `cfixOrd_reflects`, `reflects_cadd`, `reflects_cmul`, `reflects_cexp`, `cenum_correct`, `cveblen_correct`, `ccol_correct`). This gives explicit trees for the whole ε function (`cε`, `reflects_cε`; ε₀ is `cε₀`), the Veblen functions (`cφ`), Γ₀ (`cΓ₀`), Schütte's column function (`cψ`, and `cφ₃` for φ(ξ,0,x)), the E-numbers (`cE`) and the small and large Veblen ordinals (`cSVO`, `cLVO`). Ω is the least ordinal closed under countable suprema (`countable_closed_least`). Its regularity (`RegularΩ`) needs countable choice (`countable_closed`); the file isolates what holds without it for presented families (`presented_closed`, `presented_not_cofinal`, `fixOrd_presented_below_Ω`), and proves that countably many closed unbounded subsets of Ω have a closed unbounded intersection twice: choice-free for presented clubs (`cinter`), and from dependent choice for semantic ones (`sclub_inter`). Axiom-free apart from those explicit choice hypotheses. |
 
 ## Lean port
 
-`lean/` contains a complete port of the development (except `Countable.v`) to
+`lean/` contains a complete port of the development to
 Lean 4, using only Lean core and no axioms: no declaration depends on
 `propext`, `Quot.sound` or `Classical.choice`, and the excluded middle
-appears only as an explicit hypothesis, as in Rocq. All 6,040 Rocq
-declarations outside `Countable.v` are accounted for, and a generated
-statement review sets 470 headline statements beside their Rocq originals.
+appears only as an explicit hypothesis, as in Rocq. All 6,216 Rocq
+declarations are accounted for, and a generated
+statement review sets 683 headline statements beside their Rocq originals.
 See `lean/README.md` for how to build and check it, and for the differences
 from Rocq.
 
