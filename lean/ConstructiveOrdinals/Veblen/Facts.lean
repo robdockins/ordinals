@@ -94,7 +94,7 @@ theorem veblen_onePlus : ∀ a : Ordinal.{u}, Complete a → ∀ x : Ordinal.{u}
           refine sup_least fun ⟨n⟩ => ?_
           have hgi := complete_subord ha i
           have claim : ∀ n : Nat, ω ^ g i * ofNat n ≤
-              iterF (veblen (fun y => 1 + y) (g i)) (lim fun z : x => veblen (fun y => 1 + y) (mk A g) (x z)) n := by
+              iterF (veblen (fun y => 1 + y) (g i)) (strictSup fun z : x => veblen (fun y => 1 + y) (mk A g) (x z)) n := by
             intro n
             induction n with
             | zero => exact le_trans (mul_zero _).le (zero_least _)
@@ -107,15 +107,15 @@ theorem veblen_onePlus : ∀ a : Ordinal.{u}, Complete a → ∀ x : Ordinal.{u}
                 _ ≤ _ := hm _ _ _ ih
           calc ω ^ g i * ofNat n + ω ^ g i ≤ ω ^ g i * ofNat (n + 1) := (mul_succ _ _).ge
             _ ≤ fixOrd (veblen (fun y => 1 + y) (g i))
-                  (lim fun z : x => veblen (fun y => 1 + y) (mk A g) (x z)) :=
+                  (strictSup fun z : x => veblen (fun y => 1 + y) (mk A g) (x z)) :=
                 le_trans (claim (n + 1)) (sup_le (fun m : ULift.{u} Nat =>
                   iterF (veblen (fun y => 1 + y) (g i))
-                    (lim fun z : x => veblen (fun y => 1 + y) (mk A g) (x z)) m.down) ⟨n + 1⟩)
+                    (strictSup fun z : x => veblen (fun y => 1 + y) (mk A g) (x z)) m.down) ⟨n + 1⟩)
             _ ≤ veblen (fun y => 1 + y) (mk A g) x := by
                 rw [veblen_unroll (fun y => 1 + y) (mk A g) x]
                 exact le_trans (sup_le (fun i : (mk A g).Carrier =>
                   fixOrd (veblen (fun y => 1 + y) (mk A g i))
-                    (lim fun z : x => veblen (fun y => 1 + y) (mk A g) (x z))) i) (lub_le2 _ _)
+                    (strictSup fun z : x => veblen (fun y => 1 + y) (mk A g) (x z))) i) (lub_le2 _ _)
         · exact lt_of_le_of_lt (ihx (x z) (index_lt x z) (complete_subord hx z)).ge
             (veblen_increasing onePlus_normal _ ha _ _ hx (index_lt x z))
 
@@ -139,15 +139,15 @@ theorem veblen_monotone_full {f g : Ordinal.{u} → Ordinal.{u}} (hg : ∀ x y, 
         (sup_least fun ai => ?_)
       obtain ⟨bi, hbi⟩ := le_subord hab ai
       refine le_trans ?_ (le_trans (sup_le (fun i : b => fixOrd (veblen g (b i))
-        (lim fun z : y => veblen g b (y z))) bi) (lub_le2 _ _))
+        (strictSup fun z : y => veblen g b (y z))) bi) (lub_le2 _ _))
       refine sup_monotone fun ⟨m⟩ => ?_
-      show iterF (veblen f (a ai)) (lim fun z : x => veblen f a (x z)) m ≤
-        iterF (veblen g (b bi)) (lim fun z : y => veblen g b (y z)) m
+      show iterF (veblen f (a ai)) (strictSup fun z : x => veblen f a (x z)) m ≤
+        iterF (veblen g (b bi)) (strictSup fun z : y => veblen g b (y z)) m
       induction m with
       | zero =>
         exact le_intro fun xi =>
           let ⟨yi, h⟩ := le_subord hxy xi
-          lt_intro (show (lim fun z : y => veblen g b (y z)).Carrier from yi)
+          lt_intro (show (strictSup fun z : y => veblen g b (y z)).Carrier from yi)
             (ihy (y yi) (index_lt y yi) a (x xi) hab h)
       | succ m ih => exact ihb (b bi) (index_lt b bi) _ _ _ hbi ih
 
@@ -162,13 +162,13 @@ theorem veblen_monotone_func {f g : Ordinal.{u} → Ordinal.{u}} (hf : NormalFun
       refine lub_least (le_trans (h x hx) (lub_le1 _ _)) (le_trans (sup_monotone fun i =>
         sup_monotone fun ⟨n⟩ => ?_) (lub_le2 _ _))
       have hki := complete_subord ha i
-      show iterF (veblen f (k i)) (lim fun z : x => veblen f (mk A k) (x z)) n ≤
-        iterF (veblen g (k i)) (lim fun z : x => veblen g (mk A k) (x z)) n
+      show iterF (veblen f (k i)) (strictSup fun z : x => veblen f (mk A k) (x z)) n ≤
+        iterF (veblen g (k i)) (strictSup fun z : x => veblen g (mk A k) (x z)) n
       induction n with
-      | zero => exact lim_monotone fun z => ihx (x z) (index_lt x z) (complete_subord hx z)
+      | zero => exact strict_sup_monotone fun z => ihx (x z) (index_lt x z) (complete_subord hx z)
       | succ n ih =>
         exact le_trans (veblen_monotone_func hf hg h (k i) _ hki
-            (iterF_complete n _ (lim_veblen_complete hf ha hx)
+            (iterF_complete n _ (strict_sup_veblen_complete hf ha hx)
               (fun z hz => veblen_complete hf hf.complete (k i) hki z hz)))
           (veblen_monotone hg.monotone (k i) _ _ ih)
 

@@ -68,7 +68,7 @@ Section relational_game.
 
     Lemma bnd_lt_top a : bnd Rx Hx a < wf_ord Rx Hx.
     Proof.
-      rewrite bnd_eq. unfold wf_ord. apply (limit_lt _ (wf_ord_elt X Rx Hx)).
+      rewrite bnd_eq. unfold wf_ord. apply (strict_sup_lt _ (wf_ord_elt X Rx Hx)).
     Qed.
 
     Lemma meet_le_top l : meet Rx Hx l ≤ wf_ord Rx Hx.
@@ -112,7 +112,7 @@ Section relational_game.
         rewrite bnd_eq. split.
         + apply glb_le1.
         + apply glb_greatest; [reflexivity|].
-          apply ord_lt_le. apply (limit_lt _ (wf_ord_elt X Rx Hx)).
+          apply ord_lt_le. apply (strict_sup_lt _ (wf_ord_elt X Rx Hx)).
       - destruct u as [c u]. destruct (IH u) as [j Hj].
         revert j Hj. generalize (meet Rx Hx l) as y. intros [Y g] j Hj.
         rewrite glb_unfold. exists (c, j). simpl in *. rewrite Hj. rewrite bnd_eq. reflexivity.
@@ -125,7 +125,7 @@ Section relational_game.
       - exists i. simpl.
         rewrite bnd_eq. split.
         + apply glb_greatest; [reflexivity|].
-          apply ord_lt_le. apply (limit_lt _ (wf_ord_elt X Rx Hx)).
+          apply ord_lt_le. apply (strict_sup_lt _ (wf_ord_elt X Rx Hx)).
         + apply glb_le1.
       - revert i IH. generalize (meet Rx Hx l) as y. intros [Y g] i IH. revert i. rewrite glb_unfold. intros [c j].
         destruct (IH j) as [u Hu].
@@ -294,13 +294,13 @@ Section relational_game.
   Proof.
     rewrite nmul_rk. change [(wf_ord R HR, wf_ord S HS)] with (denote groot).
     unfold wf_ord. split.
-    - apply limit_least. intro x. rewrite gstepP_rank.
+    - apply strict_sup_least. intro x. rewrite gstepP_rank.
       apply posn_rk. apply (proj2_sig x).
     - apply ord_le_intro. intros i Hi.
       destruct (rk_lt_move _ _ Hi) as [m Hm].
       set (x := exist posn (rcut (rmvpt groot m) groot) (t_step _ _ _ _ (ex_intro _ m eq_refl))).
       rewrite Hm. apply ord_le_lt_trans with (wf_ord_elt _ gstepP gstepP_wf x).
       + rewrite gstepP_rank. reflexivity.
-      + apply (limit_lt _ (wf_ord_elt _ gstepP gstepP_wf)).
+      + apply (strict_sup_lt _ (wf_ord_elt _ gstepP gstepP_wf)).
   Qed.
 End relational_game.

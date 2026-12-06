@@ -6,7 +6,7 @@ import ConstructiveOrdinals.Tactic.OrdRewrite
 /-!
 # Basic ordinal operators
 
-Port of `Ordinal/Operators.v`: zero, successor, limits, suprema, binary and
+Port of `Ordinal/Operators.v`: zero, successor, strict suprema, suprema, binary and
 infinitary infima, ω, predecessor, and *complete* ordinals.
 -/
 
@@ -36,8 +36,9 @@ def ofNat : Nat → Ordinal.{u}
 `Number Notation Ord ... (via nat mapping [zeroOrd => O, succOrd => S])`. -/
 instance (n : Nat) : OfNat Ordinal.{u} n := ⟨ofNat n⟩
 
-/-- Limit ordinals, with the index type implicit. Rocq: `Operators.limOrd`. -/
-def lim {A : Type u} (f : A → Ordinal.{u}) : Ordinal.{u} := mk A f
+/-- The strict supremum of a family: the least ordinal strictly above every member, with the
+index type implicit. It need not be a limit ordinal. Rocq: `Operators.strictSupOrd`. -/
+def strictSup {A : Type u} (f : A → Ordinal.{u}) : Ordinal.{u} := mk A f
 
 /-- The binary upper bound of two ordinals, indexed by the sum of their
 index types. Rocq: `Operators.lubOrd`. -/
@@ -76,7 +77,7 @@ informative (in `Type` rather than `Prop`), no choice principle would be
 needed. Rocq: `Operators.infOrd`. -/
 def inf (A : Type u) (i : A) (f : A → Ordinal.{u}) : Ordinal.{u} := infLoop (f i) A f
 
-/-- The limit of all the finite ordinals: ω, the smallest limit ordinal.
+/-- The strict supremum of all the finite ordinals: ω, the smallest limit ordinal.
 Rocq: `Operators.ω`. -/
 def omega : Ordinal.{u} := mk (ULift Nat) fun n => ofNat n.down
 
@@ -131,8 +132,8 @@ theorem ofNat_succ (n : Nat) : ofNat.{u} (n + 1) = succ (ofNat n) := rfl
 theorem sup_unfold {A : Type u} (f : A → Ordinal.{u}) :
     sup f = mk (Σ a, (f a).Carrier) fun p => f p.1 p.2 := rfl
 
-/-- Rocq: `Operators.limit_unfold`. -/
-theorem limit_unfold {A : Type u} (f : A → Ordinal.{u}) : lim f = mk A f := rfl
+/-- Rocq: `Operators.strict_sup_unfold`. -/
+theorem strict_sup_unfold {A : Type u} (f : A → Ordinal.{u}) : strictSup f = mk A f := rfl
 
 /-- Rocq: `Operators.pred_unfold`. -/
 theorem pred_unfold (x : Ordinal.{u}) : pred x = sup x.size := rfl
@@ -283,65 +284,65 @@ theorem sup_congr {A : Type u} {f g : A → Ordinal.{u}} (h : ∀ a, f a ≈ g a
     sup f ≈ sup g :=
   equiv_intro (sup_monotone fun a => (h a).le) (sup_monotone fun a => (h a).ge)
 
-/-! ## Limits -/
+/-! ## Strict suprema -/
 
-/-- The limit is strictly above every ordinal in the family.
-Rocq: `Operators.limit_lt`. -/
+/-- The strict supremum is strictly above every ordinal in the family.
+Rocq: `Operators.strict_sup_lt`. -/
 @[ord_hint]
-theorem limit_lt {A : Type u} (f : A → Ordinal.{u}) (i : A) : f i < lim f :=
-  lt_intro (show (lim f).Carrier from i) (le_refl _)
+theorem strict_sup_lt {A : Type u} (f : A → Ordinal.{u}) (i : A) : f i < strictSup f :=
+  lt_intro (show (strictSup f).Carrier from i) (le_refl _)
 
-/-- The limit is the least ordinal strictly above every member of the family.
-Rocq: `Operators.limit_least`. -/
-theorem limit_least {A : Type u} {f : A → Ordinal.{u}} {z : Ordinal.{u}} (h : ∀ i, f i < z) :
-    lim f ≤ z :=
+/-- The strict supremum is the least ordinal strictly above every member of the family.
+Rocq: `Operators.strict_sup_least`. -/
+theorem strict_sup_least {A : Type u} {f : A → Ordinal.{u}} {z : Ordinal.{u}} (h : ∀ i, f i < z) :
+    strictSup f ≤ z :=
   le_intro h
 
-/-! Supremum and limit are closely related. We always have
-`sup f ≤ lim f ≤ succ (sup f)` and `lim f ≈ sup (succ ∘ f)`. When `f` is an
-ascending family, `lim f ≈ sup f`; when it has a maximal element,
-`lim f ≈ succ (sup f)`. -/
+/-! Supremum and strict supremum are closely related. We always have
+`sup f ≤ strictSup f ≤ succ (sup f)` and `strictSup f ≈ sup (succ ∘ f)`. When `f` is an
+ascending family, `strictSup f ≈ sup f`; when it has a maximal element,
+`strictSup f ≈ succ (sup f)`. -/
 
-/-- Rocq: `Operators.sup_lim`. -/
-theorem sup_lim {A : Type u} (f : A → Ordinal.{u}) : sup f ≤ lim f :=
-  sup_least fun a => le_of_lt (limit_lt f a)
+/-- Rocq: `Operators.sup_strict_sup`. -/
+theorem sup_strict_sup {A : Type u} (f : A → Ordinal.{u}) : sup f ≤ strictSup f :=
+  sup_least fun a => le_of_lt (strict_sup_lt f a)
 
-/-- Rocq: `Operators.lim_sup`. -/
-theorem lim_sup {A : Type u} (f : A → Ordinal.{u}) : lim f ≤ succ (sup f) :=
-  limit_least fun a => lt_of_le_of_lt (sup_le f a) (succ_lt _)
+/-- Rocq: `Operators.strict_sup_sup`. -/
+theorem strict_sup_sup {A : Type u} (f : A → Ordinal.{u}) : strictSup f ≤ succ (sup f) :=
+  strict_sup_least fun a => lt_of_le_of_lt (sup_le f a) (succ_lt _)
 
-/-- Rocq: `Operators.sup_succ_lim`. -/
-theorem sup_succ_lim {A : Type u} (f : A → Ordinal.{u}) :
-    lim f ≈ sup fun a => succ (f a) := by
-  refine equiv_intro (limit_least fun i => ?_) (sup_least fun a => succ_least (limit_lt f a))
+/-- Rocq: `Operators.sup_succ_strict_sup`. -/
+theorem sup_succ_strict_sup {A : Type u} (f : A → Ordinal.{u}) :
+    strictSup f ≈ sup fun a => succ (f a) := by
+  refine equiv_intro (strict_sup_least fun i => ?_) (sup_least fun a => succ_least (strict_sup_lt f a))
   ord_rw [← sup_le (fun a => succ (f a)) i]
   exact succ_lt (f i)
 
-/-- Rocq: `Operators.ascending_sup_lim`. -/
-theorem ascending_sup_lim {A : Type u} {f : A → Ordinal.{u}} (hasc : AscendingSet A f) :
-    lim f ≈ sup f :=
+/-- Rocq: `Operators.ascending_sup_strict_sup`. -/
+theorem ascending_sup_strict_sup {A : Type u} {f : A → Ordinal.{u}} (hasc : AscendingSet A f) :
+    strictSup f ≈ sup f :=
   equiv_intro
-    (limit_least fun a =>
+    (strict_sup_least fun a =>
       let ⟨a', h⟩ := hasc a
       lt_of_lt_of_le h (sup_le f a'))
-    (sup_lim f)
+    (sup_strict_sup f)
 
-/-- Rocq: `Operators.succ_sup_lim`. -/
-theorem succ_sup_lim {A : Type u} {f : A → Ordinal.{u}} (hmax : HasMaxElement A f) :
-    lim f ≈ succ (sup f) :=
-  equiv_intro (lim_sup f)
-    (succ_least (let ⟨i, hi⟩ := hmax; lt_intro (show (lim f).Carrier from i) (sup_least hi)))
+/-- Rocq: `Operators.succ_sup_strict_sup`. -/
+theorem succ_sup_strict_sup {A : Type u} {f : A → Ordinal.{u}} (hmax : HasMaxElement A f) :
+    strictSup f ≈ succ (sup f) :=
+  equiv_intro (strict_sup_sup f)
+    (succ_least (let ⟨i, hi⟩ := hmax; lt_intro (show (strictSup f).Carrier from i) (sup_least hi)))
 
-/-- Rocq: `Operators.lim_ord_le_morphism`. -/
+/-- Rocq: `Operators.strict_sup_ord_le_morphism`. -/
 @[ord_mono]
-theorem lim_monotone {A : Type u} {f g : A → Ordinal.{u}} (h : ∀ a, f a ≤ g a) :
-    lim f ≤ lim g :=
-  limit_least fun a => lt_of_le_of_lt (h a) (limit_lt g a)
+theorem strict_sup_monotone {A : Type u} {f g : A → Ordinal.{u}} (h : ∀ a, f a ≤ g a) :
+    strictSup f ≤ strictSup g :=
+  strict_sup_least fun a => lt_of_le_of_lt (h a) (strict_sup_lt g a)
 
-/-- Rocq: `Operators.lim_ord_eq_morphism`. -/
-theorem lim_congr {A : Type u} {f g : A → Ordinal.{u}} (h : ∀ a, f a ≈ g a) :
-    lim f ≈ lim g :=
-  equiv_intro (lim_monotone fun a => (h a).le) (lim_monotone fun a => (h a).ge)
+/-- Rocq: `Operators.strict_sup_ord_eq_morphism`. -/
+theorem strict_sup_congr {A : Type u} {f g : A → Ordinal.{u}} (h : ∀ a, f a ≈ g a) :
+    strictSup f ≈ strictSup g :=
+  equiv_intro (strict_sup_monotone fun a => (h a).le) (strict_sup_monotone fun a => (h a).ge)
 
 /-! ## Infima
 
@@ -492,9 +493,9 @@ theorem isLimit_iff (x : Ordinal.{u}) :
 
 /-- Rocq: `Operators.limit_boundedSup`. -/
 theorem limit_boundedSup {β : Ordinal.{u}} (h : IsLimit β) : β ≈ boundedSup β fun a => a := by
-  have e₁ : lim β.size = β := mk_eta β
+  have e₁ : strictSup β.size = β := mk_eta β
   have e₂ : sup β.size = boundedSup β fun a => a := rfl
-  have h' := ascending_sup_lim (f := β.size) h.2
+  have h' := ascending_sup_strict_sup (f := β.size) h.2
   rw [e₁, e₂] at h'
   exact h'
 
@@ -743,9 +744,9 @@ theorem lub_complete2 {x y : Ordinal.{u}} (hxy : x ≤ y) (hx : Complete x) (hy 
     | .inl a => exact complete_subord hx a
     | .inr b => exact hy₃ b
 
-/-- Rocq: `Operators.lim_complete`. -/
-theorem lim_complete {A : Type u} {f : A → Ordinal.{u}} (h₁ : ∀ a, Complete (f a))
-    (h₂ : Directed A f) (h₃ : Nonempty A ∨ ¬Nonempty A) : Complete (lim f) :=
+/-- Rocq: `Operators.strict_sup_complete`. -/
+theorem strict_sup_complete {A : Type u} {f : A → Ordinal.{u}} (h₁ : ∀ a, Complete (f a))
+    (h₂ : Directed A f) (h₃ : Nonempty A ∨ ¬Nonempty A) : Complete (strictSup f) :=
   Complete.intro h₂ h₃ h₁
 
 /-- Rocq: `Operators.sup_complete`. -/

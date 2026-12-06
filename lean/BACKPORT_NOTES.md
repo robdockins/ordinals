@@ -183,7 +183,7 @@ Prove it by well-founded induction on `α`, inside the given `β`.
   exactly the induction hypothesis for `α y < α`.
 
 This leaves only the base case,
-`lim (fun z => veblen f α (veblen f β x z)) ≤ veblen f β x`. That follows from
+`strictSup (fun z => veblen f α (veblen f β x z)) ≤ veblen f β x`. That follows from
 `veblen_lt_lemma` plus one use of directedness, as in the original.
 
 The original proves the `sup` part by induction on the iteration count, with
@@ -193,8 +193,8 @@ needed.
 ### Repeated completeness side conditions
 Two facts are rebuilt inline about ten times. Each could be a lemma:
 
-- `complete β -> complete x -> complete (limOrd (fun i => veblen f β (x i)))`
-  (Lean: `lim_veblen_complete`)
+- `complete β -> complete x -> complete (strictSupOrd (fun i => veblen f β (x i)))`
+  (Lean: `strict_sup_veblen_complete`)
 - `complete x -> complete (ord x (fun b => enum_fixpoints f (x b)))`
   (Lean: `enumFixpoints_base_complete`)
 

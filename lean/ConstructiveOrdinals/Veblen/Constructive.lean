@@ -88,10 +88,10 @@ theorem normal_inflationary (hf : NormalFunction f) : ∀ x : Ordinal.{u}, Compl
     lt_of_le_of_lt (normal_inflationary hf (g i) (complete_subord hc i))
       (hf.increasing _ _ hc (index_lt (mk X g) i))
 
-/-- Rocq: `VeblenCon.lim_normal_complete`. -/
-theorem lim_normal_complete (x : Ordinal.{u}) (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f)
-    (hx : Complete x) : Complete (lim fun i : x => f (x i)) :=
-  lim_complete (fun i => hf.complete _ (complete_subord hx i))
+/-- Rocq: `VeblenCon.strict_sup_normal_complete`. -/
+theorem strict_sup_normal_complete (x : Ordinal.{u}) (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f)
+    (hx : Complete x) : Complete (strictSup fun i : x => f (x i)) :=
+  strict_sup_complete (fun i => hf.complete _ (complete_subord hx i))
     (directed_monotone x _ (fun _ _ h => hf.monotone _ _ h) hx) hx.elim.2.1
 
 /-- Rocq: `VeblenCon.addOrd_normal`. -/
@@ -221,7 +221,7 @@ theorem normal_fix_congr (hf : NormalFunction f) {x y : Ordinal.{u}} (h : x ≈ 
 /-- The base of `enumFixpoints f x` is complete when `x` is. -/
 theorem enumFixpoints_base_complete (hf : NormalFunction f) {x : Ordinal.{u}} (hx : Complete x) :
     Complete (mk x.Carrier fun b => enumFixpoints f (x b)) :=
-  lim_complete
+  strict_sup_complete
     (fun b => enumFixpoints_complete (normal_inflationary hf) hf.monotone hf.complete _
       (complete_subord hx b))
     (fun b₁ b₂ =>
@@ -346,12 +346,12 @@ theorem veblen_inflationary (β x : Ordinal.{u}) (hx : Complete x) : x ≤ veble
 
 /-- `f y` is below each fixpoint iteration used in unrolling `veblen f β y`. -/
 theorem f_le_fixOrd_veblen {y : Ordinal.{u}} (hy : Complete y) (β γ : Ordinal.{u}) :
-    f y ≤ fixOrd (veblen f γ) (lim fun z : y => veblen f β (y z)) :=
+    f y ≤ fixOrd (veblen f γ) (strictSup fun z : y => veblen f β (y z)) :=
   le_trans (hf.monotone _ _ (le_intro fun z =>
-      lt_intro (show (lim fun z : y => veblen f β (y z)).Carrier from z)
+      lt_intro (show (strictSup fun z : y => veblen f β (y z)).Carrier from z)
         (veblen_inflationary hf β (y z) (complete_subord hy z))))
     (le_trans (f_le_veblen γ _) (sup_le (fun n : ULift.{u} Nat =>
-      iterF (veblen f γ) (lim fun z : y => veblen f β (y z)) n.down) ⟨1⟩))
+      iterF (veblen f γ) (strictSup fun z : y => veblen f β (y z)) n.down) ⟨1⟩))
 
 /-- Rocq: `VeblenCon.veblen_complete`. -/
 theorem veblen_complete (hfc : ∀ x, Complete x → Complete (f x)) (β : Ordinal.{u}) :
@@ -362,14 +362,14 @@ theorem veblen_complete (hfc : ∀ x, Complete x → Complete (f x)) (β : Ordin
     induction x using ltRec with
     | ind x ihx =>
       intro hx
-      have hL : Complete (lim fun z : x => veblen f β (x z)) :=
-        lim_complete (fun z => ihx (x z) (index_lt x z) (complete_subord hx z))
+      have hL : Complete (strictSup fun z : x => veblen f β (x z)) :=
+        strict_sup_complete (fun z => ihx (x z) (index_lt x z) (complete_subord hx z))
           (fun z₁ z₂ =>
             let ⟨z', h₁, h₂⟩ := complete_directed hx z₁ z₂
             ⟨z', veblen_monotone hf.monotone β _ _ h₁, veblen_monotone hf.monotone β _ _ h₂⟩)
           hx.elim.2.1
       have hsup : Complete (sup fun i : β => fixOrd (veblen f (β i))
-          (lim fun z : x => veblen f β (x z))) := by
+          (strictSup fun z : x => veblen f β (x z))) := by
         refine sup_complete (fun i => normal_fix_complete _ hL
             (fun z hz => veblen_inflationary hf (β i) z hz) (veblen_monotone hf.monotone (β i))
             (fun z hz => ihβ (β i) (index_lt β i) (complete_subord hβ i) z hz))
@@ -391,17 +391,17 @@ theorem veblen_complete (hfc : ∀ x, Complete x → Complete (f x)) (β : Ordin
       | .inr h₀ =>
         obtain ⟨b, _⟩ := lt_elim h₀
         exact lub_complete2 (le_trans (f_le_fixOrd_veblen hf hx β (β b))
-          (sup_le (fun i : β => fixOrd (veblen f (β i)) (lim fun z : x => veblen f β (x z))) b))
+          (sup_le (fun i : β => fixOrd (veblen f (β i)) (strictSup fun z : x => veblen f β (x z))) b))
           (hfc x hx) hsup
 
 /-- Rocq: `VeblenCon.veblen_unroll_nonzero`. -/
 theorem veblen_unroll_nonzero (β y : Ordinal.{u}) (hy : Complete y) (h₀ : 0 < β) :
     veblen f β y ≈
-      boundedSup β fun α => fixOrd (veblen f α) (lim fun x : y => veblen f β (y x)) := by
+      boundedSup β fun α => fixOrd (veblen f α) (strictSup fun x : y => veblen f β (y x)) := by
   obtain ⟨b, _⟩ := lt_elim h₀
   rw [veblen_unroll]
   exact equiv_intro (lub_least (le_trans (f_le_fixOrd_veblen hf hy β (β b))
-      (sup_le (fun i : β => fixOrd (veblen f (β i)) (lim fun x : y => veblen f β (y x))) b))
+      (sup_le (fun i : β => fixOrd (veblen f (β i)) (strictSup fun x : y => veblen f β (y x))) b))
       (le_refl _))
     (lub_le2 _ _)
 
@@ -419,9 +419,9 @@ theorem veblen_increasing_nonzero (β : Ordinal.{u}) (h₀ : 0 < β) (x y : Ordi
   obtain ⟨q, hq⟩ := lt_elim h
   refine lt_of_le_of_lt (veblen_monotone hf.monotone β _ _ hq) ?_
   rw [veblen_unroll f β y]
-  refine lt_of_lt_of_le (limit_lt (fun z : y => veblen f β (y z)) q)
+  refine lt_of_lt_of_le (strict_sup_lt (fun z : y => veblen f β (y z)) q)
     (le_trans (fixOrd_above (veblen f (β b)) _) (le_trans ?_ (lub_le2 _ _)))
-  exact sup_le (fun i : β => fixOrd (veblen f (β i)) (lim fun z : y => veblen f β (y z))) b
+  exact sup_le (fun i : β => fixOrd (veblen f (β i)) (strictSup fun z : y => veblen f β (y z))) b
 
 /-- Rocq: `VeblenCon.veblen_increasing`. -/
 theorem veblen_increasing (β : Ordinal.{u}) (hβ : Complete β) (x y : Ordinal.{u}) (hy : Complete y)
@@ -436,7 +436,7 @@ theorem veblen_increasing (β : Ordinal.{u}) (hβ : Complete β) (x y : Ordinal.
 /-- Rocq: `VeblenCon.veblen_lt_lemma`. -/
 theorem veblen_lt_lemma (β : Ordinal.{u}) (h₀ : 0 < β) (x q : Ordinal.{u}) (hx : Complete x)
     (h : q < veblen f β x) :
-    ∃ a, a < β ∧ ∃ n, q < iterF (veblen f a) (lim fun i : x => veblen f β (x i)) n := by
+    ∃ a, a < β ∧ ∃ n, q < iterF (veblen f a) (strictSup fun i : x => veblen f β (x i)) n := by
   obtain ⟨b, hb⟩ := sup_lt (lt_of_lt_of_le h (veblen_unroll_nonzero hf β x hx h₀).le)
   obtain ⟨n, hn⟩ := sup_lt hb
   exact ⟨β b, index_lt β b, n.down, hn⟩
@@ -450,10 +450,10 @@ theorem veblen_normal_of_cont {β : Ordinal.{u}} (hβ : Complete β)
   complete := veblen_complete hf hf.complete β hβ
   nonzero := veblen_nonzero hf β
 
-/-- `lim (fun i => veblen f β (x i))` is complete. -/
-theorem lim_veblen_complete {β x : Ordinal.{u}} (hβ : Complete β) (hx : Complete x) :
-    Complete (lim fun i : x => veblen f β (x i)) :=
-  lim_complete (fun i => veblen_complete hf hf.complete β hβ _ (complete_subord hx i))
+/-- `strictSup (fun i => veblen f β (x i))` is complete. -/
+theorem strict_sup_veblen_complete {β x : Ordinal.{u}} (hβ : Complete β) (hx : Complete x) :
+    Complete (strictSup fun i : x => veblen f β (x i)) :=
+  strict_sup_complete (fun i => veblen_complete hf hf.complete β hβ _ (complete_subord hx i))
     (fun i j =>
       let ⟨k, h₁, h₂⟩ := complete_directed hx i j
       ⟨k, veblen_monotone hf.monotone β _ _ h₁, veblen_monotone hf.monotone β _ _ h₂⟩)
@@ -467,7 +467,7 @@ theorem veblen_fixpoints_aux (β : Ordinal.{u}) (hβ : Complete β)
   | ind α ihα =>
     intro x hαβ hα hx
     have h₀ : 0 < β := lt_of_le_of_lt (zero_least α) hαβ
-    have hL := lim_veblen_complete hf hβ hx
+    have hL := strict_sup_veblen_complete hf hβ hx
     have hV := veblen_unroll_nonzero hf β x hx h₀
     have hnorm : ∀ b : β.Carrier, NormalFunction (veblen f (β b)) := fun b =>
       veblen_normal_of_cont hf (complete_subord hβ b) (hcont _ (index_lt β b) (complete_subord hβ b))
@@ -494,20 +494,20 @@ theorem veblen_fixpoints_aux (β : Ordinal.{u}) (hβ : Complete β)
       obtain ⟨b₁, hb₁⟩ := lt_elim hαβ
       obtain ⟨b₂, hb₂⟩ := lt_elim ha'
       obtain ⟨w, hw₁, hw₂⟩ := complete_directed hβ b₁ b₂
-      have hiter : veblen f β x z < iterF (veblen f (β w)) (lim fun i : x => veblen f β (x i)) n :=
+      have hiter : veblen f β x z < iterF (veblen f (β w)) (strictSup fun i : x => veblen f β (x i)) n :=
         lt_of_lt_of_le hn (iterF_monotone_func
           (fun q => veblen_monotone_first hf.monotone _ _ q (le_trans hb₂ hw₂))
           (veblen_monotone hf.monotone _) n _)
       calc veblen f α (veblen f β x z)
-          < veblen f α (iterF (veblen f (β w)) (lim fun i : x => veblen f β (x i)) n) :=
+          < veblen f α (iterF (veblen f (β w)) (strictSup fun i : x => veblen f β (x i)) n) :=
             veblen_increasing_nonzero hf α (lt_intro y (zero_least _)) _ _ hiter
-        _ ≤ iterF (veblen f (β w)) (lim fun i : x => veblen f β (x i)) (n + 1) :=
+        _ ≤ iterF (veblen f (β w)) (strictSup fun i : x => veblen f β (x i)) (n + 1) :=
             veblen_monotone_first hf.monotone _ _ _ (le_trans hb₁ hw₁)
-        _ ≤ fixOrd (veblen f (β w)) (lim fun i : x => veblen f β (x i)) :=
+        _ ≤ fixOrd (veblen f (β w)) (strictSup fun i : x => veblen f β (x i)) :=
             sup_le (fun m : ULift.{u} Nat =>
-              iterF (veblen f (β w)) (lim fun i : x => veblen f β (x i)) m.down) ⟨n + 1⟩
+              iterF (veblen f (β w)) (strictSup fun i : x => veblen f β (x i)) m.down) ⟨n + 1⟩
         _ ≤ veblen f β x := le_trans (sup_le (fun b : β =>
-              fixOrd (veblen f (β b)) (lim fun i : x => veblen f β (x i))) w) hV.ge
+              fixOrd (veblen f (β b)) (strictSup fun i : x => veblen f β (x i))) w) hV.ge
 
 /-- Rocq: `VeblenCon.veblen_continuous`. -/
 theorem veblen_continuous (β : Ordinal.{u}) : Complete β → ScottContinuous (veblen f β) := by
@@ -547,7 +547,7 @@ theorem veblen_continuous_first : StronglyContinuous fun β => veblen f β 0 := 
   refine le_trans ?_ (sup_le (fun i => veblen f (g i) 0) p.1)
   rw [veblen_unroll f (g p.1)]
   refine le_trans ?_ (le_trans (sup_le (fun α : g p.1 => fixOrd (veblen f (g p.1 α))
-    (lim fun x : (0 : Ordinal.{u}).Carrier => veblen f (g p.1) ((0 : Ordinal.{u}) x))) p.2) (lub_le2 _ _))
+    (strictSup fun x : (0 : Ordinal.{u}).Carrier => veblen f (g p.1) ((0 : Ordinal.{u}) x))) p.2) (lub_le2 _ _))
   exact fixOrd_monotone (veblen_monotone hf.monotone _) (le_intro fun a => PEmpty.elim a)
 
 /-- Rocq: `VeblenCon.veblen_normal`. -/
@@ -559,17 +559,17 @@ theorem veblen_normal (β : Ordinal.{u}) (hβ : Complete β) : NormalFunction (v
 theorem veblen_increasing_first (a β : Ordinal.{u}) (hβ : Complete β) (h : a < β) :
     veblen f a 0 < veblen f β 0 := by
   obtain ⟨b, hb⟩ := lt_elim h
-  have hL0 : Complete (lim fun z : (0 : Ordinal.{u}).Carrier => veblen f β ((0 : Ordinal.{u}) z)) :=
-    lim_complete (fun z => PEmpty.elim z) (fun z => PEmpty.elim z) (.inr fun ⟨z⟩ => PEmpty.elim z)
+  have hL0 : Complete (strictSup fun z : (0 : Ordinal.{u}).Carrier => veblen f β ((0 : Ordinal.{u}) z)) :=
+    strict_sup_complete (fun z => PEmpty.elim z) (fun z => PEmpty.elim z) (.inr fun ⟨z⟩ => PEmpty.elim z)
   refine lt_of_le_of_lt (veblen_monotone_first hf.monotone _ _ 0 hb) ?_
   refine lt_of_lt_of_le (veblen_increasing hf _ (complete_subord hβ b) _ _
     (veblen_complete hf hf.complete _ (complete_subord hβ b) _ hL0) (veblen_nonzero hf _ _)) ?_
   rw [veblen_unroll f β]
   refine le_trans ?_ (lub_le2 _ _)
   refine le_trans ?_ (sup_le (fun i : β => fixOrd (veblen f (β i))
-    (lim fun z : (0 : Ordinal.{u}).Carrier => veblen f β ((0 : Ordinal.{u}) z))) b)
+    (strictSup fun z : (0 : Ordinal.{u}).Carrier => veblen f β ((0 : Ordinal.{u}) z))) b)
   exact sup_le (fun n : ULift.{u} Nat => iterF (veblen f (β b))
-    (lim fun z : (0 : Ordinal.{u}).Carrier => veblen f β ((0 : Ordinal.{u}) z)) n.down) ⟨2⟩
+    (strictSup fun z : (0 : Ordinal.{u}).Carrier => veblen f β ((0 : Ordinal.{u}) z)) n.down) ⟨2⟩
 
 /-- Rocq: `VeblenCon.veblen_first_normal`. -/
 @[ord_hint]
@@ -602,10 +602,10 @@ theorem veblen_succ (a : Ordinal.{u}) : ∀ x : Ordinal.{u}, Complete a →
       exact sup_le (fun n : ULift.{u} Nat =>
         iterF (veblen f a) (mk X fun z => enumFixpoints (veblen f a) (g z)) n.down) ⟨1⟩
     · refine le_trans (fixOrd_monotone hm (le_intro fun z =>
-        lt_intro (show (lim fun z : (mk X g).Carrier => veblen f (succ a) (mk X g z)).Carrier from z)
+        lt_intro (show (strictSup fun z : (mk X g).Carrier => veblen f (succ a) (mk X g z)).Carrier from z)
           (veblen_succ a (g z) ha).ge)) (le_trans ?_ (lub_le2 _ _))
       exact sup_le (fun i : (succ a).Carrier => fixOrd (veblen f (succ a i))
-        (lim fun z : (mk X g).Carrier => veblen f (succ a) (mk X g z))) PUnit.unit
+        (strictSup fun z : (mk X g).Carrier => veblen f (succ a) (mk X g z))) PUnit.unit
 
 /-- An iteration bound used for limit levels: if `α < α'` (both complete,
 indices of `β`), then `fixOrd (veblen f α) base ≤ veblen f α' y` whenever
@@ -629,10 +629,10 @@ theorem veblen_limit_zero (β : Ordinal.{u}) (hl : IsLimit β) (hβ : Complete �
       zero_complete hb' (le_intro fun a => PEmpty.elim a)) (sup_le (fun i : β => veblen f (β i) 0) b')
   · refine le_trans ?_ (lub_le2 _ _)
     refine le_trans ?_ (sup_le (fun i : β => fixOrd (veblen f (β i))
-      (lim fun x : (0 : Ordinal.{u}).Carrier => veblen f β ((0 : Ordinal.{u}) x))) b)
+      (strictSup fun x : (0 : Ordinal.{u}).Carrier => veblen f β ((0 : Ordinal.{u}) x))) b)
     exact le_trans (veblen_monotone hf.monotone _ _ _ (zero_least _))
       (sup_le (fun n : ULift.{u} Nat => iterF (veblen f (β b))
-        (lim fun x : (0 : Ordinal.{u}).Carrier => veblen f β ((0 : Ordinal.{u}) x)) n.down) ⟨1⟩)
+        (strictSup fun x : (0 : Ordinal.{u}).Carrier => veblen f β ((0 : Ordinal.{u}) x)) n.down) ⟨1⟩)
 
 /-- Rocq: `VeblenCon.veblen_limit_succ`. -/
 theorem veblen_limit_succ (β x : Ordinal.{u}) (hl : IsLimit β) (hβ : Complete β) (hx : Complete x) :
@@ -649,9 +649,9 @@ theorem veblen_limit_succ (β x : Ordinal.{u}) (hl : IsLimit β) (hβ : Complete
       (veblen_inflationary hf _ _ hS)) (sup_le (fun i : β => veblen f (β i) (succ (veblen f β x))) b')
   · refine le_trans ?_ (lub_le2 _ _)
     refine le_trans ?_ (sup_le (fun i : β => fixOrd (veblen f (β i))
-      (lim fun z : (succ x).Carrier => veblen f β (succ x z))) b)
+      (strictSup fun z : (succ x).Carrier => veblen f β (succ x z))) b)
     exact sup_le (fun n : ULift.{u} Nat => iterF (veblen f (β b))
-      (lim fun z : (succ x).Carrier => veblen f β (succ x z)) n.down) ⟨1⟩
+      (strictSup fun z : (succ x).Carrier => veblen f β (succ x z)) n.down) ⟨1⟩
 
 /-- Rocq: `VeblenCon.veblen_limit_limit`. -/
 theorem veblen_limit_limit (β x : Ordinal.{u}) (hlβ : IsLimit β) (hlx : IsLimit x)
@@ -666,13 +666,13 @@ theorem veblen_limit_limit (β x : Ordinal.{u}) (hlβ : IsLimit β) (hlx : IsLim
         let ⟨k, h₁, h₂⟩ := complete_directed hx i j
         ⟨k, veblen_monotone hf.monotone β _ _ h₁, veblen_monotone hf.monotone β _ _ h₂⟩)
       (.inl ⟨z₀, veblen_nonzero hf β _⟩)
-  have hLS : (lim fun z : x => veblen f β (x z)) ≤ boundedSup x fun y => veblen f β y :=
+  have hLS : (strictSup fun z : x => veblen f β (x z)) ≤ boundedSup x fun y => veblen f β y :=
     le_intro fun z =>
       let ⟨z', hz'⟩ := hascx z
       lt_of_lt_of_le (veblen_increasing_nonzero hf β hβ₀ _ _ hz')
         (sup_le (fun i : x => veblen f β (x i)) z')
-  have hSL : (boundedSup x fun y => veblen f β y) ≤ lim fun z : x => veblen f β (x z) :=
-    sup_least fun z => le_of_lt (limit_lt (fun z : x => veblen f β (x z)) z)
+  have hSL : (boundedSup x fun y => veblen f β y) ≤ strictSup fun z : x => veblen f β (x z) :=
+    sup_least fun z => le_of_lt (strict_sup_lt (fun z : x => veblen f β (x z)) z)
   rw [veblen_unroll]
   refine equiv_intro (lub_least ?_ (sup_least fun b => ?_)) (sup_least fun b => ?_)
   · refine le_trans (le_trans (hf.monotone _ _ (le_intro fun z => ?_)) (f_le_veblen (β b₀) _))
@@ -686,10 +686,10 @@ theorem veblen_limit_limit (β x : Ordinal.{u}) (hlβ : IsLimit β) (hlx : IsLim
       (sup_le (fun i : β => veblen f (β i) (boundedSup x fun y => veblen f β y)) b')
   · refine le_trans ?_ (lub_le2 _ _)
     refine le_trans ?_ (sup_le (fun i : β => fixOrd (veblen f (β i))
-      (lim fun z : x => veblen f β (x z))) b)
+      (strictSup fun z : x => veblen f β (x z))) b)
     exact le_trans (veblen_monotone hf.monotone _ _ _ hSL)
       (sup_le (fun n : ULift.{u} Nat => iterF (veblen f (β b))
-        (lim fun z : x => veblen f β (x z)) n.down) ⟨1⟩)
+        (strictSup fun z : x => veblen f β (x z)) n.down) ⟨1⟩)
 
 /-- For `β > 0`, `veblen f β` enumerates the `β`-critical ordinals.
 Rocq: `VeblenCon.veblen_enumerates_critical`. -/
@@ -775,7 +775,7 @@ theorem veblen_fixpoints_WEM
       exact le_trans (veblen_monotone powOmega_normal.monotone b _ _ ih)
         (veblen_fixpoints powOmega_normal b b' 0 hb hb' zero_complete hbb').le
   have hbase : ∀ y : Ordinal.{u},
-      lim (fun i : (0 : Ordinal.{u}).Carrier => veblen powOmega (mk _ g) ((0 : Ordinal.{u}) i)) ≤ y :=
+      strictSup (fun i : (0 : Ordinal.{u}).Carrier => veblen powOmega (mk _ g) ((0 : Ordinal.{u}) i)) ≤ y :=
     fun _ => le_intro fun i => PEmpty.elim i
   let w : Ordinal.{u} := veblen powOmega b₂ 0
   have hwc : Complete w :=

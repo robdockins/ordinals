@@ -123,7 +123,7 @@ theorem schutte_column_merge_le (c : Ordinal.{u}) : ∀ (x y a : Ordinal.{u}) (P
               exact lt_of_le_of_lt (add_zero a).ge (add_lt_add_left a hx0)
   · refine normal_fix_least (schutte_column_normal_arg (c b4) _ (complete_subord hc b4)
       (schutte_column_normal c (x a4) _ hc (complete_subord hx a4) hQ)) _ _ hV ?_ ?_
-    · exact limit_least fun i => lt_of_le_of_lt (ihy (y i) (index_lt y i) a P hP hc ha hx (complete_subord hy i))
+    · exact strict_sup_least fun i => lt_of_le_of_lt (ihy (y i) (index_lt y i) a P hP hc ha hx (complete_subord hy i))
         (schutte_column_increasing c (a + x) y (y i) P hP hc hax hy (index_lt y i))
     · have ha4 := complete_subord hx a4
       calc schutteColumn (schutteColumn (schutteColumn P c a) c (x a4)) (c b4) (schutteColumn P c (a + x) y) 0
@@ -436,7 +436,7 @@ theorem schutte_column_merge_ge (c : Ordinal.{u}) : ∀ (x y a : Ordinal.{u}) (P
     have hc0 : 0 < c := lt_of_le_of_lt (zero_least _) (index_lt c b4)
     have hN4 := schutte_column_normal c ((a + x) a4) P hc ha4 hP
     refine normal_fix_least (schutte_column_normal_arg (c b4) _ hb4 hN4) _ _ hW ?_ ?_
-    · exact limit_least fun i => lt_of_le_of_lt (ihy (y i) (index_lt y i) a P hP hc ha hx (complete_subord hy i))
+    · exact strict_sup_least fun i => lt_of_le_of_lt (ihy (y i) (index_lt y i) a P hP hc ha hx (complete_subord hy i))
         (schutte_column_increasing c x y (y i) _ hQ hc hx hy (index_lt y i))
     · match add_lt_cases' (index_lt (a + x) a4) with
       | .inl h =>
@@ -505,7 +505,7 @@ theorem low_regime_veblen (e : Ordinal.{u}) : ∀ (y d m : Ordinal.{u}),
     have hi := complete_subord he i
     have hV : Complete (ω ^ (m + e) + y) := add_complete hpme hy
     refine normal_fix_least (veblen_normal hdn (e i) hi) _ _ hV ?_ ?_
-    · exact limit_least fun j => lt_of_le_of_lt
+    · exact strict_sup_least fun j => lt_of_le_of_lt
         (ihy (y j) (index_lt y j) d m hd hm he (complete_subord hy j) he0 hmd hdm).le
         (add_lt_add_left _ (index_lt y j))
     · match complete_zeroDec hi with

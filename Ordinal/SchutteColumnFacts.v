@@ -54,7 +54,7 @@ Proof.
       apply sup_least. intros [].
       apply sup_least. intros a.
       apply normal_fix_least; auto with ord.
-      * apply limit_least; intro i.
+      * apply strict_sup_least; intro i.
         rewrite Hindx; auto with ord.
         apply veblen_increasing; auto with ord.
       * rewrite schutte_column0.
@@ -68,7 +68,7 @@ Proof.
       rewrite <- lub_le1; auto with ord.
     + apply sup_least; intro a.
       apply normal_fix_least; auto with ord.
-      * apply limit_least. intro i.
+      * apply strict_sup_least. intro i.
         rewrite <- Hindx; auto with ord.
         apply normal_increasing; auto with ord.
       * rewrite <- (schutte_column_fixpoint 1 α x f 0 a) at 2; auto with ord.
@@ -186,7 +186,7 @@ Proof.
     apply sup_least; intro b.
     apply sup_least; intro a.
     apply normal_fix_least; auto with ord.
-    apply limit_least; intros [].
+    apply strict_sup_least; intros [].
     apply H; auto with ord.
     intuition.
   - intros. split.
@@ -212,7 +212,7 @@ Proof.
     apply sup_least; intro b.
     apply sup_least; intro a.
     apply normal_fix_least; auto with ord.
-    + apply limit_least; intros [].
+    + apply strict_sup_least; intros [].
     + apply H; auto with ord.
   - split.
     { rewrite <- H.
@@ -270,7 +270,7 @@ Proof.
     * apply sup_least; intro b.
       apply sup_least; intro a.
       apply normal_fix_least; intros; auto with ord.
-      ** apply limit_least. intro i.
+      ** apply strict_sup_least. intro i.
          apply Hlt; auto with ord.
       ** apply Hfix; auto with ord.
 Qed.
@@ -415,7 +415,7 @@ Proof.
   - apply sup_least; intro b.
     apply sup_least; intros []. simpl.
     apply normal_fix_least; auto with ord.
-    { apply limit_least; intros []. }
+    { apply strict_sup_least; intros []. }
     transitivity (schutte_column f b E 0).
     { apply schutte_column_monotone_func; auto with ord.
       intros. rewrite schutte_column_arg0; auto with ord. }
@@ -482,7 +482,7 @@ Proof.
     apply sup_least; intros []; simpl.
     rewrite <- (sup_le _ _ (S i)).
     apply normal_fix_least; auto with ord.
-    + apply limit_least; intros [].
+    + apply strict_sup_least; intros [].
     + rewrite <- (schutte_column_fixpoint (natOrdSize (S i)) 1 0 f (natOrdSize i) 0) at 2; auto with ord.
       apply schutte_column_monotone_full; auto with ord.
       intros. rewrite schutte_column_arg0; auto with ord.
@@ -627,7 +627,7 @@ Proof.
     + apply sup_least; simpl. intros [].
       apply sup_least; intro a'.
       apply normal_fix_least; auto with ord.
-      * apply limit_least; intro i.
+      * apply strict_sup_least; intro i.
         rewrite Hindx; auto with ord.
         apply normal_increasing; auto with ord.
       * rewrite schutte_column_veblen; auto with ord.
@@ -642,7 +642,7 @@ Proof.
       apply normal_monotone; auto with ord. }
     apply sup_least; intros a'.
     apply normal_fix_least; auto with ord.
-    + apply limit_least; intro x'.
+    + apply strict_sup_least; intro x'.
       rewrite <- Hindx; auto with ord.
       apply normal_increasing; auto with ord.
     + rewrite <- (schutte_column_fixpoint 2 a x f 1 a') at 2; auto with ord.
@@ -670,7 +670,7 @@ Proof.
     apply normal_fix_least; auto with ord.
     + apply normal_complete; auto with ord.
       apply enum_fixpoints_normal; auto with ord.
-    + apply limit_least; intro i.
+    + apply strict_sup_least; intro i.
       rewrite Hindx; auto with ord.
       apply normal_increasing; auto with ord.
       apply enum_fixpoints_normal; auto with ord.
@@ -731,7 +731,7 @@ Lemma schutte_column_succ:
       f x ⊔
       supOrd (fun a:α =>
                 fixOrd (fun δ => schutte_column (schutte_column f (succOrd β) a) β δ 0)
-                  (limOrd (fun i:x => schutte_column f (succOrd β) α i))).
+                  (strictSupOrd (fun i:x => schutte_column f (succOrd β) α i))).
 Proof.
   intros. split.
   - destruct (complete_zeroDec α); auto.
@@ -777,7 +777,7 @@ Proof.
   - apply sup_least; intro b'.
     apply sup_least; intro a'.
     apply normal_fix_least; auto with ord.
-    + apply limit_least; intro i.
+    + apply strict_sup_least; intro i.
       rewrite Hindx; auto with ord.
       apply normal_increasing; auto with ord.
     + rewrite <- (schutte_column_fixpoint b (1+a) x (addOrd 1) b' (1+a')) at 2; auto with ord.
@@ -813,7 +813,7 @@ Proof.
       apply sup_least; intros [].
       simpl.
       apply normal_fix_least; auto with ord.
-      { apply limit_least; intros []. }
+      { apply strict_sup_least; intros []. }
       transitivity (schutte_column (expOrd ω) (natOrdSize i)
                       (schutte_column (addOrd 1) ω 1 0) 0).
       { apply schutte_column_monotone_func; auto with ord.
@@ -882,7 +882,7 @@ Proof.
                            (schutte_column (expOrd ω) (fixOrd (fun x : Ord => schutte_column (addOrd 1) x 1 0) 0) 0)
                            (sz b) δ 0) 0).
       { apply fixOrd_monotone; auto with ord.
-        apply limit_least; intros []. }
+        apply strict_sup_least; intros []. }
       transitivity (fixOrd (fun δ : Ord => schutte_column (expOrd ω) (sz b) δ 0) 0).
       { apply fixOrd_monotone_func''; auto with ord.
         intros. rewrite schutte_column_monotone_func'; auto with ord.

@@ -406,7 +406,7 @@ theorem absorb_enum (e : BIdx) (c : BSmall) (R : BIdx) (HP : BI_nf (BIC e c BIZ)
     rw [bphi_unfold _ (BI_denote (BIC e c R))]
     refine cfe_least _ onePlus_normal _ _ (bphi_fam_normal'' _ onePlus_normal _ Hgx) _ _ ?_ ?_ ?_
     · exact le_trans (onePlus_mono _ _ (le_trans (le_add_left _ _) Es.le)) (bphi_ge_f _ _ _)
-    · refine limit_least fun j => ?_
+    · refine strict_sup_least fun j => ?_
       obtain ⟨n, Hn, _, Hjn, Hny⟩ := HI_below _ _ HIy (index_lt _ j)
       have h : Φ[BIC e c R] ((BS_denote y).size j) < Φ[R] (BS_denote (BS_add (absorb_offset e c R) y)) :=
         lt_of_le_of_lt ((bphi_mono_index _ onePlus_mono _ (BI_bfam _)).1 _ _ Hjn)
@@ -431,7 +431,7 @@ theorem absorb_enum (e : BIdx) (c : BSmall) (R : BIdx) (HP : BI_nf (BIC e c BIZ)
     refine cfe_least _ onePlus_normal _ _ (bphi_fam_normal'' _ onePlus_normal _ Hgr) _ _ ?_ ?_ ?_
     · exact le_trans (onePlus_mono _ _ (le_trans Es.ge (le_trans (add_le_add (le_refl _)
         (normal_inflationary (BI_normal (BIC e c R)) _ Hyc)) Hpr))) H1'
-    · refine limit_least fun j => ?_
+    · refine strict_sup_least fun j => ?_
       have Hj : (BS_denote (BS_add (absorb_offset e c R) y)).size j < BS_denote (absorb_offset e c R) + BS_denote y :=
         lt_of_lt_of_le (index_lt _ j) Es.ge
       have h : Φ[R] ((BS_denote (BS_add (absorb_offset e c R) y)).size j) < Φ[BIC e c R] (BS_denote y) := by

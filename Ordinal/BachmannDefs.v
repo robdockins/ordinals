@@ -263,9 +263,9 @@ Section bachmann.
   Lemma bach_unroll A g C h (y:Ord) :
     bach (bnode A g C h) y =
       f y ⊔
-      supOrd (fun a => fixOrd (bach (g a)) (limOrd (fun x => bach (bnode A g C h) (y x)))) ⊔
+      supOrd (fun a => fixOrd (bach (g a)) (strictSupOrd (fun x => bach (bnode A g C h) (y x)))) ⊔
       supOrd (fun c => fixOrd (fun ξ => bach (h c ξ) 0)
-                              (limOrd (fun x => bach (bnode A g C h) (y x)))).
+                              (strictSupOrd (fun x => bach (bnode A g C h) (y x)))).
   Proof.
     destruct y; reflexivity.
   Qed.
@@ -289,9 +289,9 @@ Section bachmann.
     intros [Hm1 [Hm2 Hm3]] y z; revert y.
     induction z as [Z k Hz].
     intros [Y m] Hyz.
-    assert (Hstart : limOrd (fun i => bach (bnode A g C h) (m i)) ≤
-                     limOrd (fun j => bach (bnode A g C h) (k j))).
-    { apply limit_least; intro i.
+    assert (Hstart : strictSupOrd (fun i => bach (bnode A g C h) (m i)) ≤
+                     strictSupOrd (fun j => bach (bnode A g C h) (k j))).
+    { apply strict_sup_least; intro i.
       rewrite ord_le_unfold in Hyz.
       generalize (Hyz i); intro Hi.
       rewrite ord_lt_unfold in Hi.
@@ -332,8 +332,9 @@ Definition bsup {I:Type} (F:I -> BOrd) : BOrd :=
   bnode (sigT (fun i => bsmall (F i))) (fun p => bsmallSz (F (projT1 p)) (projT2 p))
         (sigT (fun i => bbig (F i)))   (fun p => bbigSz (F (projT1 p)) (projT2 p)).
 
-(** A single Ω-family as a node. *)
-Definition blimΩ (g:Ord -> BOrd) : BOrd := bnode False (False_rect _) unit (fun _ => g).
+(** A single Ω-family as a node: the Ω-indexed strict supremum, the analogue
+    of @strictSupOrd@ for a family indexed by @Ord@. *)
+Definition bstrictSupΩ (g:Ord -> BOrd) : BOrd := bnode False (False_rect _) unit (fun _ => g).
 
 (** Ordinary ordinals embed as trees with only small branching. *)
 Fixpoint embed (x:Ord) : BOrd :=
@@ -342,7 +343,7 @@ Fixpoint embed (x:Ord) : BOrd :=
   end.
 
 (** Ω is the node with a single Ω-family, Ω[ξ] = ξ. *)
-Definition bOmega : BOrd := blimΩ embed.
+Definition bOmega : BOrd := bstrictSupΩ embed.
 
 (** The arithmetic operations follow @addOrd@, @mulOrd@ and @expOrd@,
     with the additional rule that an Ω-family of the right operand is
@@ -932,17 +933,17 @@ Proof.
   simpl; split; [ apply bunb_btower | split; intros [] ].
 Qed.
 
-(** ** Auxiliary facts about limits and fixpoints *)
+(** ** Auxiliary facts about strict suprema and fixpoints *)
 
-Lemma lim_eq_mor A (F G:A -> Ord) :
-  (forall a, F a ≈ G a) -> limOrd F ≈ limOrd G.
+Lemma strict_sup_eq_mor A (F G:A -> Ord) :
+  (forall a, F a ≈ G a) -> strictSupOrd F ≈ strictSupOrd G.
 Proof.
   intro H; split; rewrite ord_le_unfold; simpl; intro a;
     rewrite ord_lt_unfold; simpl; exists a; apply H.
 Qed.
 
-Lemma lim_le_mor A (F G:A -> Ord) :
-  (forall a, F a ≤ G a) -> limOrd F ≤ limOrd G.
+Lemma strict_sup_le_mor A (F G:A -> Ord) :
+  (forall a, F a ≤ G a) -> strictSupOrd F ≤ strictSupOrd G.
 Proof.
   intro H; rewrite ord_le_unfold; simpl; intro a;
     rewrite ord_lt_unfold; simpl; exists a; apply H.
@@ -992,9 +993,9 @@ Qed.
 Lemma bach_unroll' f x (y:Ord) :
   bach f x y =
     f y ⊔
-    supOrd (fun a:bsmall x => fixOrd (bach f (bsmallSz x a)) (limOrd (fun j => bach f x (y j)))) ⊔
+    supOrd (fun a:bsmall x => fixOrd (bach f (bsmallSz x a)) (strictSupOrd (fun j => bach f x (y j)))) ⊔
     supOrd (fun c:bbig x => fixOrd (fun ξ => bach f (bbigSz x c ξ) 0)
-                                   (limOrd (fun j => bach f x (y j)))).
+                                   (strictSupOrd (fun j => bach f x (y j)))).
 Proof.
   destruct x. apply bach_unroll.
 Qed.
@@ -1015,7 +1016,7 @@ Proof.
   apply fixOrd_eq_func.
   - intro x; apply Hβ.
   - apply veblen_monotone; auto.
-  - apply lim_eq_mor; intro i; apply Hy.
+  - apply strict_sup_eq_mor; intro i; apply Hy.
 Qed.
 
 Lemma bmono_embed f (Hf : forall x y, x ≤ y -> f x ≤ f y) : forall β, bmono f (embed β).
@@ -1109,17 +1110,17 @@ Proof.
   destruct Hsub as [Hs1 Hs2].
   destruct Hy as [Hm1 [Hm2 Hm3]].
   induction z as [Z k Hz].
-  assert (Hstart : limOrd (fun j => bach f (bnode A g C h) (ord Z k j)) ≤
-                   limOrd (fun j => bach f (bnode B g' D h') (ord Z k j))).
-  { apply lim_le_mor; intro j; apply Hz. }
+  assert (Hstart : strictSupOrd (fun j => bach f (bnode A g C h) (ord Z k j)) ≤
+                   strictSupOrd (fun j => bach f (bnode B g' D h') (ord Z k j))).
+  { apply strict_sup_le_mor; intro j; apply Hz. }
   rewrite (bach_unroll f A g C h (ord Z k)), (bach_unroll f B g' D h' (ord Z k)).
   apply lub_least; [ apply lub_le1 | ].
   eapply ord_le_trans; [ | apply lub_le2 ].
   apply lub_least.
   - apply sup_least; intro a.
     destruct (Hs1 a) as [b Hb].
-    transitivity (fixOrd (bach f (g' b)) (limOrd (fun j => bach f (bnode B g' D h') (ord Z k j)))).
-    + transitivity (fixOrd (bach f (g' b)) (limOrd (fun j => bach f (bnode A g C h) (ord Z k j)))).
+    transitivity (fixOrd (bach f (g' b)) (strictSupOrd (fun j => bach f (bnode B g' D h') (ord Z k j)))).
+    + transitivity (fixOrd (bach f (g' b)) (strictSupOrd (fun j => bach f (bnode A g C h) (ord Z k j)))).
       * apply fixOrd_monotone_func.
         { intro x; apply Hg; auto. }
         apply bach_monotone; auto.
@@ -1127,20 +1128,20 @@ Proof.
         apply bach_monotone; auto.
     + eapply ord_le_trans; [ | apply lub_le1 ].
       apply (sup_le _ (fun b0 => fixOrd (bach f (g' b0))
-                                        (limOrd (fun j => bach f (bnode B g' D h') (ord Z k j)))) b).
+                                        (strictSupOrd (fun j => bach f (bnode B g' D h') (ord Z k j)))) b).
   - apply sup_least; intro c.
     destruct (Hs2 c) as [d Hd].
     transitivity (fixOrd (fun ξ => bach f (h' d ξ) 0)
-                         (limOrd (fun j => bach f (bnode B g' D h') (ord Z k j)))).
+                         (strictSupOrd (fun j => bach f (bnode B g' D h') (ord Z k j)))).
     + transitivity (fixOrd (fun ξ => bach f (h' d ξ) 0)
-                           (limOrd (fun j => bach f (bnode A g C h) (ord Z k j)))).
+                           (strictSupOrd (fun j => bach f (bnode A g C h) (ord Z k j)))).
       * apply fixOrd_monotone_func.
         { intro ξ; apply Hh; auto. }
         apply Hm3.
       * apply fixOrd_monotone; auto.
     + eapply ord_le_trans; [ | apply lub_le2 ].
       apply (sup_le _ (fun d0 => fixOrd (fun ξ => bach f (h' d0 ξ) 0)
-                                        (limOrd (fun j => bach f (bnode B g' D h') (ord Z k j)))) d).
+                                        (strictSupOrd (fun j => bach f (bnode B g' D h') (ord Z k j)))) d).
 Qed.
 
 Lemma bach_le_badd_embed f (Hf : forall x y, x ≤ y -> f x ≤ f y) α ξ :
@@ -1170,21 +1171,21 @@ Definition bcomp f (T:BOrd) (k:(bsmall T + bbig T)%type) : Ord -> Ord :=
   end.
 
 Lemma bach_comp_le f T (y:Ord) k :
-  fixOrd (bcomp f T k) (limOrd (fun j => bach f T (y j))) ≤ bach f T y.
+  fixOrd (bcomp f T k) (strictSupOrd (fun j => bach f T (y j))) ≤ bach f T y.
 Proof.
   rewrite (bach_unroll' f T y).
   eapply ord_le_trans; [ | apply lub_le2 ].
   destruct k as [a|c].
   - eapply ord_le_trans; [ | apply lub_le1 ].
-    apply (sup_le _ (fun a0 => fixOrd (bach f (bsmallSz T a0)) (limOrd (fun j => bach f T (y j)))) a).
+    apply (sup_le _ (fun a0 => fixOrd (bach f (bsmallSz T a0)) (strictSupOrd (fun j => bach f T (y j)))) a).
   - eapply ord_le_trans; [ | apply lub_le2 ].
     apply (sup_le _ (fun c0 => fixOrd (fun ξ => bach f (bbigSz T c0 ξ) 0)
-                                      (limOrd (fun j => bach f T (y j)))) c).
+                                      (strictSupOrd (fun j => bach f T (y j)))) c).
 Qed.
 
 Lemma bach_le_comp f T (y z:Ord) :
   f y ≤ z ->
-  (forall k, fixOrd (bcomp f T k) (limOrd (fun j => bach f T (y j))) ≤ z) ->
+  (forall k, fixOrd (bcomp f T k) (strictSupOrd (fun j => bach f T (y j))) ≤ z) ->
   bach f T y ≤ z.
 Proof.
   intros H1 H2.
@@ -1233,11 +1234,11 @@ Proof.
   split; [ exact HE | split; [ | exact Hcl ] ].
   induction y as [Y h Hy]; intro Hyc.
   assert (Hyc' := Hyc). destruct Hyc' as [_ [_ Hhc]].
-  assert (Hs : limOrd (fun j => bach f T (ord Y h j)) ≈
-               limOrd (fun j => enum_fixpoints G (ord Y h j))).
-  { apply lim_eq_mor; intro j; apply Hy; auto. }
-  assert (Hsc : complete (limOrd (fun j => enum_fixpoints G (ord Y h j)))).
-  { apply lim_normal_complete; auto. }
+  assert (Hs : strictSupOrd (fun j => bach f T (ord Y h j)) ≈
+               strictSupOrd (fun j => enum_fixpoints G (ord Y h j))).
+  { apply strict_sup_eq_mor; intro j; apply Hy; auto. }
+  assert (Hsc : complete (strictSupOrd (fun j => enum_fixpoints G (ord Y h j)))).
+  { apply strict_sup_normal_complete; auto. }
   split.
   - apply bach_le_comp.
     + transitivity (G (ord Y h)); auto.
@@ -1247,12 +1248,12 @@ Proof.
     + intro k.
       apply fixOrd_least; [ apply Hmono | | apply Hcl; auto ].
       eapply ord_le_trans; [ apply (proj1 Hs) | ].
-      apply limit_least; intro j.
+      apply strict_sup_least; intro j.
       apply enum_fixpoints_increasing; [ apply normal_monotone; auto | ].
       apply (index_lt (ord Y h) j).
   - eapply ord_le_trans; [ | apply (bach_comp_le f T (ord Y h) k0) ].
-    change (fixOrd G (limOrd (fun j => enum_fixpoints G (h j))) ≤
-            fixOrd (bcomp f T k0) (limOrd (fun j => bach f T (ord Y h j)))).
+    change (fixOrd G (strictSupOrd (fun j => enum_fixpoints G (h j))) ≤
+            fixOrd (bcomp f T k0) (strictSupOrd (fun j => bach f T (ord Y h j)))).
     apply (proj2 (fixOrd_eq_func_complete (bcomp f T k0) G _ _ H0 (Hmono k0)
                     (normal_monotone G HG) (normal_complete G HG) Hs Hsc)).
 Qed.
@@ -1264,10 +1265,10 @@ Theorem bach_Ωlim_step f H G :
   (forall ξ ξ', ξ ≤ ξ' -> bach f (H ξ) 0 ≤ bach f (H ξ') 0) ->
   (forall x, complete x -> bach f (H x) 0 ≈ G x) ->
   (forall x, complete x -> f x ≤ G x) ->
-  BRep f (blimΩ H) (enum_fixpoints G).
+  BRep f (bstrictSupΩ H) (enum_fixpoints G).
 Proof.
   intros HG Hmono HD Hf.
-  refine (bach_enum_step f (blimΩ H) G (inr tt) HG _ _ Hf _).
+  refine (bach_enum_step f (bstrictSupΩ H) G (inr tt) HG _ _ Hf _).
   - intros [[]|[]] x y Hxy. apply Hmono; auto.
   - intros x Hx. apply HD; auto.
   - intros [[]|[]] y Hy.
@@ -1414,11 +1415,11 @@ Proof.
   split; [ exact HV | split; [ | exact Hcomp ] ].
   induction y as [Y hh Hy]; intro Hyc.
   assert (Hyc' := Hyc). destruct Hyc' as [_ [_ Hhc]].
-  assert (Hs : limOrd (fun j => bach f (badd (bnode A g C h) (embed (ord X k))) (ord Y hh j)) ≈
-               limOrd (fun j => veblen G (ord X k) (ord Y hh j))).
-  { apply lim_eq_mor; intro j; apply Hy; auto. }
-  assert (Hsc : complete (limOrd (fun j => veblen G (ord X k) (ord Y hh j)))).
-  { apply lim_normal_complete; auto. }
+  assert (Hs : strictSupOrd (fun j => bach f (badd (bnode A g C h) (embed (ord X k))) (ord Y hh j)) ≈
+               strictSupOrd (fun j => veblen G (ord X k) (ord Y hh j))).
+  { apply strict_sup_eq_mor; intro j; apply Hy; auto. }
+  assert (Hsc : complete (strictSupOrd (fun j => veblen G (ord X k) (ord Y hh j)))).
+  { apply strict_sup_normal_complete; auto. }
   split.
   - apply bach_le_comp.
     + transitivity (bach f (bnode A g C h) (ord Y hh)); [ apply f_le_bach | ].
@@ -1427,7 +1428,7 @@ Proof.
     + intro kk.
       apply fixOrd_least; [ apply (bmono_bcomp f Hf _ HT) | | apply Hcomp; auto ].
       eapply ord_le_trans; [ apply (proj1 Hs) | ].
-      apply limit_least; intro j.
+      apply strict_sup_least; intro j.
       apply veblen_increasing; auto.
       apply (index_lt (ord Y hh) j).
   - rewrite (veblen_unroll G (ord X k) (ord Y hh)).

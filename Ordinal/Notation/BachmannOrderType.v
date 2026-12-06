@@ -156,7 +156,7 @@ Proof.
     apply (cfe_least (addOrd 1) onePlus_normal _ _ HF).
     + transitivity (BS_denote BS_one); [ apply (BS_denote_onePlus BZ) | ].
       apply ord_lt_le, NF_below, BS_one_nf.
-    + apply limit_least. intros [].
+    + apply strict_sup_least. intros [].
     + assert (H1 : 1 + NFOrd ≤ NFOrd).
       { apply NF_closed; [ apply onePlus_normal | ].
         intros x Hx. destruct (BS_onePlus_reflects (BS_denote x) x (conj (ord_eq_refl _) Hx)) as [E N].
@@ -198,7 +198,7 @@ Proof.
       apply bsub_bzero_l. }
     apply (cfe_least powOmega powOmega_normal _ _ (bphi_fam_normal' _ powOmega_normal _ _ _ _ Hg)).
     + transitivity (powOmega BHO1); auto. apply normal_monotone; [ apply powOmega_normal | apply zero_least ].
-    + apply limit_least. intros [].
+    + apply strict_sup_least. intros [].
     + intros [n|[]]. split; [ apply Hcomp | exact Hpow ].
 Qed.
 

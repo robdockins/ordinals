@@ -268,8 +268,8 @@ def bach : BOrd.{u} → Ordinal.{u} → Ordinal.{u}
 theorem bach_unroll (A : Type u) (g : A → BOrd.{u}) (C : Type u) (h : C → Ordinal.{u} → BOrd.{u})
     (y : Ordinal.{u}) :
     bach f (bnode A g C h) y =
-      f y ⊔ (sup fun a => fixOrd (bach f (g a)) (lim fun x : y => bach f (bnode A g C h) (y x))) ⊔
-        sup fun c => fixOrd (fun ξ => bach f (h c ξ) 0) (lim fun x : y => bach f (bnode A g C h) (y x)) := by
+      f y ⊔ (sup fun a => fixOrd (bach f (g a)) (strictSup fun x : y => bach f (bnode A g C h) (y x))) ⊔
+        sup fun c => fixOrd (fun ξ => bach f (h c ξ) 0) (strictSup fun x : y => bach f (bnode A g C h) (y x)) := by
   cases y; rfl
 
 /-- The first slice of the "canonical tree" invariant: along every Ω-family,
@@ -292,11 +292,11 @@ theorem bach_monotone (hf : ∀ x y, x ≤ y → f x ≤ f y) :
     intro hyz
     cases y with
     | mk Y m =>
-    have hstart : lim (fun i : Y => bach f (bnode A g C h) (m i)) ≤
-        lim (fun j : Z => bach f (bnode A g C h) (k j)) :=
-      limit_least fun i =>
+    have hstart : strictSup (fun i : Y => bach f (bnode A g C h) (m i)) ≤
+        strictSup (fun j : Z => bach f (bnode A g C h) (k j)) :=
+      strict_sup_least fun i =>
         let ⟨j, hj⟩ := le_subord hyz i
-        lt_of_le_of_lt (ihz j (m i) hj) (limit_lt (fun j : Z => bach f (bnode A g C h) (k j)) j)
+        lt_of_le_of_lt (ihz j (m i) hj) (strict_sup_lt (fun j : Z => bach f (bnode A g C h) (k j)) j)
     rw [bach_unroll f A g C h (mk Y m), bach_unroll f A g C h (mk Z k)]
     exact lub_monotone (hf _ _ hyz) (lub_monotone
       (sup_monotone fun a => fixOrd_monotone (bach_monotone hf (g a) (hm1 a)) hstart)
@@ -328,15 +328,15 @@ def blub : BOrd.{u} → BOrd.{u} → BOrd.{u}
 def bsup {I : Type u} (F : I → BOrd.{u}) : BOrd.{u} :=
   bnode (Σ i, bsmall (F i)) (fun p => bsmallSz (F p.1) p.2) (Σ i, bbig (F i)) (fun p => bbigSz (F p.1) p.2)
 
-/-- A single Ω-family as a node. Rocq: `BachmannDefs.blimΩ`. -/
-def blimΩ (g : Ordinal.{u} → BOrd.{u}) : BOrd.{u} := bnode PEmpty PEmpty.elim PUnit (fun _ => g)
+/-- A single Ω-family as a node: the Ω-indexed strict supremum. Rocq: `BachmannDefs.bstrictSupΩ`. -/
+def bstrictSupΩ (g : Ordinal.{u} → BOrd.{u}) : BOrd.{u} := bnode PEmpty PEmpty.elim PUnit (fun _ => g)
 
 /-- Ordinary ordinals embed as trees with only small branching. Rocq: `BachmannDefs.embed`. -/
 def embed : Ordinal.{u} → BOrd.{u}
   | mk A g => bnode A (fun a => embed (g a)) PEmpty PEmpty.elim
 
 /-- `Ω` is the node with a single Ω-family, `Ω[ξ] = ξ`. Rocq: `BachmannDefs.bOmega`. -/
-def bOmega : BOrd.{u} := blimΩ embed
+def bOmega : BOrd.{u} := bstrictSupΩ embed
 
 /-- The arithmetic operations follow addition, multiplication and
 exponentiation of ordinals, with the additional rule that an Ω-family of the
@@ -837,13 +837,13 @@ theorem bunb_btower : ∀ n : Nat, BUnb (btower.{u} n)
 theorem bunb_bεΩ1 : BUnb bεΩ1.{u} :=
   ⟨fun n => bunb_btower n.down, fun e => (nomatch e), fun e => nomatch e⟩
 
-/-! ## Auxiliary facts about limits and fixpoints -/
+/-! ## Auxiliary facts about strict suprema and fixpoints -/
 
-/-- Rocq: `BachmannDefs.lim_eq_mor`. -/
-theorem lim_eq_mor (A : Type u) (F G : A → Ordinal.{u}) (H : ∀ a, F a ≈ G a) : lim F ≈ lim G := lim_congr H
+/-- Rocq: `BachmannDefs.strict_sup_eq_mor`. -/
+theorem strict_sup_eq_mor (A : Type u) (F G : A → Ordinal.{u}) (H : ∀ a, F a ≈ G a) : strictSup F ≈ strictSup G := strict_sup_congr H
 
-/-- Rocq: `BachmannDefs.lim_le_mor`. -/
-theorem lim_le_mor (A : Type u) (F G : A → Ordinal.{u}) (H : ∀ a, F a ≤ G a) : lim F ≤ lim G := lim_monotone H
+/-- Rocq: `BachmannDefs.strict_sup_le_mor`. -/
+theorem strict_sup_le_mor (A : Type u) (F G : A → Ordinal.{u}) (H : ∀ a, F a ≤ G a) : strictSup F ≤ strictSup G := strict_sup_monotone H
 
 /-- Rocq: `BachmannDefs.lub_sup_False`. -/
 theorem lub_sup_False (z : Ordinal.{u}) (F : PEmpty.{u + 1} → Ordinal.{u}) : z ⊔ sup F ≈ z :=
@@ -875,8 +875,8 @@ theorem fixOrd_eq_func_complete (F G : Ordinal.{u} → Ordinal.{u}) (a b : Ordin
 /-- Rocq: `BachmannDefs.bach_unroll'`. -/
 theorem bach_unroll' (f : Ordinal.{u} → Ordinal.{u}) (x : BOrd.{u}) (y : Ordinal.{u}) :
     bach f x y =
-      f y ⊔ (sup fun a : bsmall x => fixOrd (bach f (bsmallSz x a)) (lim fun j : y => bach f x (y j))) ⊔
-        sup fun c : bbig x => fixOrd (fun ξ => bach f (bbigSz x c ξ) 0) (lim fun j : y => bach f x (y j)) := by
+      f y ⊔ (sup fun a : bsmall x => fixOrd (bach f (bsmallSz x a)) (strictSup fun j : y => bach f x (y j))) ⊔
+        sup fun c : bbig x => fixOrd (fun ξ => bach f (bbigSz x c ξ) 0) (strictSup fun j : y => bach f x (y j)) := by
   cases x; exact bach_unroll f _ _ _ _ y
 
 /-! ## Agreement with the Veblen hierarchy below `Ω` -/
@@ -893,7 +893,7 @@ theorem bach_embed (f : Ordinal.{u} → Ordinal.{u}) (hf : ∀ x y, x ≤ y → 
   show bach f (bnode A (fun a => embed (g a)) PEmpty PEmpty.elim) (mk Y k) ≈ _
   rw [bach_unroll, veblen_unroll]
   refine lub_congr (equiv_refl _) (equiv_trans (lub_sup_False _ _) (sup_congr fun a => ?_))
-  exact fixOrd_eq_func _ _ _ _ (fun x => ihβ a x) (veblen_monotone hf _) (lim_eq_mor _ _ _ fun i => ihy i)
+  exact fixOrd_eq_func _ _ _ _ (fun x => ihβ a x) (veblen_monotone hf _) (strict_sup_eq_mor _ _ _ fun i => ihy i)
 
 /-- Rocq: `BachmannDefs.bmono_embed`. -/
 theorem bmono_embed (f : Ordinal.{u} → Ordinal.{u}) (hf : ∀ x y, x ≤ y → f x ≤ f y) :
@@ -987,21 +987,21 @@ theorem bach_mono_index (f : Ordinal.{u} → Ordinal.{u}) (hf : ∀ x y, x ≤ y
     intro z
     induction z with
     | mk Z k ihz =>
-    have hstart : lim (fun j : Z => bach f (bnode A g C h) (k j)) ≤
-        lim (fun j : Z => bach f (bnode B g' D h') (k j)) :=
-      lim_le_mor _ _ _ fun j => ihz j
+    have hstart : strictSup (fun j : Z => bach f (bnode A g C h) (k j)) ≤
+        strictSup (fun j : Z => bach f (bnode B g' D h') (k j)) :=
+      strict_sup_le_mor _ _ _ fun j => ihz j
     rw [bach_unroll f A g C h (mk Z k), bach_unroll f B g' D h' (mk Z k)]
     refine lub_least (lub_le1 _ _) (le_trans ?_ (lub_le2 _ _))
     refine lub_least (sup_least fun a => ?_) (sup_least fun c => ?_)
     · obtain ⟨b, hb⟩ := hs1 a
       refine le_trans ?_ (le_trans (sup_le (fun b0 => fixOrd (bach f (g' b0))
-        (lim fun j : Z => bach f (bnode B g' D h') (k j))) b) (lub_le1 _ _))
+        (strictSup fun j : Z => bach f (bnode B g' D h') (k j))) b) (lub_le1 _ _))
       exact le_trans (fixOrd_monotone_func (fun x => bach_mono_index f hf (g a) (g' b) hb (hm1 b) x)
           (bach_monotone hf _ (hm1 b)) _)
         (fixOrd_monotone (bach_monotone hf _ (hm1 b)) hstart)
     · obtain ⟨d, hd⟩ := hs2 c
       refine le_trans ?_ (le_trans (sup_le (fun d0 => fixOrd (fun ξ => bach f (h' d0 ξ) 0)
-        (lim fun j : Z => bach f (bnode B g' D h') (k j))) d) (lub_le2 _ _))
+        (strictSup fun j : Z => bach f (bnode B g' D h') (k j))) d) (lub_le2 _ _))
       exact le_trans (fixOrd_monotone_func (fun ξ => bach_mono_index f hf (h c ξ) (h' d ξ) (hd ξ)
             (hy.2.1 d ξ) 0) (hm3 d) _)
         (fixOrd_monotone (hm3 d) hstart)
@@ -1030,20 +1030,20 @@ def bcomp (f : Ordinal.{u} → Ordinal.{u}) (T : BOrd.{u}) : bsmall T ⊕ bbig T
 
 /-- Rocq: `BachmannDefs.bach_comp_le`. -/
 theorem bach_comp_le (f : Ordinal.{u} → Ordinal.{u}) (T : BOrd.{u}) (y : Ordinal.{u}) (k : bsmall T ⊕ bbig T) :
-    fixOrd (bcomp f T k) (lim fun j : y => bach f T (y j)) ≤ bach f T y := by
+    fixOrd (bcomp f T k) (strictSup fun j : y => bach f T (y j)) ≤ bach f T y := by
   rw [bach_unroll' f T y]
   refine le_trans ?_ (lub_le2 _ _)
   match k with
   | .inl a =>
-    exact le_trans (sup_le (fun a0 => fixOrd (bach f (bsmallSz T a0)) (lim fun j : y => bach f T (y j))) a)
+    exact le_trans (sup_le (fun a0 => fixOrd (bach f (bsmallSz T a0)) (strictSup fun j : y => bach f T (y j))) a)
       (lub_le1 _ _)
   | .inr c =>
     exact le_trans (sup_le (fun c0 => fixOrd (fun ξ => bach f (bbigSz T c0 ξ) 0)
-      (lim fun j : y => bach f T (y j))) c) (lub_le2 _ _)
+      (strictSup fun j : y => bach f T (y j))) c) (lub_le2 _ _)
 
 /-- Rocq: `BachmannDefs.bach_le_comp`. -/
 theorem bach_le_comp (f : Ordinal.{u} → Ordinal.{u}) (T : BOrd.{u}) (y z : Ordinal.{u}) (H1 : f y ≤ z)
-    (H2 : ∀ k, fixOrd (bcomp f T k) (lim fun j : y => bach f T (y j)) ≤ z) : bach f T y ≤ z := by
+    (H2 : ∀ k, fixOrd (bcomp f T k) (strictSup fun j : y => bach f T (y j)) ≤ z) : bach f T y ≤ z := by
   rw [bach_unroll' f T y]
   exact lub_least H1 (lub_least (sup_least fun a => H2 (.inl a)) (sup_least fun c => H2 (.inr c)))
 
@@ -1086,17 +1086,17 @@ theorem bach_enum_step (f : Ordinal.{u} → Ordinal.{u}) (T : BOrd.{u}) (G : Ord
   | mk Y h ihy =>
   intro hyc
   have hhc : ∀ j, Complete (h j) := fun j => complete_subord hyc j
-  have hs : lim (fun j : Y => bach f T (h j)) ≈ lim (fun j : Y => enumFixpoints G (h j)) :=
-    lim_eq_mor _ _ _ fun j => ihy j (hhc j)
-  have hsc : Complete (lim fun j : Y => enumFixpoints G (h j)) := lim_normal_complete (mk Y h) _ HE hyc
+  have hs : strictSup (fun j : Y => bach f T (h j)) ≈ strictSup (fun j : Y => enumFixpoints G (h j)) :=
+    strict_sup_eq_mor _ _ _ fun j => ihy j (hhc j)
+  have hsc : Complete (strictSup fun j : Y => enumFixpoints G (h j)) := strict_sup_normal_complete (mk Y h) _ HE hyc
   refine equiv_intro ?_ ?_
   · refine bach_le_comp f T _ _ ?_ fun k => ?_
     · exact le_trans (Hf _ hyc) (le_trans (HG.monotone _ _ (normal_inflationary HE _ hyc))
         (Con.enum_are_fixpoints HG (mk Y h) hyc).ge)
     · refine fixOrd_least (Hmono k) _ _ (le_trans hs.le ?_) (Hcl k _ hyc)
-      exact limit_least fun j => enumFixpoints_increasing HG.monotone (index_lt (mk Y h) j)
+      exact strict_sup_least fun j => enumFixpoints_increasing HG.monotone (index_lt (mk Y h) j)
   · refine le_trans ?_ (bach_comp_le f T (mk Y h) k0)
-    show fixOrd G (lim fun j : Y => enumFixpoints G (h j)) ≤ fixOrd (bcomp f T k0) (lim fun j : Y => bach f T (h j))
+    show fixOrd G (strictSup fun j : Y => enumFixpoints G (h j)) ≤ fixOrd (bcomp f T k0) (strictSup fun j : Y => bach f T (h j))
     exact (fixOrd_eq_func_complete (bcomp f T k0) G _ _ H0 (Hmono k0) HG.monotone HG.complete hs hsc).ge
 
 /-! ### The Ω-limit step -/
@@ -1105,8 +1105,8 @@ theorem bach_enum_step (f : Ordinal.{u} → Ordinal.{u}) (T : BOrd.{u}) (G : Ord
 theorem bach_Ωlim_step (f : Ordinal.{u} → Ordinal.{u}) (H : Ordinal.{u} → BOrd.{u}) (G : Ordinal.{u} → Ordinal.{u})
     (HG : NormalFunction G) (Hmono : ∀ ξ ξ', ξ ≤ ξ' → bach f (H ξ) 0 ≤ bach f (H ξ') 0)
     (HD : ∀ x, Complete x → bach f (H x) 0 ≈ G x) (Hf : ∀ x, Complete x → f x ≤ G x) :
-    BRep f (blimΩ H) (enumFixpoints G) := by
-  refine bach_enum_step f (blimΩ H) G (.inr ⟨⟩) HG ?_ (fun x hx => HD x hx) Hf ?_
+    BRep f (bstrictSupΩ H) (enumFixpoints G) := by
+  refine bach_enum_step f (bstrictSupΩ H) G (.inr ⟨⟩) HG ?_ (fun x hx => HD x hx) Hf ?_
   · intro k x y hxy
     match k with
     | .inl e => exact nomatch e
@@ -1240,17 +1240,17 @@ theorem bach_veblen_step (f : Ordinal.{u} → Ordinal.{u}) (hf : ∀ x y, x ≤ 
   | mk Y hh ihy =>
   intro hyc
   have hhc : ∀ j, Complete (hh j) := fun j => complete_subord hyc j
-  have hs : lim (fun j : Y => bach f (badd (bnode A g C h) (embed (mk X k))) (hh j)) ≈
-      lim (fun j : Y => veblen G (mk X k) (hh j)) :=
-    lim_eq_mor _ _ _ fun j => ihy j (hhc j)
-  have hsc : Complete (lim fun j : Y => veblen G (mk X k) (hh j)) := lim_normal_complete (mk Y hh) _ HV hyc
+  have hs : strictSup (fun j : Y => bach f (badd (bnode A g C h) (embed (mk X k))) (hh j)) ≈
+      strictSup (fun j : Y => veblen G (mk X k) (hh j)) :=
+    strict_sup_eq_mor _ _ _ fun j => ihy j (hhc j)
+  have hsc : Complete (strictSup fun j : Y => veblen G (mk X k) (hh j)) := strict_sup_normal_complete (mk Y hh) _ HV hyc
   refine equiv_intro ?_ ?_
   · refine bach_le_comp f _ _ _ ?_ fun kk => ?_
     · refine le_trans (f_le_bach f (bnode A g C h) _) (le_trans (Hrep _ hyc).le ?_)
       rw [veblen_unroll]
       exact lub_le1 _ _
     · refine fixOrd_least (bmono_bcomp f hf _ HT kk) _ _ (le_trans hs.le ?_) (Hcomp kk _ hyc)
-      exact limit_least fun j => veblen_increasing HG _ hξ _ _ hyc (index_lt (mk Y hh) j)
+      exact strict_sup_least fun j => veblen_increasing HG _ hξ _ _ hyc (index_lt (mk Y hh) j)
   · rw [veblen_unroll G (mk X k) (mk Y hh)]
     refine lub_least (le_trans (Hrep _ hyc).ge (bach_le_badd_embed f hf _ _ hα _)) (sup_least fun i => ?_)
     refine le_trans ?_ (bach_comp_le f (badd (bnode A g C h) (embed (mk X k))) (mk Y hh) (.inl (.inr i)))

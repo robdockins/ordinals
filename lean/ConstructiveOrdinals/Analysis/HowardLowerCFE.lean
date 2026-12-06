@@ -491,7 +491,7 @@ Rocq: `Analysis.HowardLowerCFE.cfe_le_BODY`. -/
 theorem cfe_le_BODY (HΦf : Typing [] Φf (TAr TO TO)) (HFam : Typing [] Fam FT) (Hf : monotone f)
     (HMf : Maj Φf f) (HFmono : ∀ i, monotone (F i)) (Hcov : ∀ i, ∃ n, Maj (app TN Fam (num n)) (F i))
     (Y : Type) (h : Y → Ordinal.{0}) {x s : Term} (Hx : Typing [] x TO) (Hs0 : Typing [] s TO)
-    (Hy : Ordinal.mk Y h ≤ term_height x) (Hst : lim (fun j => cfe f I F (h j)) ≤ term_height s) :
+    (Hy : Ordinal.mk Y h ≤ term_height x) (Hst : strictSup (fun j => cfe f I F (h j)) ≤ term_height s) :
     cfe f I F (Ordinal.mk Y h) ≤ term_height (app TO (app TO (app FT (BODY Φf) Fam) x) s) := by
   obtain ⟨H0, Hk⟩ := BODY_ge HΦf HFam Hf HMf HFmono Hcov Hx Hs0
   rw [cfe_unroll]
@@ -518,7 +518,7 @@ theorem Maj_CFE (HΦf : Typing [] Φf (TAr TO TO)) (HFam : Typing [] Fam FT) (Hf
     exact IH
   · rw [term_height_ZO, ← term_height_star (roapp_ZO TO _ _) (typing_roapp .ZO HB HS)]
     exact cfe_le_BODY HΦf HFam Hf HMf HFmono Hcov PEmpty PEmpty.elim .ZO .ZO
-      (by rw [term_height_ZO]; exact le_refl _) (limit_least fun i => PEmpty.elim i)
+      (by rw [term_height_ZO]; exact le_refl _) (strict_sup_least fun i => PEmpty.elim i)
   · intro G HG IH
     let r := rfapp TO G (BASEC Φf Fam) (app FT (STEPC Φf) Fam)
     have Hr : Typing [] r (TAr TN TO) := typing_rfapp HG HB HS

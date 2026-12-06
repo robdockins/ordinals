@@ -42,7 +42,7 @@ Lemma ackermann_tower_unroll f a x:
   ackermann_tower f a x =
     f x ⊔ supOrd (fun a':a =>
                     fixOrd (fun d => veblen (ackermann_tower f a') d 0)
-                      (limOrd (fun x':x => ackermann_tower f a x'))).
+                      (strictSupOrd (fun x':x => ackermann_tower f a x'))).
 Proof.
   destruct a; destruct x; reflexivity.
 Qed.
@@ -69,7 +69,7 @@ Proof.
     rewrite <- lub_le2.
     rewrite <- (sup_le _ _ a').
     apply fixOrd_monotone; auto with ord.
-    apply limit_least. intro i.
+    apply strict_sup_least. intro i.
     rewrite ord_lt_unfold. simpl.
     rewrite ord_le_unfold in Hxy.
     generalize (Hxy i).
@@ -102,7 +102,7 @@ Proof.
     rewrite <- (sup_le _ _ b').
     transitivity
       (fixOrd (fun d : Ord => veblen (ackermann_tower f (sz b')) d 0)
-         (limOrd (fun x' : x => ackermann_tower f a (sz x')))).
+         (strictSupOrd (fun x' : x => ackermann_tower f a (sz x')))).
     { apply fixOrd_monotone_func; auto with ord.
       intros. apply veblen_mono_func; auto with ord.
       intros; apply ackermann_tower_monotone_x; auto.
@@ -111,7 +111,7 @@ Proof.
     apply fixOrd_monotone; auto with ord.
     intros; apply veblen_monotone_first; auto with ord.
     intros; apply ackermann_tower_monotone_x; auto.
-    apply limit_least. intro i.
+    apply strict_sup_least. intro i.
     rewrite ord_lt_unfold. simpl.
     exists i.
     apply Hindx; auto with ord.
@@ -203,13 +203,13 @@ Section ackermann_tower.
       f x ≤
         supOrd (fun i':i =>
                       fixOrd (fun d => veblen (ackermann_tower f i') d 0)
-                        (limOrd (fun x':x => ackermann_tower f i x'))) /\
+                        (strictSupOrd (fun x':x => ackermann_tower f i x'))) /\
       complete (ackermann_tower f i x).
   Proof.
     induction x as [x Hindx] using ordinal_induction.
     intros i Hia Hi0 Hi Hx.
-    assert (Hlim_complete: complete (limOrd (fun x' : x => ackermann_tower f i (sz x')))).
-    { apply lim_complete; auto with ord.
+    assert (Hstrict_sup_complete: complete (strictSupOrd (fun x' : x => ackermann_tower f i (sz x')))).
+    { apply strict_sup_complete; auto with ord.
       * intro x'. apply Hindx; auto with ord.
       * apply directed_monotone; auto with ord.
       * destruct x; apply Hx. }
@@ -217,7 +217,7 @@ Section ackermann_tower.
                    ≤ supOrd
                    (fun i' : i =>
                       fixOrd (fun d : Ord => veblen (ackermann_tower f (sz i')) d 0)
-                        (limOrd (fun x' : x => ackermann_tower f i (sz x'))))).
+                        (strictSupOrd (fun x' : x => ackermann_tower f i (sz x'))))).
     { rewrite ord_lt_unfold in Hi0.
       destruct Hi0 as [i' ?].
       rewrite <- (sup_le _ _ i').
@@ -270,7 +270,7 @@ Section ackermann_tower.
       ackermann_tower f i x ≈
         supOrd (fun i':i =>
                       fixOrd (fun d => veblen (ackermann_tower f i') d 0)
-                        (limOrd (fun x':x => ackermann_tower f i x'))).
+                        (strictSupOrd (fun x':x => ackermann_tower f i x'))).
   Proof.
     intros. rewrite ackermann_tower_unroll. split; auto with ord.
     apply lub_least; auto with ord.
@@ -330,7 +330,7 @@ Section ackermann_tower.
         apply Hinduct_a; auto with ord.
         apply ord_lt_le_trans with i; auto with ord.
       - apply normal_fix_complete; auto with ord.
-        + apply lim_complete.
+        + apply strict_sup_complete.
           * intros; apply ackermann_tower_complete; auto with ord.
           * apply directed_monotone; auto with ord.
           * destruct x; apply Hx.
@@ -346,7 +346,7 @@ Section ackermann_tower.
         + apply Hinduct_a; auto with ord.
           apply ord_lt_le_trans with i; auto with ord.
         + apply normal_fix_complete; auto with ord.
-          * apply lim_complete.
+          * apply strict_sup_complete.
             ** intros; apply ackermann_tower_complete; auto with ord.
             ** apply directed_monotone; auto with ord.
             ** destruct x; apply Hx.
@@ -360,7 +360,7 @@ Section ackermann_tower.
             apply ord_lt_le_trans with i; auto with ord.
 
         + apply normal_fix_complete; auto with ord.
-          * apply lim_complete.
+          * apply strict_sup_complete.
             ** intros; apply ackermann_tower_complete; auto with ord.
             ** apply directed_monotone; auto with ord.
             ** destruct x; apply Hx.
@@ -380,7 +380,7 @@ Section ackermann_tower.
           * apply veblen_first_normal; auto with ord.
             apply Hinduct_a; auto with ord.
             apply ord_lt_le_trans with i; auto with ord.
-          * apply lim_complete.
+          * apply strict_sup_complete.
             ** intros; apply ackermann_tower_complete; auto with ord.
             ** apply directed_monotone; auto with ord.
             ** destruct x; apply Hx.
@@ -389,7 +389,7 @@ Section ackermann_tower.
     - unfold boundedSup. apply sup_least; simpl; intro q.
       transitivity (fixOrd (veblen (ackermann_tower f i') (sz q)) 0).
       { apply fixOrd_monotone; auto with ord.
-        apply limit_least; intros []. }
+        apply strict_sup_least; intros []. }
       apply Hq; auto with ord.
       apply complete_subord.
       apply ackermann_tower_complete; auto.
@@ -426,7 +426,7 @@ Section ackermann_tower.
           rewrite <- lub_le1.
           apply normal_nonzero; auto with ord.
       + rewrite sup_unfold. simpl.
-        apply limit_least.
+        apply strict_sup_least.
         intros [z q]; simpl.
         rewrite <- (sup_le _ _ z).
         apply ackermann_tower_increasing; auto with ord.
@@ -509,7 +509,7 @@ Proof.
     rewrite <- lub_le2.
     rewrite <- (sup_le _ _ z).
     apply fixOrd_monotone; auto with ord.
-    apply limit_least; intros [].
+    apply strict_sup_least; intros [].
   - intros. auto with ord.
   - intros. apply ackermann_tower_nonzero; auto.
 Qed.
@@ -535,7 +535,7 @@ Proof.
     apply Hfg; auto.
   - apply sup_least; intro a'.
     apply normal_fix_least; auto with ord.
-    + apply limit_least. intro i.
+    + apply strict_sup_least. intro i.
       rewrite Hindx; auto with ord.
       apply ackermann_tower_increasing; auto with ord.
     + rewrite <- (ackermann_tower_fixpoint g a a' x) at 2; auto with ord.
@@ -601,7 +601,7 @@ Proof.
     apply sup_least; intros [].
     simpl in *.
     apply normal_fix_least; auto with ord.
-    + apply limit_least; intro i.
+    + apply strict_sup_least; intro i.
       rewrite Hindx; auto with ord.
       apply normal_increasing; auto with ord.
     + rewrite enum_are_fixpoints at 2; auto with ord.
@@ -740,7 +740,7 @@ Proof.
 
   - apply sup_least; intro a'.
     apply normal_fix_least; auto with ord.
-    + apply limit_least; intro i.
+    + apply strict_sup_least; intro i.
       rewrite Hindx; auto with ord.
       apply ackermann_tower_increasing; auto with ord.
     + rewrite <- ackermann_tower_fixpoint with (a':= 1+a') at 2; auto with ord.
@@ -814,7 +814,7 @@ Proof.
       apply addOrd_monotone; auto with ord.
     + apply sup_least; intro a'.
       apply normal_fix_least; auto with ord.
-      * apply limit_least; intro i.
+      * apply strict_sup_least; intro i.
         rewrite <- Hindx; auto with ord.
         apply normal_increasing; auto with ord.
       * assert (Hlt: 1 + a' < a).
@@ -841,7 +841,7 @@ Proof.
     rewrite <- (sup_le _ _ (S i)).
     rewrite ackermann_tower_fin_eq; auto with ord.
     apply normal_fix_least; auto with ord.
-    { apply limit_least; intros []. }
+    { apply strict_sup_least; intros []. }
     simpl.
     rewrite <- ackermann_tower_fixpoint with (a':=natOrdSize i) at 2; auto with ord.
 Qed.

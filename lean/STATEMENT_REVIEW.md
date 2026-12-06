@@ -2964,12 +2964,12 @@ Countable.countable_closed
      : ChoiceFacts.FunctionalCountableChoice_on Countable.countableOrd ->
        forall f : nat -> Defs.Ord,
        (forall n : nat, Defs.ord_lt (f n) Countable.Ω) ->
-       Defs.ord_lt (Operators.limOrd f) Countable.Ω
+       Defs.ord_lt (Operators.strictSupOrd f) Countable.Ω
 ```
 Lean:
 ```
 Countable.countable_closed : FunctionalCountableChoice_on Countable.CountableOrd →
-  ∀ (f : Nat → Ordinal), (∀ (n : Nat), f n < Countable.Ω) → lim f < Countable.Ω
+  ∀ (f : Nat → Ordinal), (∀ (n : Nat), f n < Countable.Ω) → strictSup f < Countable.Ω
 ```
 
 ### `countable_closed_least`
@@ -2980,13 +2980,13 @@ Countable.countable_closed_least
      : forall z : Defs.Ord,
        Defs.ord_lt Operators.zeroOrd z ->
        (forall f : nat -> Defs.Ord,
-        (forall n : nat, Defs.ord_lt (f n) z) -> Defs.ord_lt (Operators.limOrd f) z) ->
+        (forall n : nat, Defs.ord_lt (f n) z) -> Defs.ord_lt (Operators.strictSupOrd f) z) ->
        Defs.ord_le Countable.Ω z
 ```
 Lean:
 ```
 Countable.countable_closed_least : ∀ (z : Ordinal),
-  0 < z → (∀ (f : Nat → Ordinal), (∀ (n : Nat), f n < z) → lim f < z) → Countable.Ω ≤ z
+  0 < z → (∀ (f : Nat → Ordinal), (∀ (n : Nat), f n < z) → strictSup f < z) → Countable.Ω ≤ z
 ```
 
 ### `RegularΩ`
@@ -3052,12 +3052,12 @@ Rocq:
 Countable.presented_closed
      : forall (f : nat -> Defs.Ord) (g : nat -> Countable.countableOrd),
        (forall n : nat, Defs.ord_le (f n) (Countable.countableToOrd (g n))) ->
-       Defs.ord_lt (Operators.limOrd f) Countable.Ω
+       Defs.ord_lt (Operators.strictSupOrd f) Countable.Ω
 ```
 Lean:
 ```
 Countable.presented_closed : ∀ (f : Nat → Ordinal) (g : Nat → Countable.CountableOrd),
-  (∀ (n : Nat), f n ≤ (g n).toOrd) → lim f < Countable.Ω
+  (∀ (n : Nat), f n ≤ (g n).toOrd) → strictSup f < Countable.Ω
 ```
 
 ### `presented_not_cofinal`
@@ -3066,11 +3066,13 @@ Rocq:
 ```
 Countable.presented_not_cofinal
      : forall g : nat -> Countable.countableOrd,
-       ~ Defs.ord_le Countable.Ω (Operators.limOrd (fun n : nat => Countable.countableToOrd (g n)))
+       ~
+       Defs.ord_le Countable.Ω
+         (Operators.strictSupOrd (fun n : nat => Countable.countableToOrd (g n)))
 ```
 Lean:
 ```
-Countable.presented_not_cofinal : ∀ (g : Nat → Countable.CountableOrd), ¬Countable.Ω ≤ lim fun n => (g n).toOrd
+Countable.presented_not_cofinal : ∀ (g : Nat → Countable.CountableOrd), ¬Countable.Ω ≤ strictSup fun n => (g n).toOrd
 ```
 
 ### `fixOrd_below_Ω`
@@ -4232,7 +4234,7 @@ BachmannDefs.bach_Ωlim_step
        (forall x : Defs.Ord,
         Operators.complete x -> Defs.ord_eq (BachmannDefs.bach f (H x) Operators.zeroOrd) (G x)) ->
        (forall x : Defs.Ord, Operators.complete x -> Defs.ord_le (f x) (G x)) ->
-       BachmannDefs.BRep f (BachmannDefs.blimΩ H) (Fixpoints.enum_fixpoints G)
+       BachmannDefs.BRep f (BachmannDefs.bstrictSupΩ H) (Fixpoints.enum_fixpoints G)
 ```
 Lean:
 ```
@@ -4240,7 +4242,7 @@ Bachmann.bach_Ωlim_step : ∀ (f : Ordinal → Ordinal) (H : Ordinal → Bachma
   NormalFunction G →
     (∀ (ξ ξ' : Ordinal), ξ ≤ ξ' → Bachmann.bach f (H ξ) 0 ≤ Bachmann.bach f (H ξ') 0) →
       (∀ (x : Ordinal), x.Complete → Bachmann.bach f (H x) 0 ≈ G x) →
-        (∀ (x : Ordinal), x.Complete → f x ≤ G x) → Bachmann.BRep f (Bachmann.blimΩ H) (enumFixpoints G)
+        (∀ (x : Ordinal), x.Complete → f x ≤ G x) → Bachmann.BRep f (Bachmann.bstrictSupΩ H) (enumFixpoints G)
 ```
 
 ### `bach_succ_step`

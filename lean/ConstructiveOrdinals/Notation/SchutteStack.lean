@@ -184,7 +184,7 @@ end VForm
 /-- The forms have order type the small Veblen ordinal.
 Rocq: `Notation.SchutteStack.VF_SVO`. -/
 theorem VF_SVO : VF ≈ SmallVeblenOrdinal :=
-  equiv_intro (limit_least fun x => VForm.bounded x) VForm.le_SVO
+  equiv_intro (strict_sup_least fun x => VForm.bounded x) VForm.le_SVO
 
 namespace VForm
 
@@ -1766,7 +1766,7 @@ theorem AckermannOrdinal_reflects :
   · refine le_trans (schutte_column_gt0 3 1 _ 0 h3 h1 zero_complete hf (ofNat_increasing
       (Nat.zero_lt_succ 2)) (succ_lt 0)).le (sup_least fun _ => sup_least fun _ => ?_)
     have hn := schutte_column_normal_arg 2 _ (ofNat_complete 2) hg
-    refine normal_fix_least hn _ _ hL (limit_least fun i => nomatch i) ?_
+    refine normal_fix_least hn _ _ hL (strict_sup_least fun i => nomatch i) ?_
     calc schutteColumn (schutteColumn (fun y => 1 + y) 3 0) 2 AckermannOrdinal 0
         ≈ ackermannTower (schutteColumn (fun y => 1 + y) 3 0) AckermannOrdinal 0 :=
           schutte_column_2_ackermann_tower _ _ _ hg hL zero_complete
@@ -1965,12 +1965,12 @@ theorem schutte_column_sparse_matrix_interpolants : ∀ (n : Nat) (xs : List (Na
     obtain ⟨aq, haq₁, haq₂, haq₃, haq₄⟩ :=
       (has_interpolants_unfold _).1 ha₁ ((denote a) a') (index_lt _ a')
     have hcN := colN a
-    -- the limit below `x`
-    have hlimc : Complete (lim fun i : x.Carrier =>
+    -- the strict supremum below `x`
+    have hstrictSupc : Complete (strictSup fun i : x.Carrier =>
         schutteColumn (schutteMatrix (fun y => 1 + y) (sparseMatrix xs)) (ofNat (k + 1)) (denote a) (x i)) :=
-      lim_complete (fun i => hcN.complete _ (complete_subord hx₁ i))
+      strict_sup_complete (fun i => hcN.complete _ (complete_subord hx₁ i))
         (directed_monotone x _ (fun _ _ h => hcN.monotone _ _ h) hx₁) (cast (complete_unfold x) hx₁).2.1
-    have hlim : HI (lim fun i : x.Carrier =>
+    have hstrictSup : HI (strictSup fun i : x.Carrier =>
         schutteColumn (schutteMatrix (fun y => 1 + y) (sparseMatrix xs)) (ofNat (k + 1)) (denote a) (x i)) := by
       refine (has_interpolants_unfold _).2 fun j hj => ?_
       obtain ⟨x', hj⟩ := lt_elim hj
@@ -1988,11 +1988,11 @@ theorem schutte_column_sparse_matrix_interpolants : ∀ (n : Nat) (xs : List (Na
           (hcN.monotone _ _ (add_zero _).ge))
       obtain ⟨x'', hx''⟩ := lt_elim hxq₃
       exact ⟨normalize y, normalize_normal y, le_trans hj (le_trans (hcN.monotone _ _ hxq₂) hy'.ge),
-        lt_intro (show (lim fun i : x.Carrier => schutteColumn (schutteMatrix (fun y => 1 + y)
+        lt_intro (show (strictSup fun i : x.Carrier => schutteColumn (schutteMatrix (fun y => 1 + y)
           (sparseMatrix xs)) (ofNat (k + 1)) (denote a) (x i)).Carrier from x'')
           (le_trans hy'.le (hcN.monotone _ _ hx'')),
         (has_interpolants_eq_mor hy').2 (ihx _ hxq₃ (complete xq) hxq₄)⟩
-    -- the fixpoint above the limit, for the column at `aq`
+    -- the fixpoint above the strict supremum, for the column at `aq`
     obtain ⟨he₁, he₂, he₃, he₄⟩ := hext aq k rfl
     have hN' := schutte_matrix_normal _ _ he₁ onePlus_normal
     have hIH := (ihN k (Nat.lt_of_lt_of_le (Nat.lt_succ_self k) (Nat.le_of_lt_succ hn))
@@ -2003,13 +2003,13 @@ theorem schutte_column_sparse_matrix_interpolants : ∀ (n : Nat) (xs : List (Na
       (has_interpolants_eq_mor (col_congr hN'.monotone (colN aq).monotone he₄ _ _ _)).1 (hIH b hb hbI)
     have hgN := schutte_column_normal_arg (ofNat k) _ (ofNat_complete k) (colN aq)
     have hfix : HI (fixOrd (fun δ => schutteColumn (schutteColumn (schutteMatrix (fun y => 1 + y)
-        (sparseMatrix xs)) (ofNat (k + 1)) (denote aq)) (ofNat k) δ 0) (lim fun i : x.Carrier =>
+        (sparseMatrix xs)) (ofNat (k + 1)) (denote aq)) (ofNat k) δ 0) (strictSup fun i : x.Carrier =>
           schutteColumn (schutteMatrix (fun y => 1 + y) (sparseMatrix xs)) (ofNat (k + 1)) (denote a) (x i))) := by
       refine has_interpolants_sup _ _ fun m => ?_
       induction m.down with
-      | zero => exact hlim
+      | zero => exact hstrictSup
       | succ m ihm =>
-        exact hIH _ (iterF_complete m _ hlimc hgN.complete) ihm
+        exact hIH _ (iterF_complete m _ hstrictSupc hgN.complete) ihm
     have hi' := lt_of_lt_of_le hi (fixOrd_monotone_func
       (fun δ => schutte_column_monotone_full _ _ _ _ _ _ _ _
         (fun _ _ h => schutte_column_monotone _ _ _ _ _ _ hmono (le_refl _) h)
@@ -2023,7 +2023,7 @@ theorem schutte_column_sparse_matrix_interpolants : ∀ (n : Nat) (xs : List (Na
     refine le_trans ?_ (sup_le _ l)
     refine le_trans ?_ (sup_le (fun a' => fixOrd (fun δ => schutteColumn (schutteColumn
       (schutteMatrix (fun y => 1 + y) (sparseMatrix xs)) (ofNat (k + 1)) ((denote a) a')) (ofNat k) δ 0)
-      (lim fun i : x.Carrier => schutteColumn (schutteMatrix (fun y => 1 + y) (sparseMatrix xs))
+      (strictSup fun i : x.Carrier => schutteColumn (schutteMatrix (fun y => 1 + y) (sparseMatrix xs))
         (ofNat (k + 1)) (denote a) (x i))) aq')
     have hgN' := schutte_column_normal_arg (ofNat k) _ (ofNat_complete k)
       (schutte_column_normal _ _ _ (ofNat_complete (k + 1)) (complete_subord (complete a) aq') hf)
@@ -2065,8 +2065,8 @@ theorem schutte_column_sparse_matrix_interpolants : ∀ (n : Nat) (xs : List (Na
     | succ m ihm => exact hIH _ (iterF_complete m _ zero_complete hgN.complete) ihm
   have hb'N := schutte_column_normal_arg (ofNat k) _ (ofNat_complete k)
     (schutte_column_normal _ _ _ (ofNat_complete (k + 1)) (complete_subord hb₁ b') hf)
-  have hL : (lim fun i : (0 : Ordinal.{0}).Carrier => schutteColumn (schutteMatrix (fun y => 1 + y)
-      (sparseMatrix xs)) (ofNat (k + 1)) b ((0 : Ordinal.{0}) i)) ≤ 0 := limit_least fun i => nomatch i
+  have hL : (strictSup fun i : (0 : Ordinal.{0}).Carrier => schutteColumn (schutteMatrix (fun y => 1 + y)
+      (sparseMatrix xs)) (ofNat (k + 1)) b ((0 : Ordinal.{0}) i)) ≤ 0 := strict_sup_least fun i => nomatch i
   have hi' := lt_of_lt_of_le hi (le_trans (fixOrd_monotone (fun _ _ h => hb'N.monotone _ _ h) hL)
     (fixOrd_monotone_func
       (fun δ => schutte_column_monotone_full _ _ _ _ _ _ _ _
@@ -2081,7 +2081,7 @@ theorem schutte_column_sparse_matrix_interpolants : ∀ (n : Nat) (xs : List (Na
   refine le_trans ?_ (sup_le _ l)
   refine le_trans ?_ (sup_le (fun b' => fixOrd (fun δ => schutteColumn (schutteColumn
     (schutteMatrix (fun y => 1 + y) (sparseMatrix xs)) (ofNat (k + 1)) (b b')) (ofNat k) δ 0)
-    (lim fun i : (0 : Ordinal.{0}).Carrier => schutteColumn (schutteMatrix (fun y => 1 + y)
+    (strictSup fun i : (0 : Ordinal.{0}).Carrier => schutteColumn (schutteMatrix (fun y => 1 + y)
       (sparseMatrix xs)) (ofNat (k + 1)) b ((0 : Ordinal.{0}) i))) bq')
   have hgN' := schutte_column_normal_arg (ofNat k) _ (ofNat_complete k)
     (schutte_column_normal _ _ _ (ofNat_complete (k + 1)) (complete_subord hb₁ bq') hf)

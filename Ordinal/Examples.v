@@ -24,12 +24,12 @@ From Ordinal Require Import WellFounded.
     limit ordinals.
 *)
 Definition funOrd {A B:Type} (sz:B -> Ord) (f:A -> B) : Ord :=
-  limOrd (fun x => sz (f x)).
+  strictSupOrd (fun x => sz (f x)).
 Canonical Structure FunOrd (A:Type) (B:Ord) :=
   ord (A -> B) (@funOrd A B (ordSize B)).
 
 Definition depOrd {A:Type} {B:A -> Type} (sz : forall a:A, B a -> Ord) (f:forall a:A, B a) : Ord :=
-  limOrd (fun x => sz x (f x)).
+  strictSupOrd (fun x => sz x (f x)).
 Definition DepOrd (A:Type) (B:A -> Ord) :=
   ord (forall a:A, B a) (@depOrd A B (fun x => ordSize (B x))).
 
@@ -38,14 +38,14 @@ Lemma fun_lt : forall A (B:Ord) (f:A -> B) i, f i ◃ f.
 Proof.
   simpl; intros.
   unfold funOrd.
-  apply (limit_lt _ (fun x => ordSize B (f x))).
+  apply (strict_sup_lt _ (fun x => ordSize B (f x))).
 Qed.
 
 Lemma dep_lt : forall (A:Type) (B:A->Ord) (f:DepOrd A B) i, f i ◃ f.
 Proof.
   simpl; intros.
   unfold depOrd.
-  apply (limit_lt _ (fun x => ordSize (B x) (f x))).
+  apply (strict_sup_lt _ (fun x => ordSize (B x) (f x))).
 Qed.
 
 Global Hint Resolve fun_lt dep_lt : ord.

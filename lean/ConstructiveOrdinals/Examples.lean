@@ -27,10 +27,10 @@ namespace Examples
 
 /-! ## Functions -/
 
-/-- Functions into a measured type are measured by the limit of their values.
+/-- Functions into a measured type are measured by the strict supremum of their values.
 Rocq: `Examples.funOrd`. -/
 def funOrd {A B : Type u} (s : B → Ordinal.{u}) (f : A → B) : Ordinal.{u} :=
-  lim fun x => s (f x)
+  strictSup fun x => s (f x)
 
 /-- Rocq: `Examples.FunOrd` (a canonical structure). -/
 def FunOrd (A : Type u) (B : Ordinal.{u}) : Ordinal.{u} := mk (A → B) (funOrd B.size)
@@ -40,7 +40,7 @@ instance instSizedFun {A B : Type u} [Sized B] : Sized (A → B) := ⟨funOrd sz
 
 /-- Rocq: `Examples.depOrd`. -/
 def depOrd {A : Type u} {B : A → Type u} (s : ∀ a, B a → Ordinal.{u}) (f : ∀ a, B a) : Ordinal.{u} :=
-  lim fun x => s x (f x)
+  strictSup fun x => s x (f x)
 
 /-- Rocq: `Examples.DepOrd`. -/
 def DepOrd (A : Type u) (B : A → Ordinal.{u}) : Ordinal.{u} :=
@@ -49,13 +49,13 @@ def DepOrd (A : Type u) (B : A → Ordinal.{u}) : Ordinal.{u} :=
 /-- A function is larger than each of its values. Rocq: `Examples.fun_lt`. -/
 @[ord_hint]
 theorem fun_lt (A : Type u) (B : Ordinal.{u}) (f : A → B) (i : A) : f i ◃ f :=
-  limit_lt (fun x => B (f x)) i
+  strict_sup_lt (fun x => B (f x)) i
 
 /-- Rocq: `Examples.dep_lt`. -/
 @[ord_hint]
 theorem dep_lt (A : Type u) (B : A → Ordinal.{u}) (f : (DepOrd A B).Carrier) (i : A) :
     sz (f i) < sz f :=
-  limit_lt (fun x => (B x).size (f x)) i
+  strict_sup_lt (fun x => (B x).size (f x)) i
 
 /-! ## Lexicographic orders, encoded as ordinals -/
 
@@ -475,7 +475,7 @@ def qwertyListSize : (n : Nat) → QwertyList n → Ordinal.{0}
 /-- Rocq: `Examples.qwerty_size`. -/
 def qwertySize : (n : Nat) → Qwerty n → Ordinal.{0}
   | _, .empty => 0
-  | _, .some n x y => succ (qwertySize n x ♯ lim fun m => asdfSize m (y m))
+  | _, .some n x y => succ (qwertySize n x ♯ strictSup fun m => asdfSize m (y m))
 end
 
 /-- The `someQwerty` case of `qwerty_size` as written in Rocq. -/

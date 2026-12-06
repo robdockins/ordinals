@@ -1405,7 +1405,7 @@ Proof.
     auto.
   - apply sup_lt in Hi.
     destruct Hi as [j Hi].
-    set (b' := limOrd (fun x : b => ackermann_tower (addOrd 1) (VF_denote n) x)).
+    set (b' := strictSupOrd (fun x : b => ackermann_tower (addOrd 1) (VF_denote n) x)).
 
     assert (Hb' : has_interpolants VF_denote VF_isNormal b').
     { unfold b'.
@@ -1450,7 +1450,7 @@ Proof.
     }
 
     assert (Hb'': complete b').
-    { unfold b'. apply lim_complete.
+    { unfold b'. apply strict_sup_complete.
       - intros; apply normal_complete; auto with ord.
       - apply directed_monotone; auto with ord.
       - destruct b; apply Hb1. }

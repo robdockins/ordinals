@@ -127,7 +127,7 @@ Section cfe_interp.
     rewrite (cfe_unroll f I F y) in Hi.
     apply sup_lt in Hi. destruct Hi as [[p|] Hi]; simpl in Hi; [ right | left; auto ].
     split; [ exact (inhabits (fst p)) | ].
-    set (s := limOrd (fun j => cfe f I F (y j))) in *.
+    set (s := strictSupOrd (fun j => cfe f I F (y j))) in *.
     assert (Hsc : s ≤ cfe f I F y).
     { transitivity (fixOrd (c1 f I F p) s); [ apply fixOrd_above | ].
       apply (cfe_ge_term f I F y (Some p)). }
@@ -144,7 +144,7 @@ Section cfe_interp.
     assert (Hcs : forall o, complete (cstart (ord Y h) o)).
     { intros [j|]; simpl; [ apply succ_complete, cfe_complete; auto | apply zero_complete ]. }
     assert (Hs : s ≤ supOrd (cstart (ord Y h))).
-    { apply limit_least. intro j.
+    { apply strict_sup_least. intro j.
       eapply ord_lt_le_trans; [ | apply (sup_le _ _ (Some j)) ].
       apply succ_lt. }
     assert (Hk' : i < supOrd (fun o => wev (iterw p k) (cstart (ord Y h) o))).
@@ -155,7 +155,7 @@ Section cfe_interp.
     exists o, (iterw p k). split; auto.
     destruct o as [j|]; simpl; [ | apply zero_least ].
     apply succ_least. eapply ord_lt_le_trans; [ | exact Hsc ].
-    apply (limit_lt _ (fun j => cfe f I F (ord Y h j)) j).
+    apply (strict_sup_lt _ (fun j => cfe f I F (ord Y h j)) j).
   Qed.
 End cfe_interp.
 
@@ -224,7 +224,7 @@ Section cfe_dom.
       assert (Hfz : f' (cfe f' J F' (ord Y h)) ≤ cfe f' J F' (ord Y h)) by (apply (cfe_fix_f f' Hf' J F' HF' j0); auto).
       apply (cfe_least f Hf I F HF).
       + apply cfe_dom_base; auto.
-      + apply limit_least. intro a.
+      + apply strict_sup_least. intro a.
         assert (Ha : complete (h a)) by (apply (complete_subord (ord Y h)); auto).
         eapply ord_le_lt_trans; [ apply IH; auto | ].
         apply (cfe_increasing f' Hf' J F' HF' (or_introl (inhabits j0))); auto.
@@ -497,7 +497,7 @@ Section cfe_offset.
     split.
     - apply (cfe_least f Hf I F HF).
       + transitivity (f (t + y)); [ apply normal_monotone; auto; apply addOrd_le2 | apply cfe_ge_f ].
-      + apply limit_least. intro j.
+      + apply strict_sup_least. intro j.
         assert (Hj : complete (y j)) by (apply complete_subord; auto).
         eapply ord_le_lt_trans; [ apply (proj1 (IH (y j) (index_lt y j) Hj)) | ].
         apply (cfe_increasing f Hf J G HG decJ); auto. apply addOrd_increasing, index_lt.
@@ -513,7 +513,7 @@ Section cfe_offset.
       + transitivity (f z); [ apply normal_monotone; auto | apply HzI ].
         transitivity (t + z); [ apply addOrd_monotone; [ reflexivity | apply cfe_inflationary; auto ] | ].
         apply Hp; auto. eapply ord_lt_le_trans; eauto.
-      + apply limit_least. intro k.
+      + apply strict_sup_least. intro k.
         assert (Hk : (t + y) k < t + y) by apply index_lt.
         assert (Hkc : complete ((t + y) k)) by (apply complete_subord; auto).
         destruct (addOrd_lt_cases t y _ Hk) as [Hk1|[j Hk1]].
@@ -538,7 +538,7 @@ Proof.
   - transitivity (f z); auto. apply normal_monotone; auto.
     apply succ_least. eapply ord_le_lt_trans; [ | exact Hlt ].
     apply normal_inflationary; auto. apply bphi_normal; auto.
-  - apply limit_least. intros []. rewrite <- bphi_unfold. exact Hlt.
+  - apply strict_sup_least. intros []. rewrite <- bphi_unfold. exact Hlt.
   - intros [k|k]; simpl; split; auto.
 Qed.
 

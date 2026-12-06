@@ -314,8 +314,8 @@ theorem fold_add (hs : ∀ x y, x ≤ y → s x ≤ s y) (a : Ordinal.{u}) :
     · rw [add_unfold]
       refine le_trans (lub_continuous (f := fold z s) _ _ (fold_monotone hs)
         (fold_strongly_continuous z s)).le (lub_least (by rw [fold_unfold]; exact lub_le1 _ _) ?_)
-      refine le_trans (fold_monotone hs _ _ (sup_succ_lim (fun i : B => a + g i)).ge) ?_
-      rw [fold_unfold z s (lim _), fold_unfold (fold z s a) s (mk B g)]
+      refine le_trans (fold_monotone hs _ _ (sup_succ_strict_sup (fun i : B => a + g i)).ge) ?_
+      rw [fold_unfold z s (strictSup _), fold_unfold (fold z s a) s (mk B g)]
       refine lub_least (le_trans (fold_above_z z s a) (lub_le1 _ _)) (sup_least fun i => ?_)
       exact le_trans (hs _ _ (fold_add hs a (g i)).le)
         (le_trans (sup_le (fun i : B => s (fold (fold z s a) s (g i))) i) (lub_le2 _ _))

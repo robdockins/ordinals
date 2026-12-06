@@ -698,7 +698,7 @@ Qed.
 Lemma rep_mulO R κP P : rep R κP P -> rep R (MULOi R κP) (bmul P bOmega).
 Proof.
   intro HP. assert (HκP := proj1 HP).
-  cbn [bmul bOmega blimΩ]. apply rep_lub.
+  cbn [bmul bOmega bstrictSupΩ]. apply rep_lub.
   - apply rep_sup; [ apply typing_inh | intros [] ].
   - apply rep_node; [ apply typing_inh | | intros [] | ].
     + unfold Kt, KbT. econstructor; [ constructor | econstructor; [ apply typing_MULE | exact HκP ] ].

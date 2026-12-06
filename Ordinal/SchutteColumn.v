@@ -31,7 +31,7 @@ Fixpoint schutte_column (f: Ord -> Ord) (β: Ord) {struct β} : Ord -> Ord -> Or
            supOrd (fun b:B =>
              supOrd (fun a:A =>
              fixOrd (fun δ => schutte_column (inner_α (fa a)) (fb b) δ 0)
-                    (limOrd (fun i:X => inner_x (fx i)))
+                    (strictSupOrd (fun i:X => inner_x (fx i)))
            ))
        end.
 
@@ -41,7 +41,7 @@ Lemma schutte_column_unroll f β α x:
     supOrd (fun b:β =>
       supOrd (fun a:α =>
       fixOrd (fun δ => schutte_column (schutte_column f β a) b δ 0)
-             (limOrd (fun i:x => schutte_column f β α i))
+             (strictSupOrd (fun i:x => schutte_column f β α i))
     )).
 Proof.
   destruct β as [B fb]. destruct α as [A fa]. destruct x as [X fx].
@@ -189,7 +189,7 @@ Proof.
          *** apply Hindβ; auto with ord.
              **** intros. destruct Hindα with a f f; auto with ord.
              **** intros. destruct Hindα with a f f; auto with ord.
-      ** apply lim_ord_le_morphism. intro i.
+      ** apply strict_sup_ord_le_morphism. intro i.
          apply Hindx; auto with ord.
          rewrite ord_le_unfold. auto.
   - induction x as [x Hindx] using ordinal_induction.
@@ -281,7 +281,7 @@ Proof.
     intros; apply schutte_column_monotone; auto with ord.
   - intros; apply schutte_column_monotone; auto with ord.
     intros; apply schutte_column_monotone; auto with ord.
-  - apply lim_ord_le_morphism. intro i.
+  - apply strict_sup_ord_le_morphism. intro i.
     apply Hindx; auto with ord.
     rewrite ord_le_unfold; auto.
 Qed.
@@ -391,7 +391,7 @@ Lemma schutte_column_ltE: forall [z f β α x],
     forall (R:Prop),
       (z < f (α + x) -> R) ->
       (forall (b:β) (a:α),
-        z < fixOrd (fun δ => schutte_column (schutte_column f β a) b δ 0) (limOrd (fun i:x => schutte_column f β α i)) -> R) ->
+        z < fixOrd (fun δ => schutte_column (schutte_column f β a) b δ 0) (strictSupOrd (fun i:x => schutte_column f β α i)) -> R) ->
       R.
 Proof.
   intros z f β α x H R H1 H2.
@@ -540,7 +540,7 @@ Section schutte_column_normal.
           supOrd (fun b:β =>
                     supOrd (fun a:α =>
                               fixOrd (fun δ => schutte_column (schutte_column f β a) b δ 0)
-                                (limOrd (fun i:x => schutte_column f β α i))
+                                (strictSupOrd (fun i:x => schutte_column f β α i))
           ))) /\
       complete (schutte_column f β α x).
   Proof.
@@ -554,13 +554,13 @@ Section schutte_column_normal.
                      supOrd
                        (fun a : α' =>
                           fixOrd (fun δ : Ord => schutte_column (schutte_column f β (sz a)) (sz b) δ 0)
-                            (limOrd (fun i : x => schutte_column f β α' (sz i))))))).
+                            (strictSupOrd (fun i : x => schutte_column f β α' (sz i))))))).
     { apply sup_complete; auto with ord.
       - intros b.
         apply sup_complete; auto with ord.
         intros a.
         apply normal_fix_complete; auto with ord.
-        + apply lim_complete.
+        + apply strict_sup_complete.
           * intros. apply Hindx; auto with ord.
           * apply directed_monotone; auto.
             intros; apply schutte_column_monotone; auto with ord.
@@ -569,7 +569,7 @@ Section schutte_column_normal.
           intros. apply fixOrd_monotone_full'; auto with ord.
           intros. apply schutte_column_monotone_func; auto with ord.
 
-          apply lim_complete; auto.
+          apply strict_sup_complete; auto.
           intros. apply Hindx; auto with ord.
           apply directed_monotone; auto with ord.
           destruct x; apply Hx.
@@ -587,7 +587,7 @@ Section schutte_column_normal.
             apply normal_nonzero.
             apply Hindβ1; auto with ord.
 
-            apply lim_complete; auto.
+            apply strict_sup_complete; auto.
             intros. apply Hindx; auto with ord.
             apply directed_monotone; auto with ord.
             destruct x; apply Hx.
@@ -597,7 +597,7 @@ Section schutte_column_normal.
         apply fixOrd_monotone_func''; auto with ord.
         + intros. apply schutte_column_monotoneβ; auto.
           apply Hindα1; auto with ord.
-        + apply lim_complete; auto.
+        + apply strict_sup_complete; auto.
           intros. apply Hindx; auto with ord.
           apply directed_monotone; auto with ord.
           destruct x; apply Hx.
@@ -625,7 +625,7 @@ Section schutte_column_normal.
          (fun a : α' =>
           fixOrd
             (fun δ : Ord => schutte_column (schutte_column f β (sz a)) (sz b) δ 0)
-            (limOrd (fun i : x => schutte_column f β α' (sz i)))))).
+            (strictSupOrd (fun i : x => schutte_column f β α' (sz i)))))).
     { intros.
       destruct (complete_zeroDec x); auto.
       - transitivity (f α').
@@ -709,9 +709,9 @@ Section schutte_column_normal.
   Qed.
 
   Lemma complete_lemma1:
-    forall x f, normal_function f -> complete x -> complete (limOrd (fun i : x => schutte_column f β α (sz i))).
+    forall x f, normal_function f -> complete x -> complete (strictSupOrd (fun i : x => schutte_column f β α (sz i))).
   Proof.
-    intros. apply lim_complete.
+    intros. apply strict_sup_complete.
     - intros. apply complete_lemma0; auto.
       apply complete_subord; auto.
     - apply directed_monotone; auto.
@@ -722,7 +722,7 @@ Section schutte_column_normal.
   Lemma complete_lemma2:
     forall (b:β) (a:α) x f,
       normal_function f -> complete x ->
-      complete (fixOrd (fun δ => schutte_column (schutte_column f β a) b δ 0) (limOrd (fun i:x => schutte_column f β α i))).
+      complete (fixOrd (fun δ => schutte_column (schutte_column f β a) b δ 0) (strictSupOrd (fun i:x => schutte_column f β α i))).
   Proof.
     intros. apply normal_fix_complete; auto with ord.
     apply complete_lemma1; auto with ord.
@@ -732,7 +732,7 @@ Section schutte_column_normal.
     forall (b:β) x f,
       normal_function f -> complete x ->
       complete (supOrd (fun a:α =>
-          fixOrd (fun δ => schutte_column (schutte_column f β a) b δ 0) (limOrd (fun i:x => schutte_column f β α i)))).
+          fixOrd (fun δ => schutte_column (schutte_column f β a) b δ 0) (strictSupOrd (fun i:x => schutte_column f β α i)))).
   Proof.
     intros.
     apply sup_complete; auto.
@@ -758,7 +758,7 @@ Section schutte_column_normal.
     forall x f,
       normal_function f -> complete x ->
       complete (supOrd (fun b:β => (supOrd (fun a:α =>
-          fixOrd (fun δ => schutte_column (schutte_column f β a) b δ 0) (limOrd (fun i:x => schutte_column f β α i)))))).
+          fixOrd (fun δ => schutte_column (schutte_column f β a) b δ 0) (strictSupOrd (fun i:x => schutte_column f β α i)))))).
   Proof.
     intros.
     apply sup_complete; auto with ord.
@@ -817,7 +817,7 @@ Section schutte_column_normal.
     transitivity (f (a + supOrd (fun b:β =>
                     supOrd (fun a:α =>
                               fixOrd (fun δ => schutte_column (schutte_column f β a) b δ 0)
-                                (limOrd (fun i:x => schutte_column f β α i)))))).
+                                (strictSupOrd (fun i:x => schutte_column f β α i)))))).
     { apply normal_monotone; auto.
       apply addOrd_monotone; auto with ord.
       rewrite schutte_column_unroll.
@@ -826,7 +826,7 @@ Section schutte_column_normal.
       apply ord_le_lt_trans with a; auto with ord. }
     transitivity (supOrd (fun b:β => f (a + supOrd (fun a:α =>
                               fixOrd (fun δ => schutte_column (schutte_column f β a) b δ 0)
-                                (limOrd (fun i:x => schutte_column f β α i)))))).
+                                (strictSupOrd (fun i:x => schutte_column f β α i)))))).
     rewrite ord_lt_unfold in Hβ0.
     destruct Hβ0 as [b Hb].
     apply Hnorm; auto.
@@ -839,7 +839,7 @@ Section schutte_column_normal.
     apply sup_least; intro b'.
     transitivity (supOrd (fun a':α => f (a +
                               fixOrd (fun δ => schutte_column (schutte_column f β a') b' δ 0)
-                                (limOrd (fun i:x => schutte_column f β α i))))).
+                                (strictSupOrd (fun i:x => schutte_column f β α i))))).
     rewrite ord_lt_unfold in Ha.
     destruct Ha as [a2 Ha2].
     apply Hnorm; auto.
@@ -898,7 +898,7 @@ Section schutte_column_normal.
         apply sup_least; intro j.
         induction j; simpl.
         * clear b2 a2.
-          apply limit_least; intro i.
+          apply strict_sup_least; intro i.
           eapply (@schutte_column_ltE i); auto with ord.
           ** intro Hi'.
              apply ord_lt_le_trans with (schutte_column f β a (f (α + x))).
@@ -977,13 +977,13 @@ Section schutte_column_normal.
                  apply normal_addOrd; auto with ord.
                  apply ord_le_lt_trans with a1; auto with ord.
                  apply Hindβ2; auto with ord.
-                 apply lim_complete.
+                 apply strict_sup_complete.
                  intros. apply veblen_gt0_column_complete; auto with ord.
                  apply ord_le_lt_trans with b1; auto with ord.
                  apply directed_monotone; auto with ord.
                  destruct x; apply H4.
                  apply Hindβ2; auto with ord.
-                 apply lim_complete.
+                 apply strict_sup_complete.
                  intros. apply veblen_gt0_column_complete; auto with ord.
                  apply ord_le_lt_trans with b1; auto with ord.
                  apply directed_monotone; auto with ord.
@@ -1025,14 +1025,14 @@ Section schutte_column_normal.
                                                        schutte_column (schutte_column (schutte_column f β a) b (sz q)) (sz b2)
                                                          (fixOrd
                                                             (fun δ : Ord => schutte_column (schutte_column f β (sz a0)) (sz b0) δ 0)
-                                                            (limOrd (fun i : x => schutte_column f β α (sz i))))
+                                                            (strictSupOrd (fun i : x => schutte_column f β α (sz i))))
                                                          0
                        )))).
           { transitivity (supOrd (fun b0:β =>  schutte_column (schutte_column (schutte_column f β a) b (sz q)) (sz b2)
                                                  (supOrd (fun a0:α =>
                                                          (fixOrd
                                                             (fun δ : Ord => schutte_column (schutte_column f β (sz a0)) (sz b0) δ 0)
-                                                            (limOrd (fun i : x => schutte_column f β α (sz i))))
+                                                            (strictSupOrd (fun i : x => schutte_column f β α (sz i))))
                                                          )) 0
                        )).
             rewrite ord_lt_unfold in H0. destruct H0 as [b1 Hb1].
@@ -1200,7 +1200,7 @@ Section schutte_column_normal.
           transitivity ((fixOrd
                            (fun δ : Ord =>
                               schutte_column (schutte_column f β (sz af)) (sz bf) δ 0)
-                           (limOrd (fun i : x => schutte_column f β α (sz i))))).
+                           (strictSupOrd (fun i : x => schutte_column f β α (sz i))))).
           apply fixOrd_monotone_func.
 
           etransitivity.
@@ -1217,7 +1217,7 @@ Section schutte_column_normal.
           apply ord_lt_le_trans with (fixOrd
                                         (fun δ : Ord =>
                                            schutte_column (schutte_column f β (sz a')) (sz b') δ 0)
-                                        (limOrd (fun i : x => schutte_column f β α (sz i)))); auto with ord.
+                                        (strictSupOrd (fun i : x => schutte_column f β α (sz i)))); auto with ord.
           apply fixOrd_monotone_func.
           etransitivity.
           intros; apply schutte_column_monotone_func with (g := (schutte_column f β (sz af))).
@@ -1267,7 +1267,7 @@ Section schutte_column_normal.
         * left. exists a0.
           apply schutte_column_nonzero; auto.
       + rewrite sup_unfold.
-        apply limit_least; intros [i j]; simpl.
+        apply strict_sup_least; intros [i j]; simpl.
         rewrite <- (sup_le _ _ i).
         apply schutte_column_increasing; auto with ord.
       + transitivity (supOrd (fun i => schutte_column (schutte_column f β (sz a)) (sz b) (schutte_column f β α (h i)) 0)).
@@ -1391,7 +1391,7 @@ Proof.
       ** apply addOrd_complete; auto with ord.
          apply normal_complete; auto with ord.
          apply Hindβ; auto with ord.
-         *** apply lim_complete.
+         *** apply strict_sup_complete.
              intros [].
              intros [].
              right; intros [[]].
@@ -1423,7 +1423,7 @@ Proof.
       rewrite <- (sup_le _ _ b1).
       rewrite <- (sup_le _ _ j).
       apply fixOrd_monotone; auto with ord.
-      apply limit_least; intros [].
+      apply strict_sup_least; intros [].
 
   + intros. apply normal_complete; auto with ord.
     apply main_lemma; auto.
@@ -1473,7 +1473,7 @@ Lemma schutte_column_gt0:
     schutte_column f β α x ≈
     supOrd (fun b:β => supOrd (fun a:α =>
       fixOrd (fun δ => schutte_column (schutte_column f β a) b δ 0)
-         (limOrd (fun i:x => schutte_column f β α i)))).
+         (strictSupOrd (fun i:x => schutte_column f β α i)))).
 Proof.
   intros. split.
   - rewrite schutte_column_unroll.
@@ -1504,7 +1504,7 @@ Proof.
   apply sup_least; intro b.
   apply sup_least; intro a.
   apply normal_fix_least; auto with ord.
-  - apply limit_least. intro i.
+  - apply strict_sup_least. intro i.
     rewrite (Hindx (sz i)) with (f:=f) (g:=g); auto with ord.
     apply normal_increasing; auto with ord.
   - rewrite <- (schutte_column_fixpoint β α x g b a) at 2; auto with ord.

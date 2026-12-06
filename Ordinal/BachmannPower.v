@@ -315,15 +315,15 @@ Proof.
   split; [ exact HS | split; [ | exact Hcomp ] ].
   induction y as [Y h Hy]; intro Hyc.
   assert (Hyc' := Hyc). destruct Hyc' as [_ [_ Hhc]].
-  assert (Hs : limOrd (fun j => bach f (badd β (bmul (bPow (ord Z m)) (embed (ord X k)))) (ord Y h j)) ≈
-               limOrd (fun j => schutte_column G (1 + ord Z m) (ord X k) (ord Y h j))).
-  { apply lim_eq_mor; intro j; apply Hy; auto. }
-  assert (Hsc : complete (limOrd (fun j => schutte_column G (1 + ord Z m) (ord X k) (ord Y h j)))).
-  { apply lim_normal_complete; auto. }
+  assert (Hs : strictSupOrd (fun j => bach f (badd β (bmul (bPow (ord Z m)) (embed (ord X k)))) (ord Y h j)) ≈
+               strictSupOrd (fun j => schutte_column G (1 + ord Z m) (ord X k) (ord Y h j))).
+  { apply strict_sup_eq_mor; intro j; apply Hy; auto. }
+  assert (Hsc : complete (strictSupOrd (fun j => schutte_column G (1 + ord Z m) (ord X k) (ord Y h j)))).
+  { apply strict_sup_normal_complete; auto. }
   (* the column-0 terms are below φ_T(y) *)
   assert (Hcol0 : forall a,
              fixOrd (fun δ => schutte_column (schutte_column G (1 + ord Z m) (k a)) 0 δ 0)
-                    (limOrd (fun j => schutte_column G (1 + ord Z m) (ord X k) (ord Y h j)))
+                    (strictSupOrd (fun j => schutte_column G (1 + ord Z m) (ord X k) (ord Y h j)))
              ≤ bach f (badd β (bmul (bPow (ord Z m)) (embed (ord X k)))) (ord Y h)).
   { intro a.
     assert (HN0 : normal_function (fun δ => schutte_column (schutte_column G (1 + ord Z m) (k a)) 0 δ 0)).
@@ -357,7 +357,7 @@ Proof.
     + intro kk.
       apply fixOrd_least; [ apply (bmono_bcomp f Hf _ (Hmono _)) | | apply Hcomp; auto ].
       eapply ord_le_trans; [ apply (proj1 Hs) | ].
-      apply limit_least; intro j.
+      apply strict_sup_least; intro j.
       apply normal_increasing; auto.
       apply (index_lt (ord Y h) j).
   - rewrite (schutte_column_unroll G (1 + ord Z m) (ord X k) (ord Y h)).
@@ -365,7 +365,7 @@ Proof.
     + (* the base term G(ξ+y) *)
       destruct Hinhξ as [[x0]|Hn].
       * set (W := fun a => fixOrd (fun δ => schutte_column (schutte_column G (1 + ord Z m) (k a)) 0 δ 0)
-                                  (limOrd (fun j => schutte_column G (1 + ord Z m) (ord X k) (ord Y h j)))).
+                                  (strictSupOrd (fun j => schutte_column G (1 + ord Z m) (ord X k) (ord Y h j)))).
         assert (HN0 : forall a, normal_function
                          (fun δ => schutte_column (schutte_column G (1 + ord Z m) (k a)) 0 δ 0)).
         { intro a. apply schutte_column_normal_arg; auto using zero_complete. }
@@ -565,7 +565,7 @@ Proof.
     + transitivity (bach f T (ord Y h)); [ apply f_le_bach | apply (proj1 (Hrep _ Hyc)) ].
     + intro k.
       apply fixOrd_least; [ apply bmono_bcomp; auto | | apply Hcl'; auto ].
-      apply limit_least; intro j.
+      apply strict_sup_least; intro j.
       eapply ord_le_lt_trans; [ apply (proj1 (Hy j (Hhc j))) | ].
       apply normal_increasing; auto. apply (index_lt (ord Y h) j).
   - transitivity (bach f T (ord Y h)); [ apply (proj2 (Hrep _ Hyc)) | ].

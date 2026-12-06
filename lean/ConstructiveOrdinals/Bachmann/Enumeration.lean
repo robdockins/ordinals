@@ -133,10 +133,10 @@ theorem cfe_interp (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) (I 
   | none, ho => exact .inl ho
   | some p, ho =>
     refine .inr ⟨⟨p.1⟩, ?_⟩
-    have Hsc : (lim fun j : y => cfe f I F (y j)) ≤ cfe f I F y :=
+    have Hsc : (strictSup fun j : y => cfe f I F (y j)) ≤ cfe f I F y :=
       le_trans (fixOrd_above _ _) (cfe_ge_term f I F y (some p))
-    obtain ⟨k, hk⟩ := sup_lt (show i < fixOrd (c1 f I F p) (lim fun j : y => cfe f I F (y j)) from ho)
-    have hk : i < wev f I F (iterw p k.down) (lim fun j : y => cfe f I F (y j)) := by
+    obtain ⟨k, hk⟩ := sup_lt (show i < fixOrd (c1 f I F p) (strictSup fun j : y => cfe f I F (y j)) from ho)
+    have hk : i < wev f I F (iterw p k.down) (strictSup fun j : y => cfe f I F (y j)) := by
       rw [wev_iterw]; exact hk
     cases y with
     | mk Y h =>
@@ -153,15 +153,15 @@ theorem cfe_interp (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) (I 
       match o with
       | some j => succ_complete (cfe_complete f hf I F HF _ (hc j))
       | none => zero_complete
-    have Hs : (lim fun j : Y => cfe f I F (h j)) ≤ sup (cstart f I F (mk Y h)) :=
-      limit_least fun j => lt_of_lt_of_le (succ_lt _) (sup_le (cstart f I F (mk Y h)) (some j))
+    have Hs : (strictSup fun j : Y => cfe f I F (h j)) ≤ sup (cstart f I F (mk Y h)) :=
+      strict_sup_least fun j => lt_of_lt_of_le (succ_lt _) (sup_le (cstart f I F (mk Y h)) (some j))
     have Hk' : i < sup fun o => wev f I F (iterw p k.down) (cstart f I F (mk Y h) o) :=
       lt_of_lt_of_le hk (le_trans (wev_monotone f hf I F HF _ _ _ Hs)
         (wev_continuous f hf I F HF (iterw p k.down) _ _ none Hdir' Hcs))
     obtain ⟨o, ho⟩ := sup_lt Hk'
     refine ⟨o, iterw p k.down, ho, ?_⟩
     match o with
-    | some j => exact succ_least (lt_of_lt_of_le (limit_lt (fun j : Y => cfe f I F (h j)) j) Hsc)
+    | some j => exact succ_least (lt_of_lt_of_le (strict_sup_lt (fun j : Y => cfe f I F (h j)) j) Hsc)
     | none => exact zero_least _
 
 /-- The same, for `bphi`: the components of a node are those of `bphi_fam`.
@@ -228,7 +228,7 @@ theorem cfe_dom (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) (I : T
     have Hz := cfe_complete f' hf' J F' HF' _ hy
     have Hfz := cfe_fix_f f' hf' J F' HF' j0 _ hy
     refine cfe_least f hf I F HF _ _ (cfe_dom_base f f' hf' J F' HF' H0 _ hy)
-      (limit_least fun a => lt_of_le_of_lt (ih a (complete_subord hy a))
+      (strict_sup_least fun a => lt_of_le_of_lt (ih a (complete_subord hy a))
         (cfe_increasing f' hf' J F' HF' (.inl ⟨j0⟩) _ _ hy (index_lt (mk Y h) a))) fun i => ?_
     obtain ⟨j, hj⟩ := H1 i
     refine ⟨le_trans (hj _ Hz) (cfe_fix_F f' hf' J F' HF' j _ hy), ?_⟩
@@ -513,7 +513,7 @@ theorem cfe_offset (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) (I 
   have hty := add_complete Ht0 hy
   refine equiv_intro ?_ ?_
   · refine cfe_least f hf I F HF _ _ (le_trans (hf.monotone _ _ (le_add_left t y)) (cfe_ge_f f J G _))
-      (limit_least fun j => lt_of_le_of_lt (ih (y j) (index_lt y j) (complete_subord hy j)).le
+      (strict_sup_least fun j => lt_of_le_of_lt (ih (y j) (index_lt y j) (complete_subord hy j)).le
         (cfe_increasing f hf J G HG (.inl ⟨j0⟩) _ _ hty (add_lt_add_left t (index_lt y j)))) fun i => ?_
     obtain ⟨Hf1, Hf2⟩ := H2 _ (cfe_complete f hf J G HG _ hty) (fixJ_value f hf J G HG j0 _ hty)
       (HU _ _ (cfe_monotone f hf J G HG _ _ (le_add_right t y)) Ht1)
@@ -522,7 +522,7 @@ theorem cfe_offset (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) (I 
     have HzI := fixI_value f hf I F HF i0 y hy
     have HzJ := H1 _ hz HzI
     have Htz := Ht2 _ hz HzJ (H3 y hy)
-    refine cfe_least f hf J G HG _ _ ?_ (limit_least fun k => ?_) fun j => ⟨HzJ.2 j, HzJ.1⟩
+    refine cfe_least f hf J G HG _ _ ?_ (strict_sup_least fun k => ?_) fun j => ⟨HzJ.2 j, HzJ.1⟩
     · exact le_trans (hf.monotone _ _ (le_trans (add_le_add (le_refl t) (cfe_inflationary f hf I F y hy))
         (Hp _ hz HzJ t (lt_of_lt_of_le Ht3 Htz)))) HzI.1
     · have hk := index_lt (t + y) k
@@ -543,7 +543,7 @@ theorem bphi_succ_le (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) (
   obtain ⟨H1, H2, H3⟩ := Hfix
   exact cfe_least f hf _ _ (bphi_fam_normal' hf A g C h HT) _ z
     (le_trans (hf.monotone _ _ (succ_least (lt_of_le_of_lt (normal_inflationary (bphi_normal hf _ HT) a Ha) Hlt))) H1)
-    (limit_least fun _ => Hlt) fun k => match k with
+    (strict_sup_least fun _ => Hlt) fun k => match k with
       | .inl a => ⟨H2 a, H1⟩
       | .inr c => ⟨H3 c, H1⟩
 

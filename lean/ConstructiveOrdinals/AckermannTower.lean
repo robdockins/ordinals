@@ -38,14 +38,14 @@ def ackermannTower (f : Ordinal.{u} → Ordinal.{u}) : Ordinal.{u} → Ordinal.{
 theorem ackermann_tower_unroll (f : Ordinal.{u} → Ordinal.{u}) (a x : Ordinal.{u}) :
     ackermannTower f a x =
       f x ⊔ sup fun a' : a =>
-        fixOrd (fun d => veblen (ackermannTower f (a a')) d 0) (lim fun x' : x => ackermannTower f a (x x')) := by
+        fixOrd (fun d => veblen (ackermannTower f (a a')) d 0) (strictSup fun x' : x => ackermannTower f a (x x')) := by
   cases a; cases x; rfl
 
 attribute [irreducible] ackermannTower
 
-/-- The empty limit is below everything. -/
-private theorem lim_zero_le {g : (0 : Ordinal.{u}).Carrier → Ordinal.{u}} (z : Ordinal.{u}) : lim g ≤ z :=
-  limit_least fun e => PEmpty.elim e
+/-- The empty strict supremum is below everything. -/
+private theorem strict_sup_zero_le {g : (0 : Ordinal.{u}).Carrier → Ordinal.{u}} (z : Ordinal.{u}) : strictSup g ≤ z :=
+  strict_sup_least fun e => PEmpty.elim e
 
 /-- Rocq: `AckermannTower.ackermann_tower_monotone_x`. -/
 theorem ackermann_tower_monotone_x (f : Ordinal.{u} → Ordinal.{u}) (a : Ordinal.{u})
@@ -62,10 +62,10 @@ theorem ackermann_tower_monotone_x (f : Ordinal.{u} → Ordinal.{u}) (a : Ordina
     (le_trans (sup_monotone fun a' => ?_) (lub_le2 _ _))
   refine fixOrd_monotone (fun d d' h => veblen_monotone_first
     (iha (a a') (index_lt a a')) d' d 0 h) ?_
-  exact limit_least fun i =>
+  exact strict_sup_least fun i =>
     let ⟨j, hj⟩ := le_subord hxy i
     lt_of_le_of_lt (ihx (x i) (index_lt x i) (y j) hj)
-      (limit_lt (fun y' : y => ackermannTower f a (y y')) j)
+      (strict_sup_lt (fun y' : y => ackermannTower f a (y y')) j)
 
 /-- Rocq: `AckermannTower.ackermann_tower_monotone_a`. -/
 theorem ackermann_tower_monotone_a (f : Ordinal.{u} → Ordinal.{u}) (a : Ordinal.{u}) :
@@ -81,11 +81,11 @@ theorem ackermann_tower_monotone_a (f : Ordinal.{u} → Ordinal.{u}) (a : Ordina
   have hGb : ∀ d d', d ≤ d' → veblen (ackermannTower f (b b')) d 0 ≤ veblen (ackermannTower f (b b')) d' 0 :=
     fun d d' h => veblen_monotone_first (ackermann_tower_monotone_x f (b b') hf) d' d 0 h
   refine le_trans ?_ (le_trans (sup_le (fun b' : b => fixOrd (fun d => veblen (ackermannTower f (b b')) d 0)
-    (lim fun x' : x => ackermannTower f b (x x'))) b') (lub_le2 _ _))
+    (strictSup fun x' : x => ackermannTower f b (x x'))) b') (lub_le2 _ _))
   exact le_trans
     (fixOrd_monotone_func (fun d => veblen_mono_func (ackermann_tower_monotone_x f (b b') hf)
       (iha (a a') (index_lt a a') (b b') hb' hf) d 0) hGb _)
-    (fixOrd_monotone hGb (lim_monotone fun i => ihx (x i) (index_lt x i)))
+    (fixOrd_monotone hGb (strict_sup_monotone fun i => ihx (x i) (index_lt x i)))
 
 /-- Rocq: `AckermannTower.ackermann_tower_monotone`. -/
 theorem ackermann_tower_monotone (f : Ordinal.{u} → Ordinal.{u}) (hf : ∀ x y, x ≤ y → f x ≤ f y)
@@ -110,7 +110,7 @@ theorem ackermann_tower_increasing (f : Ordinal.{u} → Ordinal.{u}) (a : Ordina
     rw [ackermann_tower_unroll f a y]
     refine lt_of_lt_of_le ?_ (le_trans (sup_le _ i) (lub_le2 _ _))
     exact lt_of_lt_of_le (lt_of_le_of_lt (ackermann_tower_monotone_x f a hf.monotone x (y y') hy')
-      (limit_lt (fun y' : y => ackermannTower f a (y y')) y')) (fixOrd_above _ _)
+      (strict_sup_lt (fun y' : y => ackermannTower f a (y y')) y')) (fixOrd_above _ _)
 
 /-- Rocq: `AckermannTower.ackermann_tower_nonzero`. -/
 theorem ackermann_tower_nonzero (f : Ordinal.{u} → Ordinal.{u}) (a x : Ordinal.{u}) (hf : NormalFunction f) :
@@ -131,7 +131,7 @@ variable (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) (a : Ordinal.
 include hf hinduct
 
 omit hinduct in
-private theorem lim_tower_directed (i x : Ordinal.{u}) (hx : Complete x) :
+private theorem strict_sup_tower_directed (i x : Ordinal.{u}) (hx : Complete x) :
     Directed x.Carrier fun x' => ackermannTower f i (x x') :=
   directed_monotone x _ (fun _ _ h => ackermann_tower_monotone_x f i hf.monotone _ _ h) hx
 
@@ -143,8 +143,8 @@ private theorem sub_normal {i : Ordinal.{u}} (hia : i ≤ a) (hi : Complete i) (
 omit hf in
 /-- The `fixOrd` in the unrolling of `ackermannTower f i x` is complete. -/
 private theorem fix_tower_complete {i x : Ordinal.{u}} (hia : i ≤ a) (hi : Complete i) (i' : i)
-    (hL : Complete (lim fun x' : x => ackermannTower f i (x x'))) :
-    Complete (fixOrd (fun d => veblen (ackermannTower f (i i')) d 0) (lim fun x' : x => ackermannTower f i (x x'))) :=
+    (hL : Complete (strictSup fun x' : x => ackermannTower f i (x x'))) :
+    Complete (fixOrd (fun d => veblen (ackermannTower f (i i')) d 0) (strictSup fun x' : x => ackermannTower f i (x x'))) :=
   have hn := sub_normal f a hinduct hia hi i'
   normal_fix_complete _ hL (fun z hz => normal_inflationary (veblen_first_normal hn) z hz)
     (veblen_first_normal hn).monotone (veblen_first_normal hn).complete
@@ -153,27 +153,27 @@ private theorem fix_tower_complete {i x : Ordinal.{u}} (hia : i ≤ a) (hi : Com
 theorem ackermann_tower_complete_le :
     ∀ x i : Ordinal.{u}, i ≤ a → 0 < i → Complete i → Complete x →
       f x ≤ (sup fun i' : i => fixOrd (fun d => veblen (ackermannTower f (i i')) d 0)
-        (lim fun x' : x => ackermannTower f i (x x'))) ∧
+        (strictSup fun x' : x => ackermannTower f i (x x'))) ∧
       Complete (ackermannTower f i x) := by
   intro x
   induction x using ltRec with
   | ind x ihx =>
   intro i hia hi0 hi hx
-  have hL : Complete (lim fun x' : x => ackermannTower f i (x x')) :=
-    lim_complete (fun x' => (ihx (x x') (index_lt x x') i hia hi0 hi (complete_subord hx x')).2)
-      (lim_tower_directed f hf i x hx) hx.elim.2.1
+  have hL : Complete (strictSup fun x' : x => ackermannTower f i (x x')) :=
+    strict_sup_complete (fun x' => (ihx (x x') (index_lt x x') i hia hi0 hi (complete_subord hx x')).2)
+      (strict_sup_tower_directed f hf i x hx) hx.elim.2.1
   obtain ⟨i', _⟩ := lt_elim hi0
   have hn := sub_normal f a hinduct hia hi i'
-  have hxL : x ≤ lim fun x' : x => ackermannTower f i (x x') :=
+  have hxL : x ≤ strictSup fun x' : x => ackermannTower f i (x x') :=
     le_intro fun x' => lt_of_le_of_lt (ackermann_tower_inflationary f i (x x') hf (complete_subord hx x'))
-      (limit_lt (fun x' : x => ackermannTower f i (x x')) x')
+      (strict_sup_lt (fun x' : x => ackermannTower f i (x x')) x')
   have hfx : f x ≤ sup fun i' : i => fixOrd (fun d => veblen (ackermannTower f (i i')) d 0)
-      (lim fun x' : x => ackermannTower f i (x x')) := by
+      (strictSup fun x' : x => ackermannTower f i (x x')) := by
     refine le_trans (hf.monotone _ _ (le_trans hxL (add_zero _).ge)) ?_
     refine le_trans ?_ (sup_le (fun i' : i => fixOrd (fun d => veblen (ackermannTower f (i i')) d 0)
-      (lim fun x' : x => ackermannTower f i (x x'))) i')
+      (strictSup fun x' : x => ackermannTower f i (x x'))) i')
     refine le_trans ?_ (sup_le (fun n : ULift Nat => iterF (fun d => veblen (ackermannTower f (i i')) d 0)
-      (lim fun x' : x => ackermannTower f i (x x')) n.down) ⟨1⟩)
+      (strictSup fun x' : x => ackermannTower f i (x x')) n.down) ⟨1⟩)
     refine le_trans ?_ (veblen_fax hn _ 0 hL zero_complete)
     rw [ackermann_tower_unroll]
     exact lub_le1 _ _
@@ -185,15 +185,15 @@ theorem ackermann_tower_complete_le :
         (ackermann_tower_monotone_a f _ _ h hf.monotone) d 0 d 0 (le_refl d) (le_refl 0))
       (veblen_first_normal (sub_normal f a hinduct hia hi q)).monotone _) hi) (.inl ⟨i', ?_⟩))
   refine lt_of_lt_of_le (ackermann_tower_nonzero f _ 0 hf)
-    (le_trans (f_le_veblen (f := ackermannTower f (i i')) (lim fun x' : x => ackermannTower f i (x x')) 0) ?_)
+    (le_trans (f_le_veblen (f := ackermannTower f (i i')) (strictSup fun x' : x => ackermannTower f i (x x')) 0) ?_)
   exact sup_le (fun n : ULift Nat => iterF (fun d => veblen (ackermannTower f (i i')) d 0)
-    (lim fun x' : x => ackermannTower f i (x x')) n.down) ⟨1⟩
+    (strictSup fun x' : x => ackermannTower f i (x x')) n.down) ⟨1⟩
 
 /-- Rocq: `AckermannTower.ackermann_tower_unroll_nonzero`. -/
 theorem ackermann_tower_unroll_nonzero (x i : Ordinal.{u}) (hia : i ≤ a) (hi0 : 0 < i) (hi : Complete i)
     (hx : Complete x) :
     ackermannTower f i x ≈ sup fun i' : i => fixOrd (fun d => veblen (ackermannTower f (i i')) d 0)
-      (lim fun x' : x => ackermannTower f i (x x')) := by
+      (strictSup fun x' : x => ackermannTower f i (x x')) := by
   rw [ackermann_tower_unroll]
   exact equiv_intro (lub_least (ackermann_tower_complete_le f hf a hinduct x i hia hi0 hi hx).1 (le_refl _))
     (lub_le2 _ _)
@@ -209,10 +209,10 @@ theorem ackermann_tower_complete (x i : Ordinal.{u}) (hia : i ≤ a) (hi : Compl
       (sup_complete (fun i' => (hne i').elim) (fun i' _ => (hne i').elim) (.inr fun i' => (hne i').elim))
   | .inr hi₀ => exact (ackermann_tower_complete_le f hf a hinduct x i hia hi₀ hi hx).2
 
-private theorem lim_tower_complete {i x : Ordinal.{u}} (hia : i ≤ a) (hi : Complete i) (hx : Complete x) :
-    Complete (lim fun x' : x => ackermannTower f i (x x')) :=
-  lim_complete (fun x' => ackermann_tower_complete f hf a hinduct (x x') i hia hi (complete_subord hx x'))
-    (lim_tower_directed f hf i x hx) hx.elim.2.1
+private theorem strict_sup_tower_complete {i x : Ordinal.{u}} (hia : i ≤ a) (hi : Complete i) (hx : Complete x) :
+    Complete (strictSup fun x' : x => ackermannTower f i (x x')) :=
+  strict_sup_complete (fun x' => ackermann_tower_complete f hf a hinduct (x x') i hia hi (complete_subord hx x'))
+    (strict_sup_tower_directed f hf i x hx) hx.elim.2.1
 
 /-- Rocq: `AckermannTower.ackermann_tower_fixpoint_aux`. -/
 theorem ackermann_tower_fixpoint_aux (i i' x : Ordinal.{u}) (hia : i ≤ a) (hi'i : i' < i) (hi : Complete i)
@@ -221,7 +221,7 @@ theorem ackermann_tower_fixpoint_aux (i i' x : Ordinal.{u}) (hia : i ≤ a) (hi'
   have hn' : NormalFunction (ackermannTower f i') := hinduct i' hi' (lt_of_lt_of_le hi'i hia)
   have hi0 : 0 < i := lt_of_le_of_lt (zero_least i') hi'i
   have hAc := ackermann_tower_complete f hf a hinduct x i hia hi hx
-  have hL := lim_tower_complete f hf a hinduct hia hi hx
+  have hL := strict_sup_tower_complete f hf a hinduct hia hi hx
   have hq : ∀ q, Complete q → q < ackermannTower f i x →
       fixOrd (veblen (ackermannTower f i') q) 0 ≤ ackermannTower f i x := by
     intro q hqc hq
@@ -237,7 +237,7 @@ theorem ackermann_tower_fixpoint_aux (i i' x : Ordinal.{u}) (hia : i ≤ a) (hi'
       (veblen_monotone hnz.monotone q) 0) ?_
     rw [ackermann_tower_unroll]
     refine le_trans ?_ (le_trans (sup_le (fun i' : i => fixOrd (fun d => veblen (ackermannTower f (i i')) d 0)
-      (lim fun x' : x => ackermannTower f i (x x'))) t) (lub_le2 _ _))
+      (strictSup fun x' : x => ackermannTower f i (x x'))) t) (lub_le2 _ _))
     refine normal_fix_least (veblen_normal hnz q hqc) 0 _ hΦ (zero_least _) ?_
     refine veblen_collapse hnz q _ _ hqc hΦ hΦ ?_ (le_refl _) ?_
     · exact lt_of_lt_of_le hq (fixOrd_monotone_func (fun d => veblen_monotone_full hnt.monotone
@@ -247,7 +247,7 @@ theorem ackermann_tower_fixpoint_aux (i i' x : Ordinal.{u}) (hia : i ≤ a) (hi'
           (ackermann_tower_monotone_a f _ _ hzt hf.monotone) _ 0 _ 0 (le_refl _) (le_refl 0))
         (normal_fixpoint (veblen_first_normal hnt) _ hL).ge
   refine le_trans (veblen_unroll_nonzero hn' _ 0 zero_complete (ackermann_tower_nonzero f i x hf)).le ?_
-  exact sup_least fun q => le_trans (fixOrd_monotone (veblen_monotone hn'.monotone _) (lim_zero_le 0))
+  exact sup_least fun q => le_trans (fixOrd_monotone (veblen_monotone hn'.monotone _) (strict_sup_zero_le 0))
     (hq _ (complete_subord hAc q) (index_lt _ q))
 
 /-- Rocq: `AckermannTower.ackermann_tower_continuous`. -/
@@ -267,7 +267,7 @@ theorem ackermann_tower_continuous (i : Ordinal.{u}) (hia : i ≤ a) (hi : Compl
   · have hn := sub_normal f a hinduct hia hi i'
     refine normal_fix_least (veblen_first_normal hn) _ _ hS ?_ ?_
     · rw [sup_unfold g]
-      exact limit_least fun ⟨z, q⟩ => lt_of_lt_of_le
+      exact strict_sup_least fun ⟨z, q⟩ => lt_of_lt_of_le
         (ackermann_tower_increasing f i hf hi _ _ (hg z) (index_lt (g z) q))
         (sup_le (fun z => ackermannTower f i (g z)) z)
     · refine le_trans ((veblen_first_normal hn).continuous A _ a₀ hdir' hgc) (sup_monotone fun z => ?_)
@@ -317,12 +317,12 @@ theorem ackermann_tower_normal_first (f : Ordinal.{u} → Ordinal.{u}) (hf : Nor
       _ ≤ fixOrd (fun d => veblen (ackermannTower f (y i)) d 0) 0 :=
           sup_le (fun n : ULift Nat => iterF (fun d => veblen (ackermannTower f (y i)) d 0) 0 n.down) ⟨2⟩
       _ ≤ fixOrd (fun d => veblen (ackermannTower f (y i)) d 0)
-            (lim fun x' : (0 : Ordinal.{u}) => ackermannTower f y ((0 : Ordinal.{u}) x')) :=
+            (strictSup fun x' : (0 : Ordinal.{u}) => ackermannTower f y ((0 : Ordinal.{u}) x')) :=
           fixOrd_monotone (veblen_first_normal hg).monotone (zero_least _)
       _ ≤ ackermannTower f y 0 := by
           rw [ackermann_tower_unroll f y 0]
           exact le_trans (sup_le (fun i : y => fixOrd (fun d => veblen (ackermannTower f (y i)) d 0)
-            (lim fun x' : (0 : Ordinal.{u}) => ackermannTower f y ((0 : Ordinal.{u}) x'))) i) (lub_le2 _ _)
+            (strictSup fun x' : (0 : Ordinal.{u}) => ackermannTower f y ((0 : Ordinal.{u}) x'))) i) (lub_le2 _ _)
   continuous := by
     intro A g a₀ _ hgc
     show ackermannTower f (sup g) 0 ≤ sup fun z => ackermannTower f (g z) 0
@@ -334,9 +334,9 @@ theorem ackermann_tower_normal_first (f : Ordinal.{u} → Ordinal.{u}) (hf : Nor
       refine le_trans ?_ (sup_le (fun z => ackermannTower f (g z) 0) z)
       rw [ackermann_tower_unroll f (g z) 0]
       refine le_trans ?_ (le_trans (sup_le (fun q : g z => fixOrd (fun d => veblen (ackermannTower f (g z q)) d 0)
-        (lim fun x' : (0 : Ordinal.{u}) => ackermannTower f (g z) ((0 : Ordinal.{u}) x'))) q) (lub_le2 _ _))
+        (strictSup fun x' : (0 : Ordinal.{u}) => ackermannTower f (g z) ((0 : Ordinal.{u}) x'))) q) (lub_le2 _ _))
       exact fixOrd_monotone (veblen_first_normal (ackermann_tower_normal f _ hf
-        (complete_subord (hgc z) q))).monotone (lim_zero_le _)
+        (complete_subord (hgc z) q))).monotone (strict_sup_zero_le _)
   complete a ha := (ackermann_tower_normal f a hf ha).complete 0 zero_complete
   nonzero a := ackermann_tower_nonzero f a 0 hf
 
@@ -356,7 +356,7 @@ theorem ackermann_tower_monotone_func (f g : Ordinal.{u} → Ordinal.{u}) (a : O
     (sup_least fun a' => ?_)
   have hna := complete_subord ha a'
   refine normal_fix_least (veblen_first_normal (ackermann_tower_normal f _ hf hna)) _ _ hY ?_ ?_
-  · exact limit_least fun i => lt_of_le_of_lt
+  · exact strict_sup_least fun i => lt_of_le_of_lt
       (ihx (x i) (index_lt x i) hf hg ha (complete_subord hx i) hfg)
       (ackermann_tower_increasing g a hg ha _ _ hx (index_lt x i))
   · exact le_trans (veblen_monotone_func (ackermann_tower_normal f _ hf hna) (ackermann_tower_normal g _ hg hna)
@@ -408,7 +408,7 @@ theorem ackermann_tower_succ (f : Ordinal.{u} → Ordinal.{u}) (a x : Ordinal.{u
       (fun i hi _ => ackermann_tower_normal f i hf hi) x (succ a) (le_refl _) (succ_trans (zero_least a))
       hsa hx).le (sup_least fun _ => ?_)
     refine normal_fix_least hF _ _ (hE.complete x hx) ?_ (Con.enum_are_fixpoints hF x hx).ge
-    exact limit_least fun i => lt_of_le_of_lt (ihx (x i) (index_lt x i) (complete_subord hx i)).le
+    exact strict_sup_least fun i => lt_of_le_of_lt (ihx (x i) (index_lt x i) (complete_subord hx i)).le
       (hE.increasing _ _ hx (index_lt x i))
   · exact enum_least' hF x _ hx (hns.complete x hx)
       (ackermann_tower_fixpoint f (succ a) a x hf hsa ha hx (succ_lt a))
@@ -529,7 +529,7 @@ theorem ackermann_tower_base_le (a : Ordinal.{u}) :
     have hω := ackermann_tower_normal powOmega _ powOmega_normal hna
     have h1a' := onePlus_complete hna
     refine normal_fix_least (veblen_first_normal hω) _ _ hY ?_ ?_
-    · exact limit_least fun i => lt_of_le_of_lt (ihx (x i) (index_lt x i) ha (complete_subord hx i))
+    · exact strict_sup_least fun i => lt_of_le_of_lt (ihx (x i) (index_lt x i) ha (complete_subord hx i))
         (ackermann_tower_increasing _ (1 + a) onePlus_normal h1a _ _ hx (index_lt x i))
     · exact le_trans (veblen_monotone_func hω (ackermann_tower_normal _ _ onePlus_normal h1a')
           (fun z hz => iha (a a') (index_lt a a') z hna hz) _ 0 hY zero_complete)
@@ -583,7 +583,7 @@ theorem ackermann_tower_base_eq (a : Ordinal.{u}) :
     have hω := ackermann_tower_normal powOmega _ powOmega_normal hna
     have h1a' := onePlus_complete hna
     refine normal_fix_least (veblen_first_normal hω) _ _ hY ?_ ?_
-    · exact limit_least fun i => lt_of_le_of_lt (ihx (x i) (index_lt x i) ha (complete_subord hx i) h1a).ge
+    · exact strict_sup_least fun i => lt_of_le_of_lt (ihx (x i) (index_lt x i) ha (complete_subord hx i) h1a).ge
         (ackermann_tower_increasing _ a onePlus_normal ha _ _ hx (index_lt x i))
     · exact le_trans (veblen_monotone_func hω (ackermann_tower_normal _ _ onePlus_normal h1a')
           (fun z hz => ackermann_tower_base_le (a a') z hna hz) _ 0 hY zero_complete)
@@ -607,7 +607,7 @@ theorem FinAckermannOrdinal_alt :
         zero_complete
       refine le_trans ?_ (le_trans (ackermann_tower_fin_eq (i.down + 1) _ 0 onePlus_normal zero_complete).ge
         (sup_le (fun n : (ω : Ordinal.{u}).Carrier => ackermannTowerFin (fun y => 1 + y) n.down 0) ⟨i.down + 1⟩))
-      exact normal_fix_least (veblen_first_normal hni) _ _ hY (lim_zero_le _)
+      exact normal_fix_least (veblen_first_normal hni) _ _ hY (strict_sup_zero_le _)
         (ackermann_tower_fixpoint _ (ofNat (i.down + 1)) (ofNat i.down) 0 onePlus_normal (ofNat_complete _)
           (ofNat_complete _) zero_complete (succ_lt _))
 

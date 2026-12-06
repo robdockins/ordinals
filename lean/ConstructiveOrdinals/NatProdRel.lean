@@ -51,7 +51,7 @@ theorem bnd_eq (a : X) : bnd Rx hx a ≈ wfOrdElt Rx hx a := by
 
 /-- Rocq: `NatProdRel.bnd_lt_top`. -/
 theorem bnd_lt_top (a : X) : bnd Rx hx a < wfOrd Rx hx :=
-  lt_of_le_of_lt (bnd_eq Rx hx a).le (limit_lt (wfOrdElt Rx hx) a)
+  lt_of_le_of_lt (bnd_eq Rx hx a).le (strict_sup_lt (wfOrdElt Rx hx) a)
 
 /-- Rocq: `NatProdRel.meet_le_top`. -/
 theorem meet_le_top : ∀ l : List X, meet Rx hx l ≤ wfOrd Rx hx
@@ -82,7 +82,7 @@ theorem meet_app : ∀ l l' : List X, meet Rx hx (l ++ l') ≈ meet Rx hx l ⊓ 
   | a :: l, l' => (glb_congr (equiv_refl (bnd Rx hx a)) (meet_app l l')).trans (glb_assoc _ _ _).symm
 
 theorem top_child (u : X) : wfOrdElt Rx hx u ≈ bnd Rx hx u ⊓ wfOrd Rx hx :=
-  equiv_intro (glb_greatest _ _ _ (bnd_eq Rx hx u).ge (le_of_lt (limit_lt (wfOrdElt Rx hx) u)))
+  equiv_intro (glb_greatest _ _ _ (bnd_eq Rx hx u).ge (le_of_lt (strict_sup_lt (wfOrdElt Rx hx) u)))
     (le_trans (glb_le1 _ _) (bnd_eq Rx hx u).le)
 
 /-- The children of a meet are exactly the side moves.
@@ -280,12 +280,12 @@ product of their order types. Rocq: `NatProdRel.game_is_nmul`. -/
 theorem game_is_nmul :
     wfOrd (GStepP R S) (gstepP_wf R S hR hS) ≈ nmul (wfOrd R hR) (wfOrd S hS) := by
   refine equiv_trans ?_ (nmul_rk _ _).symm
-  show lim (wfOrdElt (GStepP R S) (gstepP_wf R S hR hS)) ≈ rk (denote R S hR hS groot)
-  refine equiv_intro (limit_least fun x => lt_of_le_of_lt (gstepP_rank R S hR hS x).le
+  show strictSup (wfOrdElt (GStepP R S) (gstepP_wf R S hR hS)) ≈ rk (denote R S hR hS groot)
+  refine equiv_intro (strict_sup_least fun x => lt_of_le_of_lt (gstepP_rank R S hR hS x).le
     (posn_rk R S hR hS _ x.2)) (le_of_forall_lt fun i hi => ?_)
   obtain ⟨m, hm⟩ := rk_lt_move R S hR hS groot i hi
   exact lt_of_le_of_lt (le_trans hm (gstepP_rank R S hR hS ⟨_, .step ⟨m, rfl⟩⟩).ge)
-    (limit_lt _ _)
+    (strict_sup_lt _ _)
 
 end game
 

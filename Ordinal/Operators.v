@@ -23,8 +23,12 @@ Definition succOrd (x:Ord) : Ord := ord unit (fun _ => x).
 Number Notation Ord Nat.of_num_uint Nat.to_num_uint
          (via nat mapping [zeroOrd => O, succOrd => S]) : ord_scope.
 
-(** Alternate notation for limit ordinals, which makes the type argument implicit. *)
-Definition limOrd {A:Type} (f:A -> Ord) := ord A f.
+(** The strict supremum of a family [f] is the least ordinal that is strictly
+    above every [f i].  It is [ord A f] itself, but with the index type implicit.
+    It need not be a limit ordinal; for example the strict supremum of a family
+    with a greatest element is a successor.  (Compare [supOrd], which is only
+    required to be [≤] each member.) *)
+Definition strictSupOrd {A:Type} (f:A -> Ord) := ord A f.
 
 (** The binary upper bound of two ordinals is constructed using a sum type
    over the indices of the two argument ordinals. *)
@@ -90,7 +94,7 @@ Fixpoint natOrdSize (x:nat) :=
   | S n => succOrd (natOrdSize n)
   end.
 
-(* The limit of all the finite ordinals gives the smallest limit ordinal, ω. *)
+(* The strict supremum of all the finite ordinals is ω, the smallest limit ordinal. *)
 Canonical Structure ω : Ord := ord nat natOrdSize.
 
 (** We can constructed the supremum of the image of a function on ordinals,
@@ -357,102 +361,103 @@ Proof.
 Qed.
 
 
-Lemma limit_unfold A (f:A -> Ord) : limOrd f = ord A f.
+Lemma strict_sup_unfold A (f:A -> Ord) : strictSupOrd f = ord A f.
 Proof.
   reflexivity.
 Qed.
 
-(** The limit ordinal is strictly above all the ordinals in
+(** The strict supremum is strictly above all the ordinals in
   * the collection defined by "f".  Moreover it is the smallest
   * such.
   *)
-Lemma limit_lt : forall A (f:A -> Ord) i, f i < limOrd f.
+Lemma strict_sup_lt : forall A (f:A -> Ord) i, f i < strictSupOrd f.
 Proof.
   intros. rewrite ord_lt_unfold. simpl.
   exists i. apply ord_le_refl.
 Qed.
 
-Lemma limit_least : forall A (f:A -> Ord) z,
-  (forall i, f i < z) -> limOrd f ≤ z.
+Lemma strict_sup_least : forall A (f:A -> Ord) z,
+  (forall i, f i < z) -> strictSupOrd f ≤ z.
 Proof.
   intros. rewrite ord_le_unfold.
   simpl. auto.
 Qed.
 
-Global Hint Resolve limit_lt sup_le : ord.
+Global Hint Resolve strict_sup_lt sup_le : ord.
 
-(** Supremum and limit are closely related operations.
+(** Supremum and strict supremum are closely related operations.
 
-  We always have: sup f <= lim f <= succ (sup f).
-  Moreover: lim f = sup (succ . f)
-  When f is an ascending set: lim f = sup f
-  When f has a maximal element: lim f = succ (sup f)
+  We always have: sup f <= ssup f <= succ (sup f),
+  where ssup is [strictSupOrd].
+  Moreover: ssup f = sup (succ . f)
+  When f is an ascending set: ssup f = sup f
+  When f has a maximal element: ssup f = succ (sup f)
 *)
-Lemma sup_lim : forall A (f:A -> Ord),
-  supOrd f ≤ limOrd f.
+Lemma sup_strict_sup : forall A (f:A -> Ord),
+  supOrd f ≤ strictSupOrd f.
 Proof.
   intros A f.
   apply sup_least.
   auto with ord.
 Qed.
 
-Lemma lim_sup : forall A (f:A -> Ord),
-  limOrd f ≤ succOrd (supOrd f).
+Lemma strict_sup_sup : forall A (f:A -> Ord),
+  strictSupOrd f ≤ succOrd (supOrd f).
 Proof.
   intros A f.
-  apply limit_least. intro a.
+  apply strict_sup_least. intro a.
   apply ord_le_lt_trans with (supOrd f); auto with ord.
 Qed.
 
-Lemma sup_succ_lim : forall A (f:A -> Ord),
-  limOrd f ≈ supOrd (fun a:A => succOrd (f a)).
+Lemma sup_succ_strict_sup : forall A (f:A -> Ord),
+  strictSupOrd f ≈ supOrd (fun a:A => succOrd (f a)).
 Proof.
   intros.
   split.
-  - apply limit_least.
+  - apply strict_sup_least.
     intro i.
     rewrite <- (sup_le _ _ i).
     auto with ord.
   - apply sup_least; auto with ord.
 Qed.
 
-Lemma ascending_sup_lim : forall A (f:A -> Ord),
+Lemma ascending_sup_strict_sup : forall A (f:A -> Ord),
   ascendingSet A f ->
-  limOrd f ≈ supOrd f.
+  strictSupOrd f ≈ supOrd f.
 Proof.
   intros A f Hasc.
-  split; [ | apply sup_lim ].
-  apply limit_least. intro a.
+  split; [ | apply sup_strict_sup ].
+  apply strict_sup_least. intro a.
   destruct (Hasc a) as [a' ?].
   apply ord_lt_le_trans with (f a'); auto with ord.
 Qed.
 
-Lemma succ_sup_lim : forall A (f:A -> Ord),
+Lemma succ_sup_strict_sup : forall A (f:A -> Ord),
   hasMaxElement A f ->
-  limOrd f ≈ succOrd (supOrd f).
+  strictSupOrd f ≈ succOrd (supOrd f).
 Proof.
   intros A f Hmax.
-  split; [ apply lim_sup |].
+  split; [ apply strict_sup_sup |].
   apply succ_least.
   destruct Hmax as [i Hmax].
   rewrite ord_lt_unfold. simpl. exists i.
   apply sup_least. auto.
 Qed.
 
-Global Instance lim_ord_le_morphism (A:Type) :
-  Proper (pointwise_relation _ ord_le ==> ord_le) (@limOrd A).
+Global Instance strict_sup_ord_le_morphism (A:Type) :
+  Proper (pointwise_relation _ ord_le ==> ord_le) (@strictSupOrd A).
 Proof.
   repeat intro.
-  apply limit_least. intros.
+  apply strict_sup_least. intros.
   red in H. rewrite H.
-  apply limit_lt.
+  apply strict_sup_lt.
 Qed.
 
-Global Instance lim_ord_eq_morphism (A:Type) :
-  Proper (pointwise_relation _ ord_eq ==> ord_eq) (@limOrd A).
+Global Instance strict_sup_ord_eq_morphism (A:Type) :
+  Proper (pointwise_relation _ ord_eq ==> ord_eq) (@strictSupOrd A).
 Proof.
   repeat intro.
-  split; apply lim_ord_le_morphism;
+  split; apply strict_sup_ord_le_morphism;
     red; intros; apply H.
 Qed.
 
@@ -715,7 +720,7 @@ Proof.
   destruct β as [B g]; simpl.
   unfold boundedSup.
   intros [_ Hb].
-  rewrite <- ascending_sup_lim; auto.
+  rewrite <- ascending_sup_strict_sup; auto.
   reflexivity.
 Qed.
 
@@ -1149,7 +1154,7 @@ Qed.
 
 Global Hint Unfold ordSize : ord.
 Global Hint Resolve
-     limit_lt lub_le1 lub_le2
+     strict_sup_lt lub_le1 lub_le2
      ord_lt_trans ord_le_trans ord_eq_trans
      succ_trans
      succ_trans'
@@ -1241,11 +1246,11 @@ Proof.
    destruct Hx as [_ [_ Hx]]; apply Hx.
 Qed.
 
-Lemma lim_complete : forall A (f:A -> Ord),
+Lemma strict_sup_complete : forall A (f:A -> Ord),
     (forall a, complete (f a)) ->
     directed A f ->
     (inhabited A \/ ~inhabited A) ->
-    complete (limOrd f).
+    complete (strictSupOrd f).
 Proof.
   intros A f H1 H2 H3.
   simpl. repeat split; auto.

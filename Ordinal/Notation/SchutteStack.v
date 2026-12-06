@@ -166,7 +166,7 @@ Qed.
 Theorem VF_SVO : VF ≈ SmallVeblenOrdinal.
 Proof.
   split.
-  - apply limit_least. intro i. apply VForm_bounded.
+  - apply strict_sup_least. intro i. apply VForm_bounded.
   - apply VForm_le_SVO.
 Qed.
 
@@ -1890,7 +1890,7 @@ Proof.
       * unfold AckermannOrdinal.
         apply normal_fix_complete; auto with ord.
         intros. apply normal_inflationary with (f:=fun x => ackermann_tower _ x 0); auto with ord.
-      * apply limit_least; intros [].
+      * apply strict_sup_least; intros [].
       * unfold AckermannOrdinal.
         rewrite normal_fixpoint at 2; auto with ord.
         rewrite schutte_column_2_ackermann_tower; auto with ord.
@@ -2053,11 +2053,11 @@ Proof.
         simpl in *; subst.
         simpl. split; auto with ord. }
 
-      set (lim := limOrd
+      set (strictSup := strictSupOrd
                     (fun i0 : x =>
                        schutte_column f (natOrdSize n) (VF_denote a) (sz i0))).
 
-      assert (HlimInterp: has_interpolants VF_denote VF_normal lim).
+      assert (HstrictSupInterp: has_interpolants VF_denote VF_normal strictSup).
       { rewrite has_interpolants_unfold.
         intros j Hj.
         rewrite ord_lt_unfold in Hj.
@@ -2090,7 +2090,7 @@ Proof.
           rewrite schutte_column0.
           apply schutte_column_monotone; auto with ord.
           rewrite addOrd_zero_r. auto with ord.
-        - rewrite VF_normalize_eq. unfold lim.
+        - rewrite VF_normalize_eq. unfold strictSup.
           rewrite Hy.
           rewrite sparse_matrix_app.
           rewrite schutte_matrix_app; simpl.
@@ -2114,7 +2114,7 @@ Proof.
       assert (HfixInterp: has_interpolants VF_denote VF_normal
                             (fixOrd (fun δ : Ord =>
                                        schutte_column (schutte_column f (natOrdSize n) (VF_denote aq)) (natOrdSize (pred n)) δ 0)
-                               lim)).
+                               strictSup)).
       { unfold fixOrd. apply has_interpolants_sup. intro k. induction k; simpl; auto.
         set (f' := schutte_matrix (addOrd 1) (sparse_matrix (xs++[(n, aq)]))).
         cut (has_interpolants VF_denote VF_normal (schutte_column f' (natOrdSize (pred n))
@@ -2123,7 +2123,7 @@ Proof.
                                                               schutte_column
                                                                 (schutte_column f (natOrdSize n) (VF_denote aq))
                                                                 (natOrdSize (Nat.pred n)) δ 0)
-                                                           lim k)
+                                                           strictSup k)
                                                         0)).
         { apply has_interpolants_eq_mor. unfold f'.
           rewrite sparse_matrix_app; simpl.
@@ -2154,7 +2154,7 @@ Proof.
           apply Hinda; intuition auto with ord.
         - apply Hind; auto with ord.
           apply iter_f_complete; auto with ord.
-          unfold lim. apply lim_complete; auto with ord.
+          unfold strictSup. apply strict_sup_complete; auto with ord.
           apply directed_monotone; auto with ord.
           destruct x; apply Hx1.
       }
@@ -2237,7 +2237,7 @@ Proof.
       destruct (Hfix i) as [q Hq].
       { eapply ord_lt_le_trans; [ apply Hi |].
         eapply ord_le_trans with (fixOrd _ 0); [ apply fixOrd_monotone; auto with ord |].
-        { apply limit_least; intros []. }
+        { apply strict_sup_least; intros []. }
         apply fixOrd_monotone_func; auto with ord.
         intros. apply schutte_column_monotone_full; auto with ord.
         intros; apply schutte_column_monotone; intuition auto with ord.

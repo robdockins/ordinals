@@ -389,16 +389,16 @@ Definition cmap (H : countableOrd -> countableOrd) (y : countableOrd)
                              end)
   end.
 
-Lemma lim_children (y : countableOrd) (G : Ord -> Ord)
+Lemma strict_sup_children (y : countableOrd) (G : Ord -> Ord)
   (H : countableOrd -> countableOrd) :
   (forall n y', cordSize y n = Some y' ->
                 G (countableToOrd y') ≈ countableToOrd (H y')) ->
-  limOrd (fun a : ordCarrier (countableToOrd y) => G (countableToOrd y a))
+  strictSupOrd (fun a : ordCarrier (countableToOrd y) => G (countableToOrd y a))
   ≈ countableToOrd (cmap H y).
 Proof.
   destruct y as [h]; intro HG.
   split.
-  - unfold limOrd. rewrite ord_le_unfold. intros [n Hn]. simpl.
+  - unfold strictSupOrd. rewrite ord_le_unfold. intros [n Hn]. simpl.
     destruct (h n) as [y'|] eqn:E.
     + eapply ord_le_lt_trans; [ exact (proj1 (HG n y' E)) | ].
       apply (cto_child (cmap H (cord h)) n (H y')).
@@ -409,7 +409,7 @@ Proof.
     destruct (h n) as [y'|] eqn:E; [ | discriminate ].
     injection Hy as <-.
     assert (Hn: h n <> None) by (rewrite E; discriminate).
-    unfold limOrd. rewrite ord_lt_unfold. exists (exist _ n Hn). simpl.
+    unfold strictSupOrd. rewrite ord_lt_unfold. exists (exist _ n Hn). simpl.
     rewrite E. exact (proj2 (HG n y' E)).
 Qed.
 
@@ -478,13 +478,13 @@ Theorem cenum_correct (f : Ord -> Ord) (fc : countableOrd -> countableOrd)
 Proof.
   induction x as [g IH].
   assert (E: enum_fixpoints f (countableToOrd (cord g)) =
-             fixOrd f (limOrd (fun a : ordCarrier (countableToOrd (cord g)) =>
+             fixOrd f (strictSupOrd (fun a : ordCarrier (countableToOrd (cord g)) =>
                           enum_fixpoints f (countableToOrd (cord g) a)))).
   { reflexivity. }
   rewrite E.
   change (cenum fc (cord g)) with (cfixOrd fc (cmap (cenum fc) (cord g))).
   apply fixOrd_correct; auto.
-  apply lim_children.
+  apply strict_sup_children.
   intros n y' Hy. cbn [cordSize] in Hy.
   specialize (IH n). rewrite Hy in IH. inversion IH; assumption.
 Qed.
@@ -548,10 +548,10 @@ Section veblen_correct.
     rewrite (veblen_unroll f (countableToOrd (cord g)) (countableToOrd (cord h))).
     rewrite cveblen_unfold.
     rewrite <- club_correct.
-    set (base := limOrd (fun a : ordCarrier (countableToOrd (cord h)) =>
+    set (base := strictSupOrd (fun a : ordCarrier (countableToOrd (cord h)) =>
                    veblen f (countableToOrd (cord g)) (countableToOrd (cord h) a))).
     assert (Hbase : base ≈ countableToOrd (cmap (cveblen fc (cord g)) (cord h))).
-    { apply lim_children.
+    { apply strict_sup_children.
       intros k y' Hy. cbn [cordSize] in Hy.
       pose proof (IHh k) as IHk. rewrite Hy in IHk.
       inversion IHk; assumption. }
@@ -725,12 +725,12 @@ Proof.
              (countableToOrd (cord ga)) (countableToOrd (cord hx))).
   rewrite ccol_unfold.
   rewrite <- club_correct.
-  set (base := limOrd (fun i : ordCarrier (countableToOrd (cord hx)) =>
+  set (base := strictSupOrd (fun i : ordCarrier (countableToOrd (cord hx)) =>
                  schutte_column f (countableToOrd (cord gb))
                    (countableToOrd (cord ga)) (sz i))).
   assert (Hbase : base ≈ countableToOrd
             (cmap (ccol fc (cord gb) (cord ga)) (cord hx))).
-  { apply lim_children.
+  { apply strict_sup_children.
     intros k x' Hk. cbn [cordSize] in Hk.
     pose proof (IHx k) as IHk. rewrite Hk in IHk.
     inversion IHk; assumption. }
@@ -927,7 +927,7 @@ Qed.
 Lemma countable_closed (HC:FunctionalCountableChoice_on countableOrd):
   forall (f: nat -> Ord),
     (forall n, f n < Ω) ->
-    limOrd f < Ω.
+    strictSupOrd f < Ω.
 Proof.
   intros f H.
   destruct (HC (fun x y => f x ≤ countableToOrd y)) as [g Hg].
@@ -944,7 +944,7 @@ Qed.
 
 Lemma countable_closed_least z:
   0 < z ->
-  (forall (f: nat -> Ord), (forall n, f n < z) -> limOrd f < z) ->
+  (forall (f: nat -> Ord), (forall n, f n < z) -> strictSupOrd f < z) ->
   Ω ≤ z.
 Proof.
   intros Hzero H.
@@ -980,7 +980,7 @@ Qed.
     that is given only semantically can be *presented* by trees. *)
 
 Definition RegularΩ : Prop :=
-  forall f : nat -> Ord, (forall n, f n < Ω) -> limOrd f < Ω.
+  forall f : nat -> Ord, (forall n, f n < Ω) -> strictSupOrd f < Ω.
 
 Lemma regularΩ_of_choice :
   FunctionalCountableChoice_on countableOrd -> RegularΩ.
@@ -1000,8 +1000,8 @@ Proof.
   intros HR f Hf.
   generalize (HR f Hf); rewrite ord_lt_unfold; intros [e He].
   exists e. intro n.
-  apply ord_lt_le_trans with (limOrd f); [ | exact He ].
-  exact (index_lt (limOrd f) n).
+  apply ord_lt_le_trans with (strictSupOrd f); [ | exact He ].
+  exact (index_lt (strictSupOrd f) n).
 Qed.
 
 (** Presented families are bounded by trees with no choice. *)
@@ -1013,7 +1013,7 @@ Proof.
 Qed.
 
 Lemma presented_closed (f : nat -> Ord) (g : nat -> countableOrd) :
-  (forall n, f n ≤ countableToOrd (g n)) -> limOrd f < Ω.
+  (forall n, f n ≤ countableToOrd (g n)) -> strictSupOrd f < Ω.
 Proof.
   intro H.
   apply ord_le_lt_trans with (countableToOrd (cord (fun n => Some (g n)))).
@@ -1025,7 +1025,7 @@ Qed.
 (** No presented sequence is cofinal in Ω.  This is the choice-free
     shadow of regularity. *)
 Lemma presented_not_cofinal (g : nat -> countableOrd) :
-  ~ (Ω ≤ limOrd (fun n => countableToOrd (g n))).
+  ~ (Ω ≤ strictSupOrd (fun n => countableToOrd (g n))).
 Proof.
   intro H.
   set (e := cord (fun n => Some (g n))).
@@ -1050,9 +1050,9 @@ Proof.
   intros Hx Hf.
   assert (Hit: forall n, iter_f f x n < Ω).
   { induction n; simpl; auto. }
-  apply ord_le_lt_trans with (limOrd (iter_f f x)).
+  apply ord_le_lt_trans with (strictSupOrd (iter_f f x)).
   - unfold fixOrd. apply sup_least; intro n.
-    apply ord_lt_le. exact (index_lt (limOrd (iter_f f x)) n).
+    apply ord_lt_le. exact (index_lt (strictSupOrd (iter_f f x)) n).
   - apply HR. exact Hit.
 Qed.
 
@@ -1224,7 +1224,7 @@ Definition SUnb (C : Ord -> Prop) : Prop :=
 Definition SClosed (C : Ord -> Prop) : Prop :=
   forall s : nat -> Ord,
     (forall n, s n < Ω) -> (forall n, C (s n)) ->
-    (forall n, s n < s (S n)) -> C (limOrd s).
+    (forall n, s n < s (S n)) -> C (strictSupOrd s).
 
 Definition SClub (C : Ord -> Prop) : Prop :=
   SProper C /\ SUnb C /\ SClosed C.
@@ -1278,7 +1278,7 @@ Proof.
     assert (Hmem: forall k, C (slot k) (y (S k))).
     { intro k. destruct (Hfs k) as [_ [M _]]. rewrite Hfst in M. exact M. }
     assert (Hy0: y 0%nat = x) by (unfold y; rewrite Hf0; reflexivity).
-    exists (limOrd y). repeat split.
+    exists (strictSupOrd y). repeat split.
     + apply HR. exact Hlt.
     + intro n.
       set (t := fun k => y (occ n k)).
@@ -1289,19 +1289,19 @@ Proof.
       assert (Htinc: forall k, t k < t (S k)).
       { intro k. unfold t. apply seq_lt; auto.
         pose proof (occ_lt n k) as H. unfold occ in *. lia. }
-      assert (Hteq: limOrd t ≈ limOrd y).
+      assert (Hteq: strictSupOrd t ≈ strictSupOrd y).
       { split.
         - rewrite ord_le_unfold; intro k.
-          exact (index_lt (limOrd y) (occ n k)).
+          exact (index_lt (strictSupOrd y) (occ n k)).
         - rewrite ord_le_unfold; intro k.
           eapply ord_le_lt_trans.
           + unfold t. apply seq_mono; [ exact Hinc | apply occ_ge ].
-          + exact (index_lt (limOrd t) k). }
-      apply (proj1 (HC n) (limOrd t) (limOrd y) Hteq).
+          + exact (index_lt (strictSupOrd t) k). }
+      apply (proj1 (HC n) (strictSupOrd t) (strictSupOrd y) Hteq).
       exact ((proj2 (proj2 (HC n))) t (fun k => Hlt _) Ht Htinc).
     + rewrite <- Hy0.
       eapply ord_lt_trans; [ apply (Hinc 0%nat) | ].
-      exact (index_lt (limOrd y) 1%nat).
+      exact (index_lt (strictSupOrd y) 1%nat).
   - intros s Hs Hmem Hinc n.
     apply (proj2 (proj2 (HC n))); auto.
 Qed.

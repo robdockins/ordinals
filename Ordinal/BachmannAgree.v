@@ -53,14 +53,14 @@ Proof.
   assert (Hyc' := Hyc). destruct Hyc' as [_ [_ Hhc]].
   assert (HVc : complete (veblen f (ord X k) (ord Y h))) by (apply normal_complete; auto).
   assert (HEc : complete (bphi f (embed (ord X k)) (ord Y h))) by (apply normal_complete; auto).
-  assert (Hstart : limOrd (fun j => bphi f (embed (ord X k)) (ord Y h j)) ≤ bphi f (embed (ord X k)) (ord Y h)).
-  { apply limit_least; intro j. apply normal_increasing; auto. apply (index_lt (ord Y h) j). }
+  assert (Hstart : strictSupOrd (fun j => bphi f (embed (ord X k)) (ord Y h j)) ≤ bphi f (embed (ord X k)) (ord Y h)).
+  { apply strict_sup_least; intro j. apply normal_increasing; auto. apply (index_lt (ord Y h) j). }
   split.
   - change (cfe f (X + False) (bphi_fam f (fun a => embed (k a)) (False_rect (Ord -> BOrd))) (ord Y h)
             ≤ veblen f (ord X k) (ord Y h)).
     apply (cfe_least f Hf _ _ HF).
     + rewrite (veblen_unroll f (ord X k) (ord Y h)). apply lub_le1.
-    + apply limit_least; intro j.
+    + apply strict_sup_least; intro j.
       eapply ord_le_lt_trans; [ apply (proj1 (Hy j (Hhc j))) | ].
       apply normal_increasing; auto. apply (index_lt (ord Y h) j).
     + intros [i|[]]. simpl. split.
@@ -76,7 +76,7 @@ Proof.
     apply lub_least; [ apply bphi_ge_f | ].
     apply sup_least. intro i.
     apply fixOrd_least; [ apply (veblen_monotone f (normal_monotone f Hf) (k i)) | | ].
-    + apply limit_least; intro j.
+    + apply strict_sup_least; intro j.
       eapply ord_le_lt_trans; [ apply (proj2 (Hy j (Hhc j))) | ].
       eapply ord_lt_le_trans; [ | apply Hstart ].
       rewrite ord_lt_unfold. exists j. reflexivity.
@@ -112,17 +112,17 @@ Proof.
                       (normal_nonzero _ HG _))). }
     apply (cfe_least f Hf _ _ HF).
     + transitivity (f G); auto. apply Hfm. apply (normal_inflationary _ HG _ Hyc).
-    + apply limit_least; intro j.
+    + apply strict_sup_least; intro j.
       eapply ord_le_lt_trans; [ apply (proj1 (Hy j (Hhc j))) | ].
       apply normal_increasing; auto. apply (index_lt (ord Y h) j).
     + intros [[]|[]]. simpl. split; [ | exact HfG ].
       transitivity (veblen f G 0); [ | apply (proj2 HGfix) ].
       apply (proj1 (bphi_embed f Hf G HGc 0 zero_complete)).
   - change (fixOrd (fun ξ => veblen f ξ 0)
-                   (limOrd (fun j => enum_fixpoints (fun ξ => veblen f ξ 0) (h j)))
+                   (strictSupOrd (fun j => enum_fixpoints (fun ξ => veblen f ξ 0) (h j)))
             ≤ bphi f bOmega (ord Y h)).
     apply fixOrd_least; [ intros; apply veblen_monotone_first; auto | | ].
-    + apply limit_least; intro j.
+    + apply strict_sup_least; intro j.
       eapply ord_le_lt_trans; [ apply (proj2 (Hy j (Hhc j))) | ].
       apply normal_increasing; auto. apply (index_lt (ord Y h) j).
     + transitivity (bphi f (embed (bphi f bOmega (ord Y h))) 0).
@@ -149,7 +149,7 @@ Inductive bdesc : Type :=
 Definition dcan (d:bdesc) : Prop :=
   match d with
   | DSmall x => bcd x
-  | DFam h => bcd (blimΩ h)
+  | DFam h => bcd (bstrictSupΩ h)
   end.
 
 (** x lies (non-strictly) below a descendant of y reached through small
@@ -296,7 +296,7 @@ Section nest0.
     destruct y as [A g C h]. intros Hg Hz [H1 [H2 H3]].
     apply (cfe_least f Hf _ (bphi_fam f g h) (bphi_fam_normal' f Hf A g C h Hg) 0 z).
     - transitivity (f z); auto. apply Hfm, zero_least.
-    - apply limit_least. intros [].
+    - apply strict_sup_least. intros [].
     - intros [a|c]; simpl; auto.
   Qed.
 
@@ -416,17 +416,17 @@ Proof.
   split; [ exact HT | split; [ | exact Hclb ] ].
   induction y as [Y k Hy]; intro Hyc.
   assert (Hyc' := Hyc). destruct Hyc' as [_ [_ Hkc]].
-  assert (Hs : limOrd (fun j => bach f (bnode A g C h) (ord Y k j)) ≈
-               limOrd (fun j => bphi f (bnode A g C h) (ord Y k j))).
-  { apply lim_eq_mor; intro j; apply Hy; auto. }
-  assert (Hsc : complete (limOrd (fun j => bphi f (bnode A g C h) (ord Y k j)))).
-  { apply lim_normal_complete; auto. }
+  assert (Hs : strictSupOrd (fun j => bach f (bnode A g C h) (ord Y k j)) ≈
+               strictSupOrd (fun j => bphi f (bnode A g C h) (ord Y k j))).
+  { apply strict_sup_eq_mor; intro j; apply Hy; auto. }
+  assert (Hsc : complete (strictSupOrd (fun j => bphi f (bnode A g C h) (ord Y k j)))).
+  { apply strict_sup_normal_complete; auto. }
   split.
   - apply bach_le_comp; [ apply bphi_ge_f | ].
     intro kk.
     apply fixOrd_least; [ apply Hmono | | apply Hclb; auto ].
     eapply ord_le_trans; [ apply (proj1 Hs) | ].
-    apply limit_least; intro j.
+    apply strict_sup_least; intro j.
     apply normal_increasing; auto. apply (index_lt (ord Y k) j).
   - change (cfe f (A + C) (bphi_fam f g h) (ord Y k) ≤ bach f (bnode A g C h) (ord Y k)).
     destruct Hdec as [[k0]|Hn].
@@ -434,7 +434,7 @@ Proof.
         rewrite cfe_unroll. apply sup_least. intros [p|]; simpl.
         - elim Hn. exact (inhabits (fst p)).
         - reflexivity. }
-    set (s' := limOrd (fun j => bphi f (bnode A g C h) (ord Y k j))) in *.
+    set (s' := strictSupOrd (fun j => bphi f (bnode A g C h) (ord Y k j))) in *.
     set (w := fun kk => fixOrd (bphi_fam f g h kk) s').
     assert (Hwc : forall kk, complete (w kk)).
     { intro kk. unfold w. apply normal_fix_complete; auto.
@@ -471,8 +471,8 @@ Proof.
     + eapply ord_le_trans; [ | apply (sup_le _ w k0) ].
       transitivity (f (w k0)); [ | apply (DN k0); auto ].
       apply Hfm. eapply ord_le_trans; [ | apply fixOrd_above ].
-      unfold s'. apply lim_le_mor. intro j. apply normal_inflationary; auto.
-    + apply limit_least; intro j.
+      unfold s'. apply strict_sup_le_mor. intro j. apply normal_inflationary; auto.
+    + apply strict_sup_least; intro j.
       eapply ord_lt_le_trans; [ | apply (sup_le _ w k0) ].
       eapply ord_lt_le_trans; [ | apply fixOrd_above ].
       unfold s'. rewrite ord_lt_unfold. exists j. reflexivity.
@@ -522,11 +522,11 @@ Section domination0.
       apply (bnest f Hf x y H Hyg Hyf z Hz).
       apply bfix_of_fix; auto.
     - destruct (dcan_good _ Hc3) as [Hyf Hyg].
-      assert (Hfix : bfix f (h z) z) by (apply (bfix_member f Hf (blimΩ h) tt z); auto).
+      assert (Hfix : bfix f (h z) z) by (apply (bfix_member f Hf (bstrictSupΩ h) tt z); auto).
       apply (bnest f Hf x (h z)).
       + apply bslt_bsub_r with (h (natOrdSize n)); auto.
         apply (bfam_fam _ Hyf tt). apply fix_onePlus_finite with f; auto. apply Hfix.
-      + apply (bgood_big f (blimΩ h) tt z); auto.
+      + apply (bgood_big f (bstrictSupΩ h) tt z); auto.
       + apply (bfam_big _ Hyf tt).
       + exact Hz.
       + exact Hfix.
@@ -538,17 +538,17 @@ Section domination0.
       transitivity (bphi f (h3 z) 0); auto.
       apply (proj2 (bphi_mono_index f Hfm _ (bfam_big _ Hyf tt z))); auto.
     - destruct (dcan_good _ Hc3) as [Hyf Hyg].
-      assert (Hfix : bfix f (h3 z) z) by (apply (bfix_member f Hf (blimΩ h3) tt z); auto).
+      assert (Hfix : bfix f (h3 z) z) by (apply (bfix_member f Hf (bstrictSupΩ h3) tt z); auto).
       assert (Hn : natOrdSize n ≤ z) by (apply fix_onePlus_finite with f; auto; apply Hfix).
       assert (Hfix' : bfix f (h3 (natOrdSize n)) z).
       { apply (bfix_bsub f Hf) with (h3 z); [ apply (bfam_fam _ Hyf tt); auto | apply (bfam_big _ Hyf tt) | exact Hfix ]. }
       transitivity (bphi f (bbigSz (h3 (natOrdSize n)) e z) 0); [ | apply Hfix' ].
       apply (proj2 (bphi_mono_index f Hfm _ (bfam_big _ (bfam_big _ Hyf tt _) e z))); auto.
     - destruct (dcan_good _ Hc3) as [Hyf Hyg].
-      assert (Hfix : bfix f (h3 z) z) by (apply (bfix_member f Hf (blimΩ h3) tt z); auto).
+      assert (Hfix : bfix f (h3 z) z) by (apply (bfix_member f Hf (bstrictSupΩ h3) tt z); auto).
       apply (bleZ_sound f Hf z (h1 z) (h3 z)) with (h3 z); auto using bsub_refl.
       + apply H. intro n. apply fix_onePlus_finite with f; auto. apply Hfix.
-      + apply (bgood_big f (blimΩ h3) tt z); auto.
+      + apply (bgood_big f (bstrictSupΩ h3) tt z); auto.
       + apply (bfam_big _ Hyf tt).
   Qed.
 
@@ -588,7 +588,7 @@ Proof.
   - destruct HN as [[H1 [H2 [H3 [H4 H5]]]] [_ [_ Hd]]]. split.
     + repeat split; [ intros [] | intros _; apply H2 | intros _; apply H3
                     | intros _; apply H4 | intros _; apply H5 ].
-    + apply bdec_blimΩ. intros ξ Hξ. apply Hd; auto.
+    + apply bdec_bstrictSupΩ. intros ξ Hξ. apply Hd; auto.
 Qed.
 
 
@@ -674,7 +674,7 @@ Proof.
     + intros _ B k b0 Hdir Hk.
       eapply bsub_trans; [ apply bsub_badd_r, (H5 tt B k b0); auto | ].
       apply bsub_badd_bsup; auto.
-    + apply bdec_blimΩ. intros ξ Hξ. apply bdec_badd; auto. apply (bdec_blimΩ_inv h Hd); auto.
+    + apply bdec_bstrictSupΩ. intros ξ Hξ. apply bdec_badd; auto. apply (bdec_bstrictSupΩ_inv h Hd); auto.
 Qed.
 
 Lemma Dstar_shift x d1 d2 : bcd x -> Dstar d1 d2 -> Dstar (dshift x d1) (dshift x d2).
@@ -858,9 +858,9 @@ Proof.
   - intros _ ξ ξ' Hc Hlt. apply bslt_bmul_r; auto. apply (H4 tt); auto.
   - intros _ B k b0 Hdir Hk.
     eapply bsub_trans; [ apply bsub_bmul_r, (H5 tt B k b0); auto | apply bsub_bmul_bsup ].
-  - apply bdec_blimΩ. intros ξ Hξ. apply bdec_bmul; auto.
+  - apply bdec_bstrictSupΩ. intros ξ Hξ. apply bdec_bmul; auto.
     + exact (bslt_inh _ _ Hp).
-    + apply (bdec_blimΩ_inv h Hd); auto.
+    + apply (bdec_bstrictSupΩ_inv h Hd); auto.
 Qed.
 
 (** The components of x·y contributed by a component of y: all the
@@ -891,7 +891,7 @@ Proof.
     exists (ndesc (badd (bmul x u) x) k'). split; [ exists k'; reflexivity | exact Hk' ].
   - destruct Hc as [k ->].
     assert (Hhn : bcd (h (natOrdSize n))).
-    { exact (bcd_big (blimΩ h) tt (natOrdSize n) Hc3 (natOrdSize_complete n)). }
+    { exact (bcd_big (bstrictSupΩ h) tt (natOrdSize n) Hc3 (natOrdSize_complete n)). }
     destruct (cov_bmul_step x t (h (natOrdSize n)) Hx Hp Hhn H k) as [k'' Hk''].
     exists (DFam (fun ξ => bmul x (h ξ))). split; [ reflexivity | ].
     eapply Dstar_trans; [ exact Hk'' | ].
@@ -1057,8 +1057,8 @@ Proof.
   - assert (HM : bcd (bmul (bexpΩ t) bOmega)).
     { apply bcd_bmul; auto using bcd_bexpΩ, bpos_bexpΩ, bcd_Ω. }
     exact (dcan_ndesc (bmul (bexpΩ t) bOmega) (inr (inr tt)) HM).
-  - assert (HE : bcd (bexpΩ (blimΩ h))) by (apply bcd_bexpΩ; auto).
-    exact (dcan_ndesc (bexpΩ (blimΩ h)) (inr (inr (inr tt))) HE).
+  - assert (HE : bcd (bexpΩ (bstrictSupΩ h))) by (apply bcd_bexpΩ; auto).
+    exact (dcan_ndesc (bexpΩ (bstrictSupΩ h)) (inr (inr (inr tt))) HE).
 Qed.
 
 Lemma dcan_fam_mono h : dcan (DFam h) -> forall ξ ξ', ξ ≤ ξ' -> bsub (h ξ) (h ξ').

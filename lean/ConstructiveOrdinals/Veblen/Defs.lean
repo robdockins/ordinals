@@ -33,7 +33,7 @@ def veblen (f : Ordinal.{u} → Ordinal.{u}) : Ordinal.{u} → Ordinal.{u} → O
 /-- Rocq: `VeblenDefs.veblen_unroll`. -/
 theorem veblen_unroll (f : Ordinal.{u} → Ordinal.{u}) (β y : Ordinal.{u}) :
     veblen f β y =
-      f y ⊔ sup fun α : β => fixOrd (veblen f (β α)) (lim fun x : y => veblen f β (y x)) := by
+      f y ⊔ sup fun α : β => fixOrd (veblen f (β α)) (strictSup fun x : y => veblen f β (y x)) := by
   cases β; cases y; rfl
 
 attribute [irreducible] veblen
@@ -50,10 +50,10 @@ theorem veblen_monotone (hmono : ∀ x y, x ≤ y → f x ≤ f y) :
       rw [veblen_unroll f _ x, veblen_unroll f _ y]
       refine lub_least (le_trans (hmono _ _ h) (lub_le1 _ _))
         (le_trans (sup_monotone fun a => ?_) (lub_le2 _ _))
-      refine fixOrd_monotone (veblen_monotone hmono (g a)) (limit_least fun i => ?_)
+      refine fixOrd_monotone (veblen_monotone hmono (g a)) (strict_sup_least fun i => ?_)
       obtain ⟨j, hj⟩ := lt_elim (le_elim h i)
       exact lt_of_le_of_lt (ih (y j) (index_lt y j) (x i) hj)
-        (limit_lt (fun x : y => veblen f (mk A g) (y x)) j)
+        (strict_sup_lt (fun x : y => veblen f (mk A g) (y x)) j)
 
 /-- Rocq: `VeblenDefs.veblen_monotone_first`. -/
 @[ord_hint]
@@ -68,15 +68,15 @@ theorem veblen_monotone_first (hmono : ∀ x y, x ≤ y → f x ≤ f y) (β : O
       rw [veblen_unroll f α, veblen_unroll f β]
       refine lub_least (lub_le1 _ _) (le_trans (sup_least fun c => ?_) (lub_le2 _ _))
       obtain ⟨i, hi⟩ := lt_elim (lt_of_lt_of_le (index_lt α c) hαβ)
-      calc fixOrd (veblen f (α c)) (lim fun j : x => veblen f α (x j))
-          ≤ fixOrd (veblen f (α c)) (lim fun j : x => veblen f β (x j)) :=
+      calc fixOrd (veblen f (α c)) (strictSup fun j : x => veblen f α (x j))
+          ≤ fixOrd (veblen f (α c)) (strictSup fun j : x => veblen f β (x j)) :=
             fixOrd_monotone (veblen_monotone hmono (α c))
-              (lim_monotone fun j => ihx (x j) (index_lt x j) α hαβ)
-        _ ≤ fixOrd (veblen f (β i)) (lim fun j : x => veblen f β (x j)) :=
+              (strict_sup_monotone fun j => ihx (x j) (index_lt x j) α hαβ)
+        _ ≤ fixOrd (veblen f (β i)) (strictSup fun j : x => veblen f β (x j)) :=
             fixOrd_monotone_func (fun z => ihβ (β i) (index_lt β i) (α c) z hi)
               (veblen_monotone hmono (β i)) _
-        _ ≤ sup fun i : β => fixOrd (veblen f (β i)) (lim fun j : x => veblen f β (x j)) :=
-            sup_le (fun i : β => fixOrd (veblen f (β i)) (lim fun j : x => veblen f β (x j))) i
+        _ ≤ sup fun i : β => fixOrd (veblen f (β i)) (strictSup fun j : x => veblen f β (x j)) :=
+            sup_le (fun i : β => fixOrd (veblen f (β i)) (strictSup fun j : x => veblen f β (x j))) i
 
 /-- Rocq: `VeblenDefs.veblen_le_mor`. -/
 @[ord_mono]
@@ -100,10 +100,10 @@ theorem veblen_mono_func {f g : Ordinal.{u} → Ordinal.{u}} (hg : ∀ x y, x �
       rw [veblen_unroll f, veblen_unroll g]
       refine lub_least (le_trans (hfg x) (lub_le1 _ _))
         (le_trans (sup_monotone fun i => sup_monotone fun ⟨n⟩ => ?_) (lub_le2 _ _))
-      show iterF (veblen f (a i)) (lim fun j : x => veblen f a (x j)) n ≤
-        iterF (veblen g (a i)) (lim fun j : x => veblen g a (x j)) n
+      show iterF (veblen f (a i)) (strictSup fun j : x => veblen f a (x j)) n ≤
+        iterF (veblen g (a i)) (strictSup fun j : x => veblen g a (x j)) n
       induction n with
-      | zero => exact lim_monotone fun j => ihx (x j) (index_lt x j)
+      | zero => exact strict_sup_monotone fun j => ihx (x j) (index_lt x j)
       | succ n ih =>
         exact le_trans (iha (a i) (index_lt a i) _) (veblen_monotone hg (a i) _ _ ih)
 

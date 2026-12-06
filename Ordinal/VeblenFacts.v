@@ -248,15 +248,15 @@ Proof.
     unfold fixOrd.
     apply sup_least; intro n.
     rewrite <- (sup_le _ _ n).
-    transitivity (iter_f (veblen g (h i)) (limOrd (fun x0 : X => veblen f (ord A h) (k x0))) n).
+    transitivity (iter_f (veblen g (h i)) (strictSupOrd (fun x0 : X => veblen f (ord A h) (k x0))) n).
     { induction n; simpl iter_f.
       reflexivity.
       transitivity
         (veblen g (h i)
-                (iter_f (veblen f (h i)) (limOrd (fun x : X => veblen f (ord A h) (k x))) n)).
+                (iter_f (veblen f (h i)) (strictSupOrd (fun x : X => veblen f (ord A h) (k x))) n)).
       apply (Ha i). apply H0.
       apply iter_f_complete.
-      apply lim_complete; auto.
+      apply strict_sup_complete; auto.
       intros; apply veblen_complete; auto.
       apply normal_complete; auto.
       apply H1.
@@ -690,7 +690,7 @@ Proof.
       apply normal_inflationary; auto with ord.
     + apply sup_least; intros.
       apply normal_fix_least; auto with ord.
-      * apply limit_least; intro i.
+      * apply strict_sup_least; intro i.
         rewrite Hindx; auto with ord.
         apply veblen_increasing; auto with ord.
       * destruct (add_lt a0 1 a) as [H|[i H]]; auto with ord.
@@ -728,7 +728,7 @@ Proof.
         apply veblen_increasing; auto.
     + apply sup_least; intro a'.
       apply normal_fix_least; auto with ord.
-      * apply limit_least; intro i.
+      * apply strict_sup_least; intro i.
         rewrite <- Hindx; auto with ord.
         apply veblen_increasing; auto with ord.
       * rewrite <- Hinda; auto with ord.
@@ -781,7 +781,7 @@ Proof.
   - transitivity (f (supOrd (fun i:x => succOrd i))).
     apply Hf1.
     destruct x; simpl.
-    apply sup_succ_lim.
+    apply sup_succ_strict_sup.
     apply Hf2; auto.
     apply directed_monotone; auto with ord.
     intro a. apply succ_complete.
@@ -885,7 +885,7 @@ Proof.
   { destruct a as [A fa]. simpl.
     apply normal_fix_least; auto with ord.
     apply classical.ord_complete; auto.
-    apply limit_least. intro q.
+    apply strict_sup_least. intro q.
     destruct (classical.order_total EM x (enum_fixpoints f (fa q))) as [H|H]; auto.
     elim (ord_lt_irreflexive (fa q)).
     apply ord_lt_le_trans with (ord A fa); auto with ord.

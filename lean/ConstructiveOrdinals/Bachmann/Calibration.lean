@@ -181,7 +181,7 @@ theorem bcomp_bmulΩ_forall (f : Ordinal.{u} → Ordinal.{u}) (X : Type u) (k : 
 theorem bach_bmulΩ_diag_le (f : Ordinal.{u} → Ordinal.{u}) (X : Type u) (k : X → Ordinal.{u}) (y : Ordinal.{u})
     (b : X) :
     fixOrd (fun ζ => bach f (badd (bmul bOmega (embed (k b))) (embed ζ)) 0)
-        (lim fun j : y => bach f (bmul bOmega (embed (mk X k))) (y j)) ≤
+        (strictSup fun j : y => bach f (bmul bOmega (embed (mk X k))) (y j)) ≤
       bach f (bmul bOmega (embed (mk X k))) y := by
   obtain ⟨kk, hkk⟩ := badd_Ω_diag f (bmul bOmega (embed (k b)))
   rw [← hkk]
@@ -235,14 +235,14 @@ theorem bach_Ωtimes_rep (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction 
   | mk Y h ihy =>
   intro hyc
   have hhc : ∀ j, Complete (h j) := fun j => complete_subord hyc j
-  have Hs : lim (fun j : Y => bach f (bmul bOmega (embed (mk X k))) (h j)) ≈ lim (fun j : Y => S2 f (mk X k) (h j)) :=
-    lim_eq_mor _ _ _ fun j => ihy j (hhc j)
-  have Hsc : Complete (lim fun j : Y => S2 f (mk X k) (h j)) := lim_normal_complete (mk Y h) _ HS hyc
+  have Hs : strictSup (fun j : Y => bach f (bmul bOmega (embed (mk X k))) (h j)) ≈ strictSup (fun j : Y => S2 f (mk X k) (h j)) :=
+    strict_sup_eq_mor _ _ _ fun j => ihy j (hhc j)
+  have Hsc : Complete (strictSup fun j : Y => S2 f (mk X k) (h j)) := strict_sup_normal_complete (mk Y h) _ HS hyc
   refine equiv_intro ?_ ?_
   · refine bach_le_comp f _ _ _ (le_trans (hfm _ _ (le_add_left _ _)) (schutte_column_le_f _ _ _ f hfm))
       fun kk => ?_
     exact fixOrd_least (bmono_bcomp f hfm _ HT kk) _ _
-      (le_trans Hs.le (limit_least fun j => HS.increasing _ _ hyc (index_lt (mk Y h) j))) (Hcomp kk _ hyc)
+      (le_trans Hs.le (strict_sup_least fun j => HS.increasing _ _ hyc (index_lt (mk Y h) j))) (Hcomp kk _ hyc)
   · refine le_trans (schutte_column_succ f 1 (mk X k) (mk Y h) hf complete_1 hξ hyc).le
       (lub_least (f_le_bach f _ _) (sup_least fun b => ?_))
     have HN1 := schutte_column_normal_arg 1 (S2 f (k b)) complete_1 (HSk b)
@@ -333,10 +333,10 @@ theorem bach_LVO (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) :
     fun x y hxy => schutte_column_monotoneβ _ _ 1 0 f hfm (add_le_add (le_refl 1) hxy)
   have HD'c : ∀ x : Ordinal.{u}, Complete x → Complete (schutteColumn f (1 + x) 1 0) := fun x hx =>
     (schutte_column_normal _ _ f (onePlus_complete hx) complete_1 hf).complete 0 zero_complete
-  have Hs0 : lim (fun j : (0 : Ordinal.{u}) => bach f (bexpΩ bOmega) ((0 : Ordinal.{u}) j)) ≈ 0 :=
-    equiv_intro (limit_least fun e => (nomatch e)) (zero_least _)
+  have Hs0 : strictSup (fun j : (0 : Ordinal.{u}) => bach f (bexpΩ bOmega) ((0 : Ordinal.{u}) j)) ≈ 0 :=
+    equiv_intro (strict_sup_least fun e => (nomatch e)) (zero_least _)
   have Hdiag : fixOrd (fun ζ => bach f (bexpΩ (embed ζ)) 0)
-        (lim fun j : (0 : Ordinal.{u}) => bach f (bexpΩ bOmega) ((0 : Ordinal.{u}) j)) ≈
+        (strictSup fun j : (0 : Ordinal.{u}) => bach f (bexpΩ bOmega) ((0 : Ordinal.{u}) j)) ≈
       fixOrd (fun β => schutteColumn f β 1 0) 0 :=
     equiv_trans (fixOrd_eq_func_complete _ (fun ζ => schutteColumn f (1 + ζ) 1 0) _ _
       (fun x hx => bach_bexpΩ_zero f hf x hx) HDmono HD'mono HD'c Hs0 zero_complete) (LVO_onePlus f hf)
@@ -361,7 +361,7 @@ theorem bach_LVO (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) :
   match kk with
   | .inl (.inl _) =>
     refine fixOrd_least (bmono_bcomp f hfm _ (bfam_bmono f hfm _ (bfam_bexpΩ _ bfam_Ω)) (.inl (.inl ⟨⟩))) _ _
-      (limit_least fun e => (nomatch e)) ?_
+      (strict_sup_least fun e => (nomatch e)) ?_
     show bach f bzero _ ≤ _
     exact le_trans (bach_bzero f _).le HfL
   | .inl (.inr (.inl ⟨e, _⟩)) => exact nomatch e

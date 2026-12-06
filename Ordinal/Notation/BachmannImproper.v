@@ -826,7 +826,7 @@ Section shift.
       apply (cfe_least (addOrd 1) onePlus_normal _ _ (bphi_fam_normal'' _ onePlus_normal _ Hgx)).
       + transitivity (1 + BS_denote s); [ | apply bphi_ge_f ].
         apply onePlus_mono. rewrite <- Es. apply addOrd_le2.
-      + apply limit_least. intro j. cbv beta. rewrite <- bphi_unfold.
+      + apply strict_sup_least. intro j. cbv beta. rewrite <- bphi_unfold.
         destruct (HI_below _ _ HIy (index_lt _ j)) as [n [Hn [HIn [Hjn Hny]]]].
         eapply ord_le_lt_trans; [ apply (proj1 (bphi_mono_index _ onePlus_mono _ (BI_bfam X))); exact Hjn | ].
         rewrite (IH n Hny Hn).
@@ -850,7 +850,7 @@ Section shift.
       + transitivity (1 + z); [ apply onePlus_mono | apply Hzfix ].
         rewrite <- Es. rewrite <- Hpr. apply addOrd_monotone; [ reflexivity | ].
         apply normal_inflationary; auto using BI_normal.
-      + apply limit_least. intro j. cbv beta. rewrite <- bphi_unfold.
+      + apply strict_sup_least. intro j. cbv beta. rewrite <- bphi_unfold.
         assert (Hj : BS_denote s j < BS_denote t + BS_denote y)
           by (eapply ord_lt_le_trans; [ apply index_lt | apply (proj2 Es) ]).
         assert (Hjc : complete (BS_denote s j)) by (apply complete_subord; auto).

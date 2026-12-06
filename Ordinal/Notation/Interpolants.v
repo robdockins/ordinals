@@ -265,7 +265,7 @@ Section interpolants.
       intros Hb1 Hb2.
       destruct b as [B fb]; simpl.
       apply fix_has_interpolants; auto with ord.
-      { apply lim_complete.
+      { apply strict_sup_complete.
         - intros. apply enum_fixpoints_complete; auto with ord.
           apply Hb1.
         - apply (directed_monotone (ord B fb)); auto with ord.
@@ -376,7 +376,7 @@ Section interpolants.
         rewrite HA in Hi. simpl in Hi.
         apply sup_lt in Hi.
         destruct Hi as [j Hi].
-        set (b' := limOrd (fun x : b => veblen g (ord AA fa) (b x))).
+        set (b' := strictSupOrd (fun x : b => veblen g (ord AA fa) (b x))).
         assert (Hb' : has_interpolants b').
         { unfold b'. rewrite has_interpolants_unfold.
           intros i0 Hi0.
@@ -415,7 +415,7 @@ Section interpolants.
           + intros. apply normal_complete; auto.
             apply veblen_normal; auto.
           + unfold b'.
-            apply lim_complete.
+            apply strict_sup_complete.
             intros.
             apply veblen_complete; auto.
             apply normal_complete; auto.

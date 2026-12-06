@@ -326,7 +326,7 @@ Theorem order_splits_EM:
 Proof.
   intros H P.
   assert (HP: truth_ord P <= 1).
-  { apply limit_least; intro Hp; auto with ord. }
+  { apply strict_sup_least; intro Hp; auto with ord. }
   rewrite H in HP.
   destruct HP as [HP|HP].
   - right. intro Hp.

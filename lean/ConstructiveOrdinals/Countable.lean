@@ -413,13 +413,13 @@ def COption.orZero (Q : CountableOrd → CountableOrd) : COption → CountableOr
 def cmap (H : CountableOrd → CountableOrd) : CountableOrd → CountableOrd
   | cord h => cord fun n => (h n).map H
 
-/-- `lim_children`, with the children mapped by any function `K` on options
+/-- `strict_sup_children`, with the children mapped by any function `K` on options
 that acts as `H` on present children. -/
-theorem lim_children_gen (y : CountableOrd) (G : Ordinal.{0} → Ordinal.{0})
+theorem strict_sup_children_gen (y : CountableOrd) (G : Ordinal.{0} → Ordinal.{0})
     (K : COption → COption) (H : CountableOrd → CountableOrd)
     (hK : ∀ y', K (.some y') = .some (H y')) (hK0 : K .none = .none)
     (hG : ∀ n y', y.size n = .some y' → G y'.toOrd ≈ (H y').toOrd) :
-    lim (fun a : y.toOrd.Carrier => G (y.toOrd a)) ≈ (cord fun n => K (y.size n)).toOrd := by
+    strictSup (fun a : y.toOrd.Carrier => G (y.toOrd a)) ≈ (cord fun n => K (y.size n)).toOrd := by
   cases y with
   | cord f =>
     refine equiv_intro (le_intro fun ⟨n, hn⟩ => ?_) (toOrd_le _ _ fun n y hy => ?_)
@@ -443,13 +443,13 @@ theorem lim_children_gen (y : CountableOrd) (G : Ordinal.{0} → Ordinal.{0})
         rw [hfn]
         exact (hG n y' hfn).ge
 
-/-- Rocq: `Countable.lim_children`. -/
-theorem lim_children (y : CountableOrd) (G : Ordinal.{0} → Ordinal.{0})
+/-- Rocq: `Countable.strict_sup_children`. -/
+theorem strict_sup_children (y : CountableOrd) (G : Ordinal.{0} → Ordinal.{0})
     (H : CountableOrd → CountableOrd)
     (hG : ∀ n y', y.size n = .some y' → G y'.toOrd ≈ (H y').toOrd) :
-    lim (fun a : y.toOrd.Carrier => G (y.toOrd a)) ≈ (cmap H y).toOrd := by
+    strictSup (fun a : y.toOrd.Carrier => G (y.toOrd a)) ≈ (cmap H y).toOrd := by
   cases y with
-  | cord f => exact lim_children_gen (cord f) G (COption.map H) H (fun _ => rfl) rfl hG
+  | cord f => exact strict_sup_children_gen (cord f) G (COption.map H) H (fun _ => rfl) rfl hG
 
 /-- `sup_children`, with the term for each child given by any family of
 trees that is `czero` where the child is missing. -/
@@ -528,7 +528,7 @@ theorem cenum_correct (f : Ordinal.{0} → Ordinal.{0}) (fc : CountableOrd → C
   | h g ih =>
     rw [enumFixpoints_unfold]
     refine fixOrd_correct f fc hf _ (cord fun n => cenumOpt fc (g n)) ?_
-    refine lim_children_gen (cord g) (enumFixpoints f) (cenumOpt fc) (cenum fc)
+    refine strict_sup_children_gen (cord g) (enumFixpoints f) (cenumOpt fc) (cenum fc)
       (fun _ => rfl) rfl ?_
     intro n y' hy
     exact COption.all_some (ih n) hy
@@ -598,16 +598,16 @@ theorem cveblen_correct (hmono : ∀ x y, x ≤ y → f x ≤ f y)
     | h h ihh =>
       rw [veblen_unroll f (cord g).toOrd (cord h).toOrd, cveblen_unfold]
       refine equiv_trans ?_ (club_correct _ _)
-      have hbase : lim (fun x : (cord h).toOrd.Carrier => veblen f (cord g).toOrd ((cord h).toOrd x))
+      have hbase : strictSup (fun x : (cord h).toOrd.Carrier => veblen f (cord g).toOrd ((cord h).toOrd x))
           ≈ (cord fun k => cveblenInnerOpt fc g (fun n => cveblenOpt fc (g n)) (h k)).toOrd := by
-        refine lim_children_gen (cord h) (veblen f (cord g).toOrd)
+        refine strict_sup_children_gen (cord h) (veblen f (cord g).toOrd)
           (cveblenInnerOpt fc g (fun n => cveblenOpt fc (g n)))
           (cveblenInner fc g (fun n => cveblenOpt fc (g n))) (fun _ => rfl) rfl ?_
         intro k y' hy
         exact COption.all_some (ihh k) hy
       refine lub_congr (hf _ _ (equiv_refl _)) ?_
       refine sup_children_gen g
-        (fun α => fixOrd (veblen f α) (lim fun x : (cord h).toOrd.Carrier =>
+        (fun α => fixOrd (veblen f α) (strictSup fun x : (cord h).toOrd.Carrier =>
           veblen f (cord g).toOrd ((cord h).toOrd x))) _ ?_ ?_
       · intro n a' hn
         have ha : ∀ y, veblen f a'.toOrd y.toOrd ≈ (cveblen fc a' y).toOrd :=
@@ -784,10 +784,10 @@ theorem ccol_correct : ∀ b : CountableOrd, ∀ (f : Ordinal.{0} → Ordinal.{0
         rw [schutte_column_unroll f (cord gb).toOrd (cord ga).toOrd (cord hx).toOrd, ccol_unfold]
         refine equiv_trans ?_ (club_correct _ _)
         refine lub_congr (hf _ _ (cadd_correct _ _)) ?_
-        have hbase : lim (fun i : (cord hx).toOrd.Carrier =>
+        have hbase : strictSup (fun i : (cord hx).toOrd.Carrier =>
               schutteColumn f (cord gb).toOrd (cord ga).toOrd ((cord hx).toOrd i)) ≈
             (ccolBase fc gb ga hx).toOrd := by
-          refine lim_children_gen (cord hx) (schutteColumn f (cord gb).toOrd (cord ga).toOrd)
+          refine strict_sup_children_gen (cord hx) (schutteColumn f (cord gb).toOrd (cord ga).toOrd)
             (ccolXOpt fc gb (ccolOuter gb) (cord ga) ga (ccolInnerA fc gb ga))
             (ccolX fc gb (ccolOuter gb) (cord ga) ga (ccolInnerA fc gb ga)) (fun _ => rfl) rfl ?_
           intro k x' hk
@@ -796,7 +796,7 @@ theorem ccol_correct : ∀ b : CountableOrd, ∀ (f : Ordinal.{0} → Ordinal.{0
           (fun β' => sup fun a : (cord ga).toOrd.Carrier =>
             fixOrd (fun δ => schutteColumn
               (schutteColumn f (cord gb).toOrd ((cord ga).toOrd a)) β' δ 0)
-              (lim fun i : (cord hx).toOrd.Carrier =>
+              (strictSup fun i : (cord hx).toOrd.Carrier =>
                 schutteColumn f (cord gb).toOrd (cord ga).toOrd ((cord hx).toOrd i))) _ ?_ ?_
         · intro n b' hn
           have ihb' : ∀ (f : Ordinal.{0} → Ordinal.{0}) (fc : CountableOrd → CountableOrd),
@@ -812,7 +812,7 @@ theorem ccol_correct : ∀ b : CountableOrd, ∀ (f : Ordinal.{0} → Ordinal.{0
           refine sup_children_gen ga
             (fun av => fixOrd (fun δ => schutteColumn
               (schutteColumn f (cord gb).toOrd av) b'.toOrd δ 0)
-              (lim fun i : (cord hx).toOrd.Carrier =>
+              (strictSup fun i : (cord hx).toOrd.Carrier =>
                 schutteColumn f (cord gb).toOrd (cord ga).toOrd ((cord hx).toOrd i))) _ ?_ ?_
           · intro m a' hm
             have iha' : ∀ x, schutteColumn f (cord gb).toOrd a'.toOrd x.toOrd ≈
@@ -937,7 +937,7 @@ theorem countable_nonzero : (0 : Ordinal.{0}) < Ω :=
 
 /-- Rocq: `Countable.countable_closed`. -/
 theorem countable_closed (hc : FunctionalCountableChoice_on CountableOrd) :
-    ∀ f : Nat → Ordinal.{0}, (∀ n, f n < Ω) → lim f < Ω := by
+    ∀ f : Nat → Ordinal.{0}, (∀ n, f n < Ω) → strictSup f < Ω := by
   intro f h
   obtain ⟨g, hg⟩ := hc (fun x y => f x ≤ y.toOrd) fun n => lt_elim (h n)
   refine lt_intro (cord fun n => .some (g n)) (le_intro fun n => ?_)
@@ -945,13 +945,13 @@ theorem countable_closed (hc : FunctionalCountableChoice_on CountableOrd) :
 
 /-- Rocq: `Countable.countable_closed_least`. -/
 theorem countable_closed_least (z : Ordinal.{0}) (hz : 0 < z)
-    (h : ∀ f : Nat → Ordinal.{0}, (∀ n, f n < z) → lim f < z) : Ω ≤ z := by
+    (h : ∀ f : Nat → Ordinal.{0}, (∀ n, f n < z) → strictSup f < z) : Ω ≤ z := by
   refine le_intro fun c => ?_
   show c.toOrd < z
   induction c using CountableOrd.ind with
   | h f ih =>
-    refine lt_of_le_of_lt (b := lim fun n => COption.toOrd (f n))
-      (le_intro fun ⟨n, _⟩ => limit_lt (fun n => COption.toOrd (f n)) n) ?_
+    refine lt_of_le_of_lt (b := strictSup fun n => COption.toOrd (f n))
+      (le_intro fun ⟨n, _⟩ => strict_sup_lt (fun n => COption.toOrd (f n)) n) ?_
     refine h _ fun n => ?_
     cases hfn : f n with
     | none => exact hz
@@ -972,7 +972,7 @@ really the statement that every countable family of ordinals below Ω that is
 given only semantically can be *presented* by trees. -/
 
 /-- Rocq: `Countable.RegularΩ`. -/
-def RegularΩ : Prop := ∀ f : Nat → Ordinal.{0}, (∀ n, f n < Ω) → lim f < Ω
+def RegularΩ : Prop := ∀ f : Nat → Ordinal.{0}, (∀ n, f n < Ω) → strictSup f < Ω
 
 /-- Rocq: `Countable.regularΩ_of_choice`. -/
 theorem regularΩ_of_choice : FunctionalCountableChoice_on CountableOrd → RegularΩ :=
@@ -986,7 +986,7 @@ a tree. Rocq: `Countable.regularΩ_presents`. -/
 theorem regularΩ_presents (hr : RegularΩ) (f : Nat → Ordinal.{0}) (hf : ∀ n, f n < Ω) :
     ∃ e : CountableOrd, ∀ n, f n < e.toOrd := by
   obtain ⟨e, he⟩ := lt_elim (hr f hf)
-  exact ⟨e, fun n => lt_of_lt_of_le (limit_lt f n) he⟩
+  exact ⟨e, fun n => lt_of_lt_of_le (strict_sup_lt f n) he⟩
 
 /-- Presented families are bounded by trees with no choice.
 Rocq: `Countable.presented_bound`. -/
@@ -996,14 +996,14 @@ theorem presented_bound (g : Nat → CountableOrd) (n : Nat) :
 
 /-- Rocq: `Countable.presented_closed`. -/
 theorem presented_closed (f : Nat → Ordinal.{0}) (g : Nat → CountableOrd)
-    (h : ∀ n, f n ≤ (g n).toOrd) : lim f < Ω :=
+    (h : ∀ n, f n ≤ (g n).toOrd) : strictSup f < Ω :=
   lt_of_le_of_lt (le_intro fun n => lt_of_le_of_lt (h n) (presented_bound g n))
     (tree_lt_Ω (cord fun n => .some (g n)))
 
 /-- No presented sequence is cofinal in Ω. This is the choice-free shadow of
 regularity. Rocq: `Countable.presented_not_cofinal`. -/
 theorem presented_not_cofinal (g : Nat → CountableOrd) :
-    ¬ (Ω ≤ lim fun n => (g n).toOrd) := by
+    ¬ (Ω ≤ strictSup fun n => (g n).toOrd) := by
   intro h
   obtain ⟨n, hn⟩ := lt_elim (le_elim h (csucc (cord fun n => .some (g n))))
   have h₁ : (cord fun n => COption.some (g n)).toOrd < (csucc (cord fun n => .some (g n))).toOrd :=
@@ -1021,7 +1021,7 @@ theorem fixOrd_below_Ω (hr : RegularΩ) (f : Ordinal.{0} → Ordinal.{0}) (x : 
     induction n with
     | zero => exact hx
     | succ n ih => exact hf _ ih
-  refine lt_of_le_of_lt (sup_least fun ⟨n⟩ => le_of_lt (limit_lt (fun n => iterF f x n) n)) ?_
+  refine lt_of_le_of_lt (sup_least fun ⟨n⟩ => le_of_lt (strict_sup_lt (fun n => iterF f x n) n)) ?_
   exact hr (fun n => iterF f x n) hit
 
 /-- Rocq: `Countable.fixOrd_presented_below_Ω`. -/
@@ -1182,7 +1182,7 @@ def SUnb (C : Ordinal.{0} → Prop) : Prop := ∀ x, x < Ω → ∃ y, y < Ω �
 
 /-- Rocq: `Countable.SClosed`. -/
 def SClosed (C : Ordinal.{0} → Prop) : Prop :=
-  ∀ s : Nat → Ordinal.{0}, (∀ n, s n < Ω) → (∀ n, C (s n)) → (∀ n, s n < s (n + 1)) → C (lim s)
+  ∀ s : Nat → Ordinal.{0}, (∀ n, s n < Ω) → (∀ n, C (s n)) → (∀ n, s n < s (n + 1)) → C (strictSup s)
 
 /-- Rocq: `Countable.SClub`. -/
 def SClub (C : Ordinal.{0} → Prop) : Prop := SProper C ∧ SUnb C ∧ SClosed C
@@ -1228,7 +1228,7 @@ theorem sclub_inter (dc : FunctionalDependentChoice.{1}) (C : Nat → Ordinal.{0
       rw [hfst k] at h
       exact h
     have hy0 : (f 0).1.2 = x := by rw [hf0]
-    refine ⟨lim fun k => (f k).1.2, hR _ hlt, ?_, ?_⟩
+    refine ⟨strictSup fun k => (f k).1.2, hR _ hlt, ?_, ?_⟩
     · intro n
       have ht : ∀ k, C n (f (occ n k)).1.2 := by
         intro k
@@ -1239,14 +1239,14 @@ theorem sclub_inter (dc : FunctionalDependentChoice.{1}) (C : Nat → Ordinal.{0
         intro k
         exact seq_lt (fun k => (f k).1.2) hinc
           (Nat.lt_of_le_of_lt (occ_lt n k) (Nat.lt_succ_self _))
-      have hteq : (lim fun k => (f (occ n k)).1.2) ≈ lim fun k => (f k).1.2 := by
+      have hteq : (strictSup fun k => (f (occ n k)).1.2) ≈ strictSup fun k => (f k).1.2 := by
         refine equiv_intro (le_intro fun k => ?_) (le_intro fun k => ?_)
-        · exact index_lt (lim fun k => (f k).1.2) (occ n k)
+        · exact index_lt (strictSup fun k => (f k).1.2) (occ n k)
         · exact lt_of_le_of_lt (seq_mono (fun k => (f k).1.2) hinc (occ_ge n k))
-            (index_lt (lim fun k => (f (occ n k)).1.2) k)
+            (index_lt (strictSup fun k => (f (occ n k)).1.2) k)
       exact (hC n).1 _ _ hteq ((hC n).2.2 _ (fun k => hlt _) ht htinc)
     · rw [← hy0]
-      exact lt_trans (hinc 0) (index_lt (lim fun k => (f k).1.2) (1 : Nat))
+      exact lt_trans (hinc 0) (index_lt (strictSup fun k => (f k).1.2) (1 : Nat))
   · intro s hs hmem hinc n
     exact (hC n).2.2 s hs (fun k => hmem k n) hinc
 

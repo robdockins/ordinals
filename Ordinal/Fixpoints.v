@@ -336,7 +336,7 @@ Proof.
   induction x as [B g Hx]. intro Hc.
   simpl enum_fixpoints.
   apply normal_fix_complete; auto.
-  apply lim_complete.
+  apply strict_sup_complete.
   + intros; apply Hx. apply Hc.
   + intros b1 b2. destruct (complete_directed _ Hc b1 b2) as [b' [Hb1 Hb2]].
     exists b'. split; apply enum_fixpoints_monotone; auto.

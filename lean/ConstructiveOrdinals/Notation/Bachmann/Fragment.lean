@@ -271,7 +271,7 @@ def FragOrd : Ordinal.{0} := mk { x : BSmall // BS_frag x } fun x => BS_denote x
 
 /-- Rocq: `Notation.BachmannFragment.FragOrd_LVO`. -/
 theorem FragOrd_LVO : FragOrd ≈ LargeVeblenOrdinal :=
-  equiv_intro (limit_least fun x => frag_bounded x.1 x.2)
+  equiv_intro (strict_sup_least fun x => frag_bounded x.1 x.2)
     (le_intro fun a =>
       let ⟨y, Hp, Hle⟩ := LVO_proper_VForm _ (index_lt _ a)
       let Hn := normalize_correct y Hp

@@ -521,8 +521,8 @@ Proof.
   split.
   apply lub_least.
   apply lub_le1.
-  transitivity (foldOrd z s (limOrd (fun i => a + g i))).
-  apply foldOrd_monotone; auto; apply sup_succ_lim.
+  transitivity (foldOrd z s (strictSupOrd (fun i => a + g i))).
+  apply foldOrd_monotone; auto; apply sup_succ_strict_sup.
   simpl.
   apply lub_least.
   rewrite <- lub_le1.
@@ -1452,10 +1452,10 @@ Qed.
 Lemma omegaN_eq : ωN ≈ ω.
 Proof.
   split.
-  - apply limit_least. intro i.
+  - apply strict_sup_least. intro i.
     rewrite nOrd_commute.
     rewrite ord_lt_unfold. exists (N.to_nat i); auto with ord.
-  - apply limit_least. intro i.
+  - apply strict_sup_least. intro i.
     rewrite ord_lt_unfold. exists (N.of_nat i); simpl.
     rewrite nOrd_commute.
     rewrite Nat2N.id.

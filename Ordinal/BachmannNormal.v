@@ -535,10 +535,10 @@ Proof.
   - intros [c|d] ξ Hξ; auto.
 Qed.
 
-Lemma bdec_blimΩ h : (forall ξ, complete ξ -> bdec (h ξ)) -> bdec (blimΩ h).
+Lemma bdec_bstrictSupΩ h : (forall ξ, complete ξ -> bdec (h ξ)) -> bdec (bstrictSupΩ h).
 Proof. intro H. simpl. split; [ left; exact (inhabits (inr tt)) | split; [ intros [] | auto ] ]. Qed.
 
-Lemma bdec_blimΩ_inv h : bdec (blimΩ h) -> forall ξ, complete ξ -> bdec (h ξ).
+Lemma bdec_bstrictSupΩ_inv h : bdec (bstrictSupΩ h) -> forall ξ, complete ξ -> bdec (h ξ).
 Proof. simpl. intros [_ [_ H]] ξ Hξ. apply (H tt); auto. Qed.
 
 Lemma bdec_badd x y : bdec x -> bdec y -> bdec (badd x y).
@@ -583,7 +583,7 @@ Proof.
 Qed.
 
 Lemma bdec_Ω : bdec bOmega.
-Proof. apply bdec_blimΩ, bdec_embed. Qed.
+Proof. apply bdec_bstrictSupΩ, bdec_embed. Qed.
 
 Lemma bdec_bexpΩ y : bdec y -> bdec (bexpΩ y).
 Proof.
@@ -724,7 +724,7 @@ Proof.
     - apply bgood_diag; auto. }
   apply (cfe_least f Hf _ _ HFam).
   - transitivity (bphi f (h (g a0)) 0); [ apply bphi_ge_f | apply (sup_le _ (fun a => bphi f (h (g a)) 0) a0) ].
-  - apply limit_least. intros [].
+  - apply strict_sup_least. intros [].
   - intros [[a s]|[a c]]; simpl; split.
     + assert (HG : normal_function (bphi f (bsmallSz (h (g a)) s))).
       { apply bphi_normal; auto. apply bgood_small; auto. }

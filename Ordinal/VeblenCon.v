@@ -82,17 +82,17 @@ Proof.
   rewrite ord_le_unfold; intro x; simpl.
   rewrite (Hx x).
   * apply normal_increasing; auto.
-    apply (limit_lt (ord X g)).
+    apply (strict_sup_lt (ord X g)).
   * apply Hc.
 Qed.
 
-Lemma lim_normal_complete : forall (x:Ord) (f:Ord -> Ord),
+Lemma strict_sup_normal_complete : forall (x:Ord) (f:Ord -> Ord),
     normal_function f ->
     complete x ->
-    complete (@limOrd x f).
+    complete (@strictSupOrd x f).
 Proof.
   intros.
-  apply lim_complete.
+  apply strict_sup_complete.
   intros; apply normal_complete; auto.
   apply complete_subord; auto.
   intros; apply directed_monotone; auto.
@@ -350,7 +350,7 @@ Proof.
   intros Hf x Hc.
   destruct x as [X g]; simpl.
   apply normal_fixpoint; auto.
-  apply lim_complete.
+  apply strict_sup_complete.
   - intros. apply enum_fixpoints_complete; auto.
     + apply normal_inflationary; auto.
     + apply normal_monotone; auto.
@@ -453,7 +453,7 @@ Proof.
   apply normal_fix_least; auto.
   rewrite ord_le_unfold; simpl; intros.
   apply H1.
-  apply limit_lt.
+  apply strict_sup_lt.
 Qed.
 
 Lemma enum_least' f :
@@ -471,7 +471,7 @@ Proof.
   rewrite ord_le_unfold; simpl; intros.
   apply H2.
   apply H.
-  apply limit_lt.
+  apply strict_sup_lt.
 Qed.
 
 Lemma enum_fixpoints_func_mono f g
@@ -525,7 +525,7 @@ Proof.
   rewrite ord_lt_unfold; simpl. exists a.
   apply Hx; auto.
   apply H0.
-  apply (lim_normal_complete (ord A q)); auto.
+  apply (strict_sup_normal_complete (ord A q)); auto.
   apply enum_fixpoints_normal; auto.
 Qed.
 
@@ -565,7 +565,7 @@ Section veblen.
   Qed.
 
   Lemma veblen_unroll_nonzero (β:Ord) (y:Ord) : complete y ->
-    zeroOrd < β -> veblen f β y ≈ boundedSup β (fun α => fixOrd (veblen f α) (limOrd (fun x => veblen f β (y x)))).
+    zeroOrd < β -> veblen f β y ≈ boundedSup β (fun α => fixOrd (veblen f α) (strictSupOrd (fun x => veblen f β (y x)))).
   Proof.
     destruct β as [B g].
     intros Hc H; split.
@@ -616,7 +616,7 @@ Section veblen.
     assert (Hsup : complete (supOrd
          (fun i : B =>
           fixOrd (veblen f (g i))
-            (limOrd (fun x : ord X h => veblen f (ord B g) (ord X h x)))))).
+            (strictSupOrd (fun x : ord X h => veblen f (ord B g) (ord X h x)))))).
     { destruct Hc2 as [H1 [H2 H3]].
       apply sup_complete.
       - intro b. apply normal_fix_complete.
@@ -731,7 +731,7 @@ Section veblen.
      complete x ->
      q < veblen f β x ->
      exists a, a < β /\ exists n,
-         q < iter_f (veblen f a) (limOrd (fun i => veblen f β (x i))) n.
+         q < iter_f (veblen f a) (strictSupOrd (fun i => veblen f β (x i))) n.
   Proof.
     intros Hb x q Hc H.
     rewrite veblen_unroll_nonzero in H; auto.
@@ -752,7 +752,7 @@ Section veblen.
     intros Hcont a x H Hac Hxc.
     rewrite (veblen_unroll f a).
     apply lub_least.
-    - transitivity (f (boundedSup β (fun α => fixOrd (veblen f α) (limOrd (fun i => veblen f β (x i)))))).
+    - transitivity (f (boundedSup β (fun α => fixOrd (veblen f α) (strictSupOrd (fun i => veblen f β (x i)))))).
       + apply normal_monotone; auto.
         rewrite (veblen_unroll_nonzero); auto. reflexivity.
         apply ord_le_lt_trans with a; auto. apply zero_least.
@@ -767,7 +767,7 @@ Section veblen.
           rewrite <- (sup_le _ _ i).
           transitivity (veblen f (g i)
                                (fixOrd (veblen f (g i))
-                                           (limOrd (fun i0 : x => veblen f (ord B g) (x i0))))).
+                                           (strictSupOrd (fun i0 : x => veblen f (ord B g) (x i0))))).
           rewrite (veblen_unroll f (g i)).
           apply lub_le1.
           apply normal_prefixpoint.
@@ -782,7 +782,7 @@ Section veblen.
               apply Hcomplete.
             + intro; apply veblen_nonzero.
           }
-          apply lim_complete.
+          apply strict_sup_complete.
           ** intro; apply veblen_complete; auto.
              apply normal_complete; auto.
              apply complete_subord; auto.
@@ -808,7 +808,7 @@ Section veblen.
              *** intros; apply veblen_monotone; auto.
                  apply normal_monotone; auto.
         * intro. apply normal_fix_complete; auto.
-          ** apply lim_complete.
+          ** apply strict_sup_complete.
              *** intros; apply veblen_complete; auto.
                  apply normal_complete; auto.
                  apply complete_subord; auto.
@@ -834,7 +834,7 @@ Section veblen.
       intro i.
       simpl.
       induction i; simpl.
-      + apply limit_least. intro q.
+      + apply strict_sup_least. intro q.
         destruct (veblen_lt_lemma β) with x q as [a' [Ha' [n Hn]]]; auto.
         * apply ord_le_lt_trans with (ord A g); auto. apply zero_least.
         * apply index_lt.
@@ -854,9 +854,9 @@ Section veblen.
             transitivity (h b2); auto.
           }
           destruct H0 as [a2 [?[??]]].
-          apply ord_lt_le_trans with (iter_f (veblen f a2) (limOrd (fun i => veblen f β (x i))) (S n)).
+          apply ord_lt_le_trans with (iter_f (veblen f a2) (strictSupOrd (fun i => veblen f β (x i))) (S n)).
           ** simpl.
-             apply ord_lt_le_trans with (veblen f (ord A g) (iter_f (veblen f a2) (limOrd (fun i => veblen f β (x i))) n)).
+             apply ord_lt_le_trans with (veblen f (ord A g) (iter_f (veblen f a2) (strictSupOrd (fun i => veblen f β (x i))) n)).
              *** apply veblen_increasing_nonzero; auto.
                  **** apply ord_le_lt_trans with (g y); [ apply zero_least | apply (index_lt (ord A g)) ].
                  **** eapply ord_lt_le_trans; [ apply Hn | ].
@@ -867,7 +867,7 @@ Section veblen.
                  apply normal_monotone; auto.
              *** apply veblen_monotone_first; auto.
                  apply normal_monotone; auto.
-          ** transitivity (supOrd (iter_f (veblen f a2) (limOrd (fun x0 : x => veblen f β (x x0))))).
+          ** transitivity (supOrd (iter_f (veblen f a2) (strictSupOrd (fun x0 : x => veblen f β (x x0))))).
              *** apply sup_le.
              *** rewrite ord_lt_unfold in H0.
                  destruct H0 as [w H0].
@@ -884,7 +884,7 @@ Section veblen.
           (veblen f (g y) (supOrd 
             (fun α:β =>
              supOrd
-               (iter_f (veblen f α) (limOrd (fun x0 : x => veblen f β (x x0))))))).
+               (iter_f (veblen f α) (strictSupOrd (fun x0 : x => veblen f β (x x0))))))).
         { apply veblen_monotone; auto. apply normal_monotone; auto. }
         destruct β as [B h].
         simpl.
@@ -912,7 +912,7 @@ Section veblen.
              simpl; intro j.
              rewrite <- (sup_le _ _ (S j)).
              simpl.
-             transitivity (veblen f (g y) (iter_f (veblen f (h b2)) (limOrd (fun x0 : x => veblen f (ord B h) (x x0))) j)).
+             transitivity (veblen f (g y) (iter_f (veblen f (h b2)) (strictSupOrd (fun x0 : x => veblen f (ord B h) (x x0))) j)).
              *** apply veblen_monotone.
                  apply normal_monotone; auto.
                  apply iter_f_monotone_func; intros.
@@ -931,7 +931,7 @@ Section veblen.
              *** intros; apply veblen_complete; auto.
                  apply normal_complete; auto.
                  apply Hcomplete.
-             *** apply lim_complete.
+             *** apply strict_sup_complete.
                  **** intros; apply veblen_complete; auto.
                       apply normal_complete; auto.
                       apply complete_subord; auto.
@@ -942,7 +942,7 @@ Section veblen.
                       apply normal_monotone; auto.
                  **** destruct x; apply Hxc.
           ** intro j. apply iter_f_complete; auto.
-             *** apply lim_complete.
+             *** apply strict_sup_complete.
                  **** intros; apply veblen_complete; auto.
                       apply normal_complete; auto.
                       apply complete_subord; auto.
@@ -975,7 +975,7 @@ Section veblen.
           apply sup_complete.
           ** intro j.
              apply iter_f_complete; auto.
-             *** apply lim_complete.
+             *** apply strict_sup_complete.
                  **** intro; apply veblen_complete; auto.
                       apply normal_complete; auto.
                       apply complete_subord; auto.
@@ -995,7 +995,7 @@ Section veblen.
              *** apply veblen_complete; auto.
                  apply normal_complete; auto.
                  apply Hcomplete.
-             *** apply lim_complete.
+             *** apply strict_sup_complete.
                  **** intro; apply veblen_complete; auto.
                       apply normal_complete; auto.
                       apply complete_subord; auto.
@@ -1137,7 +1137,7 @@ Section veblen.
     - apply veblen_complete; auto.
       + apply normal_complete; auto.
       + apply Hβ.
-      + apply lim_complete.
+      + apply strict_sup_complete.
         * intros [].
         * intros [].
         * right; intros [[]].
@@ -1194,7 +1194,7 @@ Section veblen.
         apply fixOrd_monotone.
         intros; apply veblen_monotone; auto.
         apply normal_monotone; auto.
-        unfold limOrd.
+        unfold strictSupOrd.
         rewrite ord_le_unfold; simpl; intro x.
         rewrite ord_lt_unfold; simpl; exists x.
         apply Hind.
@@ -1543,7 +1543,7 @@ Proof.
     - destruct (veblen_fixpoints powOmega powOmega_normal b b' 0 Hb Hb' zero_complete Hlt)
         as [Hle _].
       exact Hle. }
-  assert (Hbase : forall y, limOrd (fun i : ordCarrier 0 => veblen powOmega (ord bool g) (0 i)) ≤ y).
+  assert (Hbase : forall y, strictSupOrd (fun i : ordCarrier 0 => veblen powOmega (ord bool g) (0 i)) ≤ y).
   { intro y. rewrite ord_le_unfold. intros []. }
   set (w := veblen powOmega b2 0).
   assert (Hwc : complete w).

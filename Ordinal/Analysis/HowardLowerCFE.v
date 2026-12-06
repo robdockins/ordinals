@@ -462,7 +462,7 @@ Section CFE.
   (** The enumerator, at an ordinal below the arguments of [BODY]. *)
   Lemma cfe_le_BODY (Y:Type) (h:Y -> Ord) x s :
     typing [] x TO -> typing [] s TO ->
-    ord Y h ≤ term_height x -> limOrd (fun j => cfe f I F (h j)) ≤ term_height s ->
+    ord Y h ≤ term_height x -> strictSupOrd (fun j => cfe f I F (h j)) ≤ term_height s ->
     cfe f I F (ord Y h) ≤ term_height (app TO (app TO (app FT BODY Fam) x) s).
   Proof.
     intros Hx Hs0 Hy Hst. destruct (BODY_ge x s Hx Hs0) as [H0 Hk].
@@ -493,7 +493,7 @@ Section CFE.
         by (apply typing_roapp; auto using typing_BASEC, typing_STEPCi; constructor).
       unfold BASEC. apply cfe_le_BODY; try constructor.
       + rewrite term_height_ZO. reflexivity.
-      + apply limit_least. intros [].
+      + apply strict_sup_least. intros [].
     - intros G HG IH.
       set (r := rfapp TO G (BASEC Fam) (app FT STEPC Fam)).
       assert (Hr : typing [] r (TAr TN TO))

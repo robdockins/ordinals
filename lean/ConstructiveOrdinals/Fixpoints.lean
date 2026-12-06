@@ -220,7 +220,7 @@ theorem enumFixpoints_complete (hf₁ : ∀ x, Complete x → x ≤ f x)
     ∀ x : Ordinal.{u}, Complete x → Complete (enumFixpoints f x)
   | mk B g, hc => by
     rw [enumFixpoints_unfold]
-    refine normal_fix_complete _ (lim_complete
+    refine normal_fix_complete _ (strict_sup_complete
       (fun b => enumFixpoints_complete hf₁ hf₂ hf₃ (g b) (complete_subord hc b))
       (fun b₁ b₂ => ?_) hc.elim.2.1) hf₁ hf₂ hf₃
     obtain ⟨b', h₁, h₂⟩ := complete_directed hc b₁ b₂

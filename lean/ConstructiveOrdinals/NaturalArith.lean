@@ -44,18 +44,18 @@ scoped infixr:66 " ♯ " => Ordinal.nadd
 
 /-- Rocq: `NaturalArith.naddOrd_unfold`. -/
 theorem nadd_unfold (x y : Ordinal.{u}) :
-    x ♯ y = (lim fun a : x => x a ♯ y) ⊔ (lim fun b : y => x ♯ y b) := by
+    x ♯ y = (strictSup fun a : x => x a ♯ y) ⊔ (strictSup fun b : y => x ♯ y b) := by
   cases x; cases y; rfl
 
 attribute [irreducible] nadd
 
 theorem nadd_lt_left (x y : Ordinal.{u}) (a : x) : x a ♯ y < x ♯ y := by
   rw [nadd_unfold x y]
-  exact lt_of_lt_of_le (limit_lt (fun a : x => x a ♯ y) a) (lub_le1 _ _)
+  exact lt_of_lt_of_le (strict_sup_lt (fun a : x => x a ♯ y) a) (lub_le1 _ _)
 
 theorem nadd_lt_right (x y : Ordinal.{u}) (b : y) : x ♯ y b < x ♯ y := by
   rw [nadd_unfold x y]
-  exact lt_of_lt_of_le (limit_lt (fun b : y => x ♯ y b) b) (lub_le2 _ _)
+  exact lt_of_lt_of_le (strict_sup_lt (fun b : y => x ♯ y b) b) (lub_le2 _ _)
 
 /-- Anything below `x ♯ y` is below a natural sum with a smaller component. -/
 theorem nadd_lt_cases {q x y : Ordinal.{u}} (h : q < x ♯ y) :
@@ -69,7 +69,7 @@ theorem nadd_lt_cases {q x y : Ordinal.{u}} (h : q < x ♯ y) :
 theorem nadd_least2 {x y z : Ordinal.{u}} (h₁ : ∀ i : x, x i ♯ y < z) (h₂ : ∀ j : y, x ♯ y j < z) :
     x ♯ y ≤ z := by
   rw [nadd_unfold]
-  exact lub_least (limit_least h₁) (limit_least h₂)
+  exact lub_least (strict_sup_least h₁) (strict_sup_least h₂)
 
 /-- Rocq: `NaturalArith.naddOrd_least3`. -/
 theorem nadd_least3 {x y z : Ordinal.{u}} (h₁ : ∀ i, i < x → i ♯ y < z) (h₂ : ∀ j, j < y → x ♯ j < z) :
@@ -1338,7 +1338,7 @@ theorem jmul_continuous (a : Ordinal.{u}) : StronglyContinuous (jmul a) := fun A
 /-! ## Smash sums -/
 
 /-- Rocq: `NaturalArith.smash_sum`. -/
-def smashSum (x y : Ordinal.{u}) : Ordinal.{u} := lim fun i : x.Carrier × y.Carrier => x i.1 ♯ y i.2
+def smashSum (x y : Ordinal.{u}) : Ordinal.{u} := strictSup fun i : x.Carrier × y.Carrier => x i.1 ♯ y i.2
 
 /-- Rocq: `NaturalArith.smash_sum_zero_l`. -/
 theorem smashSum_zero_l (x : Ordinal.{u}) : smashSum 0 x ≈ 0 :=
@@ -1350,12 +1350,12 @@ theorem smashSum_zero_r (x : Ordinal.{u}) : smashSum x 0 ≈ 0 :=
 
 /-- Rocq: `NaturalArith.smash_sum_one_l`. -/
 theorem smashSum_one_l (x : Ordinal.{u}) : smashSum 1 x ≈ x :=
-  equiv_intro (limit_least fun i => lt_of_le_of_lt (nadd_zero_l _).le (index_lt x i.2))
+  equiv_intro (strict_sup_least fun i => lt_of_le_of_lt (nadd_zero_l _).le (index_lt x i.2))
     (le_intro fun i => lt_intro (show (smashSum 1 x).Carrier from (PUnit.unit, i)) (nadd_zero_l _).ge)
 
 /-- Rocq: `NaturalArith.smash_sum_one_r`. -/
 theorem smashSum_one_r (x : Ordinal.{u}) : smashSum x 1 ≈ x :=
-  equiv_intro (limit_least fun i => lt_of_le_of_lt (nadd_zero_r _).le (index_lt x i.1))
+  equiv_intro (strict_sup_least fun i => lt_of_le_of_lt (nadd_zero_r _).le (index_lt x i.1))
     (le_intro fun i => lt_intro (show (smashSum x 1).Carrier from (i, PUnit.unit)) (nadd_zero_r _).ge)
 
 /-- Rocq: `NaturalArith.smash_sum_sym_le`. -/
@@ -1369,13 +1369,13 @@ theorem smashSum_sym (x y : Ordinal.{u}) : smashSum x y ≈ smashSum y x :=
 /-- Rocq: `NaturalArith.smash_sum_assoc1`. -/
 theorem smashSum_assoc1 (x y z : Ordinal.{u}) :
     smashSum x (smashSum y z) ≤ smashSum (smashSum x y) z :=
-  limit_least fun ⟨a, b, c⟩ =>
+  strict_sup_least fun ⟨a, b, c⟩ =>
     lt_intro (show (smashSum (smashSum x y) z).Carrier from ((a, b), c)) (nadd_assoc _ _ _).le
 
 /-- Rocq: `NaturalArith.smash_sum_assoc2`. -/
 theorem smashSum_assoc2 (x y z : Ordinal.{u}) :
     smashSum (smashSum x y) z ≤ smashSum x (smashSum y z) :=
-  limit_least fun ⟨⟨a, b⟩, c⟩ =>
+  strict_sup_least fun ⟨⟨a, b⟩, c⟩ =>
     lt_intro (show (smashSum x (smashSum y z)).Carrier from (a, (b, c))) (nadd_assoc _ _ _).ge
 
 /-- Rocq: `NaturalArith.smash_sum_assoc`. -/
@@ -1388,7 +1388,7 @@ def smashList (x : Ordinal.{u}) (xs : List x.Carrier) : Ordinal.{u} :=
   xs.foldr (fun i acc => x i ♯ acc) 0
 
 /-- Rocq: `NaturalArith.iterated_smash_sum`. -/
-def iteratedSmashSum (x : Ordinal.{u}) : Ordinal.{u} := lim fun xs : List x.Carrier => smashList x xs
+def iteratedSmashSum (x : Ordinal.{u}) : Ordinal.{u} := strictSup fun xs : List x.Carrier => smashList x xs
 
 /-- Rocq: `NaturalArith.iterated_smash_sum_nonzero`. -/
 theorem iteratedSmashSum_nonzero (x : Ordinal.{u}) : 0 < iteratedSmashSum x :=
@@ -1397,7 +1397,7 @@ theorem iteratedSmashSum_nonzero (x : Ordinal.{u}) : 0 < iteratedSmashSum x :=
 /-- Rocq: `NaturalArith.iterated_smash_sum_monotone`. -/
 theorem iteratedSmashSum_monotone {x y : Ordinal.{u}} (h : x ≤ y) :
     iteratedSmashSum x ≤ iteratedSmashSum y :=
-  limit_least fun xs => by
+  strict_sup_least fun xs => by
     have hys : ∃ ys : List y.Carrier, Forall₂ (fun a b => x a ≤ y b) xs ys := by
       induction xs with
       | nil => exact ⟨[], .nil⟩
@@ -1415,7 +1415,7 @@ theorem iteratedSmashSum_monotone {x y : Ordinal.{u}} (h : x ≤ y) :
 /-- Rocq: `NaturalArith.iterated_smash_sum_eq`. -/
 theorem iteratedSmashSum_eq (x : Ordinal.{u}) :
     iteratedSmashSum x ≈ sup fun i : ULift.{u} Nat => Nat.repeat (smashSum x) i.down 1 := by
-  refine equiv_intro (limit_least fun xs => ?_) (sup_least fun ⟨i⟩ => ?_)
+  refine equiv_intro (strict_sup_least fun xs => ?_) (sup_least fun ⟨i⟩ => ?_)
   · refine lt_of_lt_of_le ?_ (sup_le (fun i : ULift.{u} Nat => Nat.repeat (smashSum x) i.down 1) ⟨xs.length⟩)
     show smashList x xs < Nat.repeat (smashSum x) xs.length 1
     induction xs with
@@ -1428,7 +1428,7 @@ theorem iteratedSmashSum_eq (x : Ordinal.{u}) :
     induction i with
     | zero => exact succ_least (iteratedSmashSum_nonzero x)
     | succ i ih =>
-      refine limit_least fun ⟨a, q⟩ => ?_
+      refine strict_sup_least fun ⟨a, q⟩ => ?_
       obtain ⟨xs, hxs⟩ := lt_elim (lt_of_lt_of_le (index_lt _ q) ih)
       exact lt_intro (show (iteratedSmashSum x).Carrier from a :: xs) (nadd_le_nadd (le_refl _) hxs)
 
@@ -1440,7 +1440,7 @@ def treeSelection : Ordinal.{u} → Ordinal.{u}
 
 /-- Rocq: `NaturalArith.tree_selection_unfold`. -/
 theorem tree_selection_unfold (x : Ordinal.{u}) :
-    treeSelection x = iteratedSmashSum (lim fun a : x => treeSelection (x a)) := by
+    treeSelection x = iteratedSmashSum (strictSup fun a : x => treeSelection (x a)) := by
   cases x; rfl
 
 /-- Rocq: `NaturalArith.tree_selection_nonzero`. -/
@@ -1459,14 +1459,14 @@ theorem tree_selection_increasing {x y : Ordinal.{u}} (h : x < y) : treeSelectio
   obtain ⟨b, hb⟩ := lt_elim h
   rw [tree_selection_unfold y]
   exact lt_of_le_of_lt (tree_selection_monotone _ _ hb)
-    (lt_intro (show (iteratedSmashSum (lim fun a : y => treeSelection (y a))).Carrier from [b])
+    (lt_intro (show (iteratedSmashSum (strictSup fun a : y => treeSelection (y a))).Carrier from [b])
       (nadd_zero_r _).ge)
 
 /-- Rocq: `NaturalArith.tree_selection_scott_continuous`. -/
 theorem tree_selection_scott_continuous : ScottContinuous (treeSelection : Ordinal.{u} → Ordinal.{u}) :=
   fun A f a₀ hd _ => by
     rw [tree_selection_unfold]
-    refine limit_least fun xs => ?_
+    refine strict_sup_least fun xs => ?_
     have hbound : ∃ i, ∀ p, p ∈ xs → f p.1 ≤ f i := by
       induction xs with
       | nil => exact ⟨a₀, fun _ h => nomatch h⟩
@@ -1478,8 +1478,8 @@ theorem tree_selection_scott_continuous : ScottContinuous (treeSelection : Ordin
           | q, .tail _ hq => le_trans (hi q hq) hk₁⟩
     obtain ⟨i, hi⟩ := hbound
     have hqs : ∃ qs : List (f i).Carrier,
-        smashList (lim fun a : sup f => treeSelection (sup f a)) xs ≤
-          smashList (lim fun a : f i => treeSelection (f i a)) qs := by
+        smashList (strictSup fun a : sup f => treeSelection (sup f a)) xs ≤
+          smashList (strictSup fun a : f i => treeSelection (f i a)) qs := by
       clear hd
       induction xs with
       | nil => exact ⟨[], le_refl _⟩
@@ -1490,7 +1490,7 @@ theorem tree_selection_scott_continuous : ScottContinuous (treeSelection : Ordin
     obtain ⟨qs, hqs⟩ := hqs
     refine lt_of_lt_of_le ?_ (sup_le (fun i => treeSelection (f i)) i)
     rw [tree_selection_unfold (f i)]
-    exact lt_intro (show (iteratedSmashSum (lim fun a : f i => treeSelection (f i a))).Carrier from qs) hqs
+    exact lt_intro (show (iteratedSmashSum (strictSup fun a : f i => treeSelection (f i a))).Carrier from qs) hqs
 
 /-- Classically, tree selection is a normal function.
 Rocq: `NaturalArith.normal_tree_selection`. -/
@@ -1510,20 +1510,20 @@ theorem powOmega_le_tree_selection (x : Ordinal.{u}) : ω ^ x ≤ treeSelection 
     rw [mul_unfold]
     refine sup_least fun ⟨i⟩ => le_of_lt ?_
     have hrep : ∀ n : Nat, ω ^ x q * ofNat n ≤
-        smashList (lim fun a : x => treeSelection (x a)) (List.replicate n q) := by
+        smashList (strictSup fun a : x => treeSelection (x a)) (List.replicate n q) := by
       intro n
       induction n with
       | zero => exact le_trans (mul_zero _).le (zero_least _)
       | succ n ihn =>
         calc ω ^ x q * ofNat (n + 1) ≤ ω ^ x q * ofNat n + ω ^ x q := (mul_succ _ _).le
           _ ≤ ω ^ x q * ofNat n ♯ ω ^ x q := add_nadd_le _ _
-          _ ≤ smashList (lim fun a : x => treeSelection (x a)) (List.replicate n q) ♯ treeSelection (x q) :=
+          _ ≤ smashList (strictSup fun a : x => treeSelection (x a)) (List.replicate n q) ♯ treeSelection (x q) :=
               nadd_le_nadd ihn (ih (x q) (index_lt x q))
-          _ ≤ treeSelection (x q) ♯ smashList (lim fun a : x => treeSelection (x a)) (List.replicate n q) :=
+          _ ≤ treeSelection (x q) ♯ smashList (strictSup fun a : x => treeSelection (x a)) (List.replicate n q) :=
               nadd_comm_le _ _
     rw [tree_selection_unfold]
     exact lt_of_le_of_lt (le_trans (mul_succ _ _).ge (hrep (i + 1)))
-      (limit_lt (smashList (lim fun a : x => treeSelection (x a))) (List.replicate (i + 1) q))
+      (strict_sup_lt (smashList (strictSup fun a : x => treeSelection (x a))) (List.replicate (i + 1) q))
 
 /-- For complete `x`, the bound holds constructively: the only uses of
 classical logic were to make the children of `x` directed and to add equal
@@ -1535,7 +1535,7 @@ theorem tree_selection_le_powOmega_complete (x : Ordinal.{u}) :
   | ind x ih =>
     intro hx
     rw [tree_selection_unfold]
-    refine limit_least fun xs => ?_
+    refine strict_sup_least fun xs => ?_
     match xs with
     | [] => exact pow_pos ω x
     | o :: l =>
@@ -1551,13 +1551,13 @@ theorem tree_selection_le_powOmega_complete (x : Ordinal.{u}) :
             | p, .tail _ (.tail _ h) => le_trans (hi p (.tail _ h)) hk₁⟩
       obtain ⟨i, hi⟩ := hbound
       have hsum : ∀ ys : List x.Carrier, (∀ p, p ∈ ys → x p ≤ x i) →
-          smashList (lim fun a : x => treeSelection (x a)) ys ≤ ω ^ x i * ofNat ys.length := by
+          smashList (strictSup fun a : x => treeSelection (x a)) ys ≤ ω ^ x i * ofNat ys.length := by
         intro ys
         induction ys with
         | nil => intro _; exact zero_least _
         | cons p ys ihys =>
           intro hys
-          calc treeSelection (x p) ♯ smashList (lim fun a : x => treeSelection (x a)) ys
+          calc treeSelection (x p) ♯ smashList (strictSup fun a : x => treeSelection (x a)) ys
               ≤ ω ^ x i * (ω : Ordinal.{u}) ⟨1⟩ ♯ ω ^ x i * (ω : Ordinal.{u}) ⟨ys.length⟩ :=
                 nadd_le_nadd (le_trans (ih (x p) (index_lt x p) (complete_subord hx p))
                   (le_trans (pow_le_pow_right ω (hys p (.head _))) (mul_one _).ge))
@@ -1732,7 +1732,7 @@ theorem tree_selection_strongly_continuous_WEM
   let z := treeSelection c ♯ (treeSelection d ♯ 0)
   have hz : z < treeSelection (sup F) := by
     rw [tree_selection_unfold]
-    exact lt_intro (show (iteratedSmashSum (lim fun a : sup F => treeSelection (sup F a))).Carrier from
+    exact lt_intro (show (iteratedSmashSum (strictSup fun a : sup F => treeSelection (sup F a))).Carrier from
       [⟨⟨true⟩, PUnit.unit⟩, ⟨⟨false⟩, PUnit.unit⟩]) (le_refl _)
   obtain ⟨⟨b⟩, hb⟩ := sup_lt (lt_of_lt_of_le hz (h (ULift Bool) F ⟨true⟩))
   cases b with
@@ -1828,7 +1828,7 @@ theorem tree_selection_prefixpoint_nadd_closed (z : Ordinal.{u}) (hz : treeSelec
     increasing_inflationary fun _ _ h => tree_selection_increasing h
   refine lt_of_lt_of_le ?_ hz
   rw [tree_selection_unfold z]
-  exact lt_intro (show (iteratedSmashSum (lim fun a : z => treeSelection (z a))).Carrier from [i, j])
+  exact lt_intro (show (iteratedSmashSum (strictSup fun a : z => treeSelection (z a))).Carrier from [i, j])
     (nadd_monotone _ _ _ _ (le_trans hi (hinf _))
       (le_trans (le_trans hj (hinf _)) (nadd_zero_r _).ge))
 

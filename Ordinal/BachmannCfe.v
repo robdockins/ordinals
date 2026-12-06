@@ -163,12 +163,12 @@ Section cfe.
     end.
 
   Lemma cfe_unroll (y:Ord) :
-    cfe y = supOrd (cfe_term y (limOrd (fun j => cfe (y j)))).
+    cfe y = supOrd (cfe_term y (strictSupOrd (fun j => cfe (y j)))).
   Proof. destruct y; reflexivity. Qed.
 
   Global Opaque cfe.
 
-  Lemma cfe_ge_term y o : cfe_term y (limOrd (fun j => cfe (y j))) o ≤ cfe y.
+  Lemma cfe_ge_term y o : cfe_term y (strictSupOrd (fun j => cfe (y j))) o ≤ cfe y.
   Proof. rewrite (cfe_unroll y). apply (sup_le _ (cfe_term _ _) o). Qed.
 
   Lemma cfe_ge_f y : f y ≤ cfe y.
@@ -182,7 +182,7 @@ Section cfe.
     apply sup_least. intros [p|].
     - eapply ord_le_trans; [ | apply (cfe_ge_term (ord Y h) (Some p)) ].
       simpl. apply fixOrd_monotone; [ apply normal_monotone, c1_normal | ].
-      apply limit_least; intro i.
+      apply strict_sup_least; intro i.
       destruct (ord_le_subord _ _ Hxy i) as [j Hj].
       apply ord_le_lt_trans with (cfe (h j)); [ apply Hy; auto | ].
       rewrite ord_lt_unfold. exists j. reflexivity.
@@ -194,10 +194,10 @@ Section cfe.
     intro Hy. transitivity (f y); [ apply normal_inflationary; auto | apply cfe_ge_f ].
   Qed.
 
-  Lemma cfe_start_ge (y:Ord) : (forall j, complete (y j)) -> y ≤ limOrd (fun j => cfe (y j)).
+  Lemma cfe_start_ge (y:Ord) : (forall j, complete (y j)) -> y ≤ strictSupOrd (fun j => cfe (y j)).
   Proof.
     destruct y as [Y h]. intro Hc.
-    apply lim_le_mor. intro j. apply cfe_inflationary; auto.
+    apply strict_sup_le_mor. intro j. apply cfe_inflationary; auto.
   Qed.
 
   (** The terms at a node, with a complete start above y, are directed. *)
@@ -239,12 +239,12 @@ Section cfe.
   Qed.
 
   Lemma cfe_complete_start : forall y, complete y ->
-    complete (cfe y) /\ complete (limOrd (fun j => cfe (y j))).
+    complete (cfe y) /\ complete (strictSupOrd (fun j => cfe (y j))).
   Proof.
     induction y as [Y h Hy]; intro Hyc.
     assert (Hyc' := Hyc). destruct Hyc' as [Hdir [Hinh Hhc]].
-    assert (Hs : complete (limOrd (fun j => cfe (ord Y h j)))).
-    { apply lim_complete.
+    assert (Hs : complete (strictSupOrd (fun j => cfe (ord Y h j)))).
+    { apply strict_sup_complete.
       - intro j. apply Hy; auto.
       - intros j1 j2. destruct (Hdir j1 j2) as [j' [H1 H2]].
         exists j'. split; apply cfe_monotone; auto.
@@ -277,7 +277,7 @@ Section cfe.
       [ apply (normal_continuous _ (HF i) _ _ None (cfe_dir y _ Hs Hys)
                                  (fun o => cfe_term_complete y _ o Hy Hs)) | ].
     apply sup_least. intros [[j L]|]; simpl.
-    - set (s := limOrd (fun j0 => cfe (y j0))) in *.
+    - set (s := strictSupOrd (fun j0 => cfe (y j0))) in *.
       assert (Hle : fixOrd (c1 (j, L)) s ≤ fixOrd (c1 (i, j :: L)) s).
       { apply fixOrd_monotone_func''; auto.
         - intros x Hx. unfold c1; simpl.
@@ -289,7 +289,7 @@ Section cfe.
       apply (c1_fix_F (i, j :: L)).
       + apply (cfe_term_complete y s (Some (i, j :: L)) Hy Hs).
       + apply c1_fixOrd_fix; auto.
-    - set (s := limOrd (fun j0 => cfe (y j0))) in *.
+    - set (s := strictSupOrd (fun j0 => cfe (y j0))) in *.
       eapply ord_le_trans; [ | apply (sup_le _ (cfe_term y s) (Some (i, []))) ].
       transitivity (F i (fixOrd (c1 (i, [])) s)).
       + apply normal_monotone; auto.
@@ -312,7 +312,7 @@ Section cfe.
     eapply ord_le_trans;
       [ apply (normal_continuous _ Hf _ _ None (cfe_dir y _ Hs Hys)
                                  (fun o => cfe_term_complete y _ o Hy Hs)) | ].
-    set (s := limOrd (fun j0 => cfe (y j0))) in *.
+    set (s := strictSupOrd (fun j0 => cfe (y j0))) in *.
     apply sup_least. intros [p|]; simpl.
     - eapply ord_le_trans; [ | apply (sup_le _ (cfe_term y s) (Some p)) ].
       apply (c1_fix_f p).
@@ -332,7 +332,7 @@ Section cfe.
   (** The value is the least ordinal above f y and the previous values
       that is fixed by f and every F_i (f only when some F_i exists). *)
   Lemma cfe_least (y z:Ord) :
-    f y ≤ z -> limOrd (fun j => cfe (y j)) ≤ z ->
+    f y ≤ z -> strictSupOrd (fun j => cfe (y j)) ≤ z ->
     (forall i, F i z ≤ z /\ f z ≤ z) -> cfe y ≤ z.
   Proof.
     intros H1 H2 H3.
@@ -375,7 +375,7 @@ Section cfe.
     apply cfe_least.
     - eapply ord_le_trans; [ apply (normal_continuous f Hf A g a0 Hdir Hc) | ].
       apply sup_ord_le_morphism. intro a. apply cfe_ge_f.
-    - apply limit_least. intros [a c].
+    - apply strict_sup_least. intros [a c].
       eapply ord_lt_le_trans; [ | apply (sup_le _ (fun a => cfe (g a)) a) ].
       apply cfe_increasing; [ apply Hc | apply (index_lt (g a) c) ].
     - intro i. split.
@@ -415,7 +415,7 @@ Proof.
   apply sup_least. intros [p|].
   - eapply ord_le_trans; [ | apply (cfe_ge_term f I F (ord Y h) (Some p)) ].
     simpl. apply fixOrd_monotone; [ apply c1_monotone_gen; auto | ].
-    apply limit_least; intro i.
+    apply strict_sup_least; intro i.
     destruct (ord_le_subord _ _ Hxy i) as [j Hj].
     apply ord_le_lt_trans with (cfe f I F (h j)); [ apply Hy; auto | ].
     rewrite ord_lt_unfold. exists j. reflexivity.
@@ -436,12 +436,12 @@ Proof.
     destruct (comps_mono_family f I J F F' HF' Hfam L) as [L' HL'].
     eapply ord_le_trans; [ | apply (cfe_ge_term f J F' (ord Y h) (Some (j, L'))) ].
     simpl.
-    transitivity (fixOrd (c1 f J F' (j, L')) (limOrd (fun j0 => cfe f I F (ord Y h j0)))).
+    transitivity (fixOrd (c1 f J F' (j, L')) (strictSupOrd (fun j0 => cfe f I F (ord Y h j0)))).
     + apply fixOrd_monotone_func; [ | apply c1_monotone_gen; auto ].
       intro x. unfold c1; simpl.
       transitivity (F' j (comps f I F L x)); auto.
     + apply fixOrd_monotone; [ apply c1_monotone_gen; auto | ].
-      apply lim_le_mor; intro j0. apply Hy.
+      apply strict_sup_le_mor; intro j0. apply Hy.
   - eapply ord_le_trans; [ | apply (cfe_ge_f f J F') ]. reflexivity.
 Qed.
 

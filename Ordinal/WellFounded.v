@@ -358,13 +358,13 @@ Section wf_ord.
 End wf_ord.
 
 Definition wf_ord {A:Type} (R: A -> A -> Prop) (H:well_founded R) : Ord :=
-  limOrd (wf_ord_elt A R H).
+  strictSupOrd (wf_ord_elt A R H).
 
 Lemma wf_ord_proof_irr_le: forall A (R: A -> A -> Prop) H1 H2,
   wf_ord R H1 <= wf_ord R H2.
 Proof.
   unfold wf_ord. intros.
-  apply limit_least. intro i.
+  apply strict_sup_least. intro i.
   rewrite ord_lt_unfold. simpl. exists i.
   apply wf_ord_Acc_irrelevant.
 Qed.
@@ -773,7 +773,7 @@ Proof.
   unfold wf_ord.
   destruct HF2 as [b Hb].
   rewrite ord_lt_unfold. simpl. exists b.
-  apply limit_least; intro a.
+  apply strict_sup_least; intro a.
   destruct (Hb a) as [b' [Hb1 Hb2]].
   rewrite ord_lt_unfold. unfold wf_ord_elt. simpl.
   destruct (HS b) as [Haccb]. simpl.
@@ -1058,7 +1058,7 @@ Proof.
         rewrite ord_le_unfold; intro p; simpl. apply succ_lt.
     - rewrite ord_le_unfold; intros []. simpl.
       rewrite ord_lt_unfold. exists true. simpl. reflexivity. }
-  generalize (H y 2 Hy). unfold vn_collapse, wf_ord, limOrd. simpl ext_eq.
+  generalize (H y 2 Hy). unfold vn_collapse, wf_ord, strictSupOrd. simpl ext_eq.
   intros [H1 _].
   destruct (H1 (inl false)) as [b Hb].
   apply ext_eq_ord_eq in Hb.
@@ -1147,7 +1147,7 @@ Section vn_collapse_classical.
   Theorem vn_collapse_ext_classical x y :
     x ≈ y -> ext_eq (vn_collapse x) (vn_collapse y).
   Proof.
-    intro Hxy. unfold vn_collapse, wf_ord, limOrd. simpl ext_eq. split.
+    intro Hxy. unfold vn_collapse, wf_ord, strictSupOrd. simpl ext_eq. split.
     - intro a.
       destruct (tc_realizes y (ord_transitive_closure_ord x a)) as [k Hk].
       { apply ord_lt_le_trans with x; [| apply Hxy].
@@ -1357,7 +1357,7 @@ Section mostowski.
   (** The image of the collapse is a transitive set. *)
   Lemma wf_ord_transitive : transitive_set (wf_ord R Hwf).
   Proof.
-    unfold wf_ord, limOrd, wf_ord_elt. apply transitive_set_intro.
+    unfold wf_ord, strictSupOrd, wf_ord_elt. apply transitive_set_intro.
     intro a. simpl. generalize (Hwf a). intros [H] [b Hb]. simpl.
     exists b. apply mk_wf_ord_ext_irrelevant.
   Qed.
@@ -1426,7 +1426,7 @@ Section vn_ordinals_classical.
       - intros [b Hb]. simpl. unfold ord_R in Hb.
         destruct (ext_in_inv _ _ (czf_lt_in _ _ (Hnode b) (Hnode a) Hb)) as [j Hj].
         exists j. apply ext_eq_sym; auto. }
-    unfold vn_collapse, wf_ord, limOrd, wf_ord_elt. apply ext_eq_intro.
+    unfold vn_collapse, wf_ord, strictSupOrd, wf_ord_elt. apply ext_eq_intro.
     - intro a. simpl.
       destruct (ext_in_inv _ _ (tc_node_in z (proj1 Hz) a)) as [i Hi].
       exists i. apply ext_eq_trans with (ord_transitive_closure_ord z a); auto.
@@ -1488,7 +1488,7 @@ Proof.
       + destruct k.
       + destruct j. }
   specialize (H z Hz).
-  unfold vn_collapse, wf_ord, limOrd in H. destruct H as [H1 _].
+  unfold vn_collapse, wf_ord, strictSupOrd in H. destruct H as [H1 _].
   pose (n2 := inl (Some (Some true)) : ord_transitive_closure_type z).
   pose (na := inl (Some (Some false)) : ord_transitive_closure_type z).
   assert (Hv01 : v0 < v1) by (rewrite ord_lt_unfold; exists tt; simpl; reflexivity).
@@ -1667,7 +1667,7 @@ Section zero_relation.
   Theorem zero_relation_is_zero: wf_ord zero_R zero_R_wf ≈ 0.
   Proof.
     split; unfold wf_ord; auto with ord.
-    apply limit_least. intros [].
+    apply strict_sup_least. intros [].
   Qed.
 End zero_relation.
 
@@ -1705,12 +1705,12 @@ Section succ_relation.
     intros a Ha1 Ha2. generalize Ha2. revert Ha1.
     induction Ha2. intros [Ha1] [Ha2]; simpl.
     split.
-    - apply limit_least; intros [a' Ha']; simpl.
+    - apply strict_sup_least; intros [a' Ha']; simpl.
       rewrite ord_lt_unfold. simpl.
       inversion Ha'; subst.
       exists (exist _ a'0  H3). simpl.
       apply H0; auto.
-    - apply limit_least; intros [a' Ha']; simpl.
+    - apply strict_sup_least; intros [a' Ha']; simpl.
       rewrite ord_lt_unfold. simpl.
       exists (exist _ (Some a') (succ_R_step _ _ Ha')). simpl.
       apply H0; auto.
@@ -1719,12 +1719,12 @@ Section succ_relation.
   Theorem succ_R_is_succ: wf_ord succ_R well_founded_succ_R ≈ succOrd (wf_ord R HwfR).
   Proof.
     unfold wf_ord; split; simpl.
-    - apply limit_least. intros [a|]; simpl.
+    - apply strict_sup_least. intros [a|]; simpl.
       + apply succ_trans.
         apply ord_lt_le. rewrite ord_lt_unfold; simpl.
         exists a. apply succ_R_some_elt.
       + unfold wf_ord_elt. destruct (well_founded_succ_R None); simpl; intros.
-        apply succ_trans. apply limit_least.
+        apply succ_trans. apply strict_sup_least.
         intros [a' Ha]. simpl.
         inversion Ha; subst.
         rewrite ord_lt_unfold. simpl. exists a0.
@@ -1732,7 +1732,7 @@ Section succ_relation.
     - apply succ_least.
       rewrite ord_lt_unfold. simpl.
       exists None.
-      apply limit_least. intro a.
+      apply strict_sup_least. intro a.
       unfold wf_ord_elt. simpl.
       destruct (well_founded_succ_R None). simpl.
       rewrite ord_lt_unfold. simpl.
@@ -1754,7 +1754,7 @@ Section disjoint_union.
   Proof.
     induction a as [a Hinda] using (well_founded_induction HwfR).
     intros [Ha] [Hab]. simpl.
-    apply limit_least. intros [q Hq]. simpl.
+    apply strict_sup_least. intros [q Hq]. simpl.
     inversion Hq; subst.
     rewrite ord_lt_unfold. simpl.
     exists (exist _ x H1). simpl.
@@ -1767,7 +1767,7 @@ Section disjoint_union.
   Proof.
     induction b as [b Hindb] using (well_founded_induction HwfS).
     intros [Hb] [Hab]. simpl.
-    apply limit_least. intros [q Hq]. simpl.
+    apply strict_sup_least. intros [q Hq]. simpl.
     inversion Hq; subst.
     - rewrite addOrd_unfold. rewrite <- lub_le1.
       rewrite ord_lt_unfold. simpl.
@@ -1784,7 +1784,7 @@ Section disjoint_union.
   Proof.
     induction a as [a Hinda] using (well_founded_induction HwfR).
     intros [Ha] [Hab]. simpl.
-    apply limit_least. intros [a' Ha']. simpl.
+    apply strict_sup_least. intros [a' Ha']. simpl.
     rewrite ord_lt_unfold. simpl.
     assert (H: le_AsB A B R S (inl a') (inl a)).
     { apply le_aa; auto. }
@@ -1799,7 +1799,7 @@ Section disjoint_union.
     induction b as [b Hindb] using (well_founded_induction HwfS).
     intros [Hb] [Hab]. simpl.
     rewrite addOrd_unfold; simpl. apply lub_least.
-    - apply limit_least. intro a.
+    - apply strict_sup_least. intro a.
       assert (H: le_AsB A B R S (inl a) (inr b)).
       { apply le_ab; auto. }
       rewrite ord_lt_unfold; simpl.
@@ -1816,7 +1816,7 @@ Section disjoint_union.
   Lemma disj_union_add1:
     wf_ord (le_AsB A B R S) (wf_disjoint_sum A B R S HwfR HwfS) <= wf_ord R HwfR + wf_ord S HwfS.
   Proof.
-    apply limit_least. intros [a|b].
+    apply strict_sup_least. intros [a|b].
     - rewrite addOrd_unfold. rewrite <- lub_le1.
       rewrite ord_lt_unfold. simpl. exists a.
       apply disj_union_is_add1.
@@ -1829,7 +1829,7 @@ Section disjoint_union.
     wf_ord R HwfR + wf_ord S HwfS <= wf_ord (le_AsB A B R S) (wf_disjoint_sum A B R S HwfR HwfS).
   Proof.
     rewrite addOrd_unfold. apply lub_least.
-    - apply limit_least. intro a.
+    - apply strict_sup_least. intro a.
       rewrite ord_lt_unfold. simpl. exists (inl a).
       unfold wf_ord_elt.
       apply disj_union_is_add3.
@@ -1863,7 +1863,7 @@ Section symprod.
     induction a as [a Hinda] using (well_founded_induction HwfR).
     induction b as [b Hindb] using (well_founded_induction HwfS).
     intros [HaccR] [HaccS] [HaccProd]; simpl.
-    apply limit_least; intros [[a' b'] H]; simpl.
+    apply strict_sup_least; intros [[a' b'] H]; simpl.
     inversion H; subst.
     - rewrite naddOrd_unfold.
       rewrite <- lub_le1.
@@ -1888,13 +1888,13 @@ Section symprod.
     intros [Ha] [Hb] [Hab]; simpl.
     rewrite naddOrd_unfold; simpl.
     apply lub_least.
-    - apply limit_least; intros [a' Ha']; simpl.
+    - apply strict_sup_least; intros [a' Ha']; simpl.
       rewrite ord_lt_unfold. simpl.
       assert (Hab': symprod A B R S (a',b) (a,b)).
       { apply left_sym; auto. }
       exists (exist _ (a',b) Hab'); simpl.
       apply (Hinda a' Ha' b (Ha a' Ha') (Acc_intro _ Hb)).
-    - apply limit_least. intros [b' Hb']. simpl.
+    - apply strict_sup_least. intros [b' Hb']. simpl.
       rewrite ord_lt_unfold. simpl.
       assert (Hab': symprod A B R S (a,b') (a,b)).
       { apply right_sym; auto. }
@@ -1915,11 +1915,11 @@ Section symprod.
     wf_ord (symprod A B R S) (wf_symprod A B R S HwfR HwfS) ≈ smash_sum (wf_ord R HwfR) (wf_ord S HwfS).
   Proof.
     split.
-    - apply limit_least. intros [a b]. simpl.
+    - apply strict_sup_least. intros [a b]. simpl.
       unfold smash_sum.
       rewrite ord_lt_unfold. simpl.
       exists (a,b). apply symprod_elt_is_nadd.
-    - apply limit_least. intros [a b]. simpl.
+    - apply strict_sup_least. intros [a b]. simpl.
       unfold wf_ord.
       rewrite ord_lt_unfold. simpl.
       exists (a,b). apply symprod_elt_is_nadd.
@@ -1928,7 +1928,7 @@ Section symprod.
   Theorem symprod_le_nadd:
     wf_ord (symprod A B R S) (wf_symprod A B R S HwfR HwfS) ≤ wf_ord R HwfR ⊕ wf_ord S HwfS.
   Proof.
-    unfold wf_ord. apply limit_least.
+    unfold wf_ord. apply strict_sup_least.
     intros [a b]. simpl.
     rewrite naddOrd_unfold.
     rewrite <- lub_le1.
@@ -1989,7 +1989,7 @@ Section symprod'.
     induction a as [a Hinda] using (well_founded_induction HwfR).
     induction b as [b Hindb] using (well_founded_induction HwfS).
     intros [HaccR] [HaccS] [HaccProd]; simpl.
-    apply limit_least; intros [y H]; simpl.
+    apply strict_sup_least; intros [y H]; simpl.
     inversion H; subst.
     - rewrite naddOrd_unfold.
       rewrite <- lub_le1.
@@ -2014,13 +2014,13 @@ Section symprod'.
     intros [Ha] [Hb] [Hab]; simpl.
     rewrite naddOrd_unfold; simpl.
     apply lub_least.
-    - apply limit_least; intros [a' Ha']; simpl.
+    - apply strict_sup_least; intros [a' Ha']; simpl.
       rewrite ord_lt_unfold. simpl.
       assert (Hab': symprod' (inr (a',b)) (inr (a,b))).
       { apply sym_left; auto. }
       exists (exist _ (inr (a',b)) Hab'); simpl.
       apply (Hinda a' Ha' b (Ha a' Ha') (Acc_intro _ Hb)).
-    - apply limit_least. intros [b' Hb']. simpl.
+    - apply strict_sup_least. intros [b' Hb']. simpl.
       rewrite ord_lt_unfold. simpl.
       assert (Hab': symprod' (inr (a,b')) (inr (a,b))).
       { apply sym_right; auto. }
@@ -2034,7 +2034,7 @@ Section symprod'.
   Proof.
     induction a as [a Hinda] using (well_founded_induction HwfR).
     intros Ha [Hab]. simpl.
-    apply limit_least. intros [y Hy]. simpl.
+    apply strict_sup_least. intros [y Hy]. simpl.
     inversion Hy; subst.
     - destruct Ha as [Ha].
       rewrite naddOrd_unfold. rewrite <- lub_le1.
@@ -2054,14 +2054,14 @@ Section symprod'.
     induction a as [a Hinda] using (well_founded_induction HwfR).
     intros Ha [Hab]. simpl.
     rewrite naddOrd_unfold. apply lub_least; simpl.
-    - destruct Ha as [Ha]. apply limit_least. simpl.
+    - destruct Ha as [Ha]. apply strict_sup_least. simpl.
       intros [a' Ha']. simpl.
       rewrite ord_lt_unfold. simpl.
       assert (H: symprod' (inl (inl a')) (inl (inl a))).
       { apply sym_A. auto. }
       exists (exist _ (inl (inl a')) H). simpl.
       apply Hinda; auto.
-    - apply limit_least. intro b.
+    - apply strict_sup_least. intro b.
       rewrite ord_lt_unfold. simpl.
       assert (H: symprod' (inr (a,b)) (inl (inl a))).
       { apply sym_A_to_pair. }
@@ -2075,7 +2075,7 @@ Section symprod'.
   Proof.
     induction b as [b Hindb] using (well_founded_induction HwfS).
     intros Hb [Hab]. simpl.
-    apply limit_least. intros [y Hy]. simpl.
+    apply strict_sup_least. intros [y Hy]. simpl.
     inversion Hy; subst.
     - destruct Hb as [Hb].
       rewrite naddOrd_unfold. rewrite <- lub_le2.
@@ -2096,13 +2096,13 @@ Section symprod'.
     intros Hb [Hab]. simpl.
     rewrite naddOrd_unfold.
     apply lub_least.
-    - apply limit_least; simpl; intro a.
+    - apply strict_sup_least; simpl; intro a.
       rewrite ord_lt_unfold. simpl.
       assert (H: symprod' (inr (a,b)) (inl (inr b))).
       { apply sym_B_to_pair. }
       exists (exist _ (inr (a,b)) H). simpl.
       apply symprod'_elt_is_nadd2.
-    - destruct Hb as [Hb]. apply limit_least. simpl.
+    - destruct Hb as [Hb]. apply strict_sup_least. simpl.
       intros [b' Hb']. simpl.
       rewrite ord_lt_unfold; simpl.
       assert (H: symprod' (inl (inr b')) (inl (inr b))).
@@ -2116,7 +2116,7 @@ Section symprod'.
   Proof.
     unfold wf_ord.
     split.
-    - apply limit_least.
+    - apply strict_sup_least.
       intros [[a|b]|[a b]]; simpl.
       + rewrite naddOrd_unfold. rewrite <- lub_le1.
         rewrite ord_lt_unfold. simpl.
@@ -2137,11 +2137,11 @@ Section symprod'.
         exists b.
         apply symprod'_elt_is_nadd1.
     - rewrite naddOrd_unfold. apply lub_least.
-      + apply limit_least. simpl. intro a.
+      + apply strict_sup_least. simpl. intro a.
         rewrite ord_lt_unfold. simpl.
         exists (inl (inl a)).
         apply symprod'_elt_is_nadd4.
-      + apply limit_least. simpl. intro b.
+      + apply strict_sup_least. simpl. intro b.
         rewrite ord_lt_unfold. simpl.
         exists (inl (inr b)).
         apply symprod'_elt_is_nadd6.
@@ -2178,7 +2178,7 @@ Section slexprod.
     wf_ord (slexprod A B R S) (wf_slexprod A B R S HwfR HwfS) ≤
            (wf_ord S HwfS) * (wf_ord R HwfR).
   Proof.
-    unfold wf_ord. apply limit_least.
+    unfold wf_ord. apply strict_sup_least.
     intros [a b].
     rewrite mulOrd_unfold. simpl.
     rewrite <- (sup_le _ _ a); simpl.
@@ -2242,7 +2242,7 @@ Section slexprod.
         rewrite mulOrd_unfold; simpl. apply sup_least.
         intros [a' HR]; simpl.
         rewrite addOrd_unfold. apply lub_least.
-        * transitivity (limOrd (fun a0 : B => mk_wf_ord B S a0 (HwfS a0)) * mk_wf_ord A R a' (HaccR a' HR) + mk_wf_ord B S b (HwfS b)); auto with ord.
+        * transitivity (strictSupOrd (fun a0 : B => mk_wf_ord B S a0 (HwfS a0)) * mk_wf_ord A R a' (HaccR a' HR) + mk_wf_ord B S b (HwfS b)); auto with ord.
            rewrite Hinda2 with (HaccLex := wf_slexprod A B R S HwfR HwfS (a',b)); auto with ord.
            rewrite <- (wf_ord_Acc_irrelevant _ _ (a,b) (wf_slexprod A B R S HwfR HwfS (a,b)) HaccLex).
            apply wf_ord_le_trans.
@@ -2294,14 +2294,14 @@ Section dep_lexprod.
   Lemma lexprod_elt_le_mul: forall q0 Hacc Hacci Haccx,
     mk_wf_ord _ (lexprod A B R S) q0 Hacc ≤
       (supOrd (fun i =>
-        (limOrd (fun x =>
+        (strictSupOrd (fun x =>
                    mk_wf_ord (B i) (S i) x (HwfS i x))))) *
       (mk_wf_ord A R (projT1 q0) Hacci) +
       (mk_wf_ord (B (projT1 q0)) (S (projT1 q0)) (projT2 q0) Haccx).
   Proof.
     induction q0 as [q0 Hind] using (well_founded_induction (wf_lexprod A B R S HwfR HwfS)).
     intros [Hacc] Hacci Haccx. simpl.
-    apply limit_least.
+    apply strict_sup_least.
     intros [q Hq]. simpl.
     inversion Hq; subst.
     - rewrite <- addOrd_le1.
@@ -2325,7 +2325,7 @@ Section dep_lexprod.
     wf_ord (lexprod A B R S) (wf_lexprod A B R S HwfR HwfS) <=
       (supOrd (fun i:A => wf_ord (S i) (HwfS i))) * (wf_ord R HwfR).
   Proof.
-    unfold wf_ord. apply limit_least. intros [i x]. simpl.
+    unfold wf_ord. apply strict_sup_least. intros [i x]. simpl.
     rewrite mulOrd_unfold. simpl.
     rewrite <- (sup_le _ _ i).
     rewrite addOrd_unfold. rewrite <- lub_le2.
@@ -2405,7 +2405,7 @@ Section lex_exp.
   Proof.
     induction xs as [xs Hindxs] using (well_founded_induction (wf_clos_trans _ _ (wf_lex_exp A R HwfR))).
     intros [Hacc]; simpl.
-    apply limit_least. intros [ys Hys]. simpl.
+    apply strict_sup_least. intros [ys Hys]. simpl.
     generalize (Hacc ys Hys). clear Hacc.
     revert Hindxs. red in Hys.
     destruct ys as [ys Hysdesc].
@@ -2634,7 +2634,7 @@ Section lex_exp.
   Proof.
     unfold wf_ord.
     split.
-    - apply limit_least.
+    - apply strict_sup_least.
       intros [q Hq]. simpl.
       destruct q. simpl.
 
@@ -2642,7 +2642,7 @@ Section lex_exp.
         rewrite <- lub_le1. simpl.
         apply succ_trans. unfold wf_ord_elt. simpl.
         destruct (wf_lex_exp A R HwfR (exist (Desc A R) [] Hq)); simpl.
-        apply limit_least.
+        apply strict_sup_least.
         intros [[q' Hq'] H]; simpl.
         inversion H. }
       rewrite expOrd_unfold. rewrite <- lub_le2. simpl.
@@ -2729,7 +2729,7 @@ Section list_ext.
     mk_wf_ord (list A) (list_ext A R) xs Hxs <= list_ext_interp xs.
   Proof.
     induction xs using (well_founded_induction (wf_clos_trans _ _ (wf_list_ext A R HwfR))).
-    intros [Hxs]. simpl. apply limit_least.
+    intros [Hxs]. simpl. apply strict_sup_least.
     intros [ys Hys]. simpl.
     inversion Hys; subst.
     rewrite (H (l1 ++ bs ++ l2)); auto.
@@ -2739,7 +2739,7 @@ Section list_ext.
     apply naddOrd_increasing1.
     destruct (HwfR a). simpl.
     assert (Hqs: exists qs:list
-                             (limOrd
+                             (strictSupOrd
                                 (fun a1 : {a' : A | R a' a} =>
                                    tree_selection (mk_wf_ord A R (proj1_sig a1) (a0 (proj1_sig a1) (proj2_sig a1))))),
                pairwise (fun x y => tree_selection (mk_wf_ord A R x (HwfR x)) <= sz y)
@@ -2870,12 +2870,12 @@ Section list_ext.
   Proof.
     split.
     - unfold wf_ord. simpl.
-      apply limit_least. intro xs. unfold iterated_smash_sum.
+      apply strict_sup_least. intro xs. unfold iterated_smash_sum.
       rewrite ord_lt_unfold; simpl.
       exists xs.
       apply list_ext_interp_le.
     - unfold wf_ord. simpl. unfold iterated_smash_sum.
-      apply limit_least. simpl.
+      apply strict_sup_least. simpl.
       intros xs.
       rewrite ord_lt_unfold. exists xs.
       simpl.

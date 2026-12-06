@@ -531,12 +531,12 @@ theorem bdec_blub (x y : BOrd.{u}) (hx : BDec x) (hy : BDec y) : BDec (blub x y)
     | .inl c => exact Hx2 c ξ hξ
     | .inr d => exact Hy2 d ξ hξ
 
-/-- Rocq: `BachmannNormal.bdec_blimΩ`. -/
-theorem bdec_blimΩ (h : Ordinal.{u} → BOrd.{u}) (H : ∀ ξ, Complete ξ → BDec (h ξ)) : BDec (blimΩ h) :=
+/-- Rocq: `BachmannNormal.bdec_bstrictSupΩ`. -/
+theorem bdec_bstrictSupΩ (h : Ordinal.{u} → BOrd.{u}) (H : ∀ ξ, Complete ξ → BDec (h ξ)) : BDec (bstrictSupΩ h) :=
   ⟨.inl ⟨.inr ⟨⟩⟩, fun e => (nomatch e), fun _ ξ hξ => H ξ hξ⟩
 
-/-- Rocq: `BachmannNormal.bdec_blimΩ_inv`. -/
-theorem bdec_blimΩ_inv (h : Ordinal.{u} → BOrd.{u}) (H : BDec (blimΩ h)) : ∀ ξ, Complete ξ → BDec (h ξ) :=
+/-- Rocq: `BachmannNormal.bdec_bstrictSupΩ_inv`. -/
+theorem bdec_bstrictSupΩ_inv (h : Ordinal.{u} → BOrd.{u}) (H : BDec (bstrictSupΩ h)) : ∀ ξ, Complete ξ → BDec (h ξ) :=
   fun ξ hξ => H.2.2 ⟨⟩ ξ hξ
 
 /-- Rocq: `BachmannNormal.bdec_badd`. -/
@@ -600,7 +600,7 @@ theorem bdec_embed : ∀ ξ : Ordinal.{u}, Complete ξ → BDec (embed ξ)
      fun a => bdec_embed (k a) (Hc a), fun e => (nomatch e)⟩
 
 /-- Rocq: `BachmannNormal.bdec_Ω`. -/
-theorem bdec_Ω : BDec bOmega.{u} := bdec_blimΩ embed fun ξ hξ => bdec_embed ξ hξ
+theorem bdec_Ω : BDec bOmega.{u} := bdec_bstrictSupΩ embed fun ξ hξ => bdec_embed ξ hξ
 
 /-- Rocq: `BachmannNormal.bdec_bexpΩ`. -/
 theorem bdec_bexpΩ (y : BOrd.{u}) : BDec y → BDec (bexpΩ y) := by
@@ -730,7 +730,7 @@ theorem bphi_diag_cont (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f)
     | .inl ⟨a, s⟩ => bphi_normal hf _ (bgood_small f _ s (Hg a))
     | .inr ⟨a, c⟩ => bgood_diag f _ c (Hg a)
   refine cfe_least f hf _ _ HFam _ _ (le_trans (bphi_ge_f f (h (g a0)) 0) (sup_le (fun a => bphi f (h (g a)) 0) a0))
-    (limit_least fun e => (nomatch e)) fun k => ?_
+    (strict_sup_least fun e => (nomatch e)) fun k => ?_
   match k with
   | .inl ⟨a, s⟩ =>
     have HG := bphi_normal hf _ (bgood_small f _ s (Hg a))

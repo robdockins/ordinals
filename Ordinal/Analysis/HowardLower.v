@@ -211,7 +211,7 @@ Proof.
       intros i. apply Fbho_mono. }
     apply ord_lt_le. eapply ord_le_lt_trans; [ | apply (term_height_lt_Hts (iterN TO (num k) C ZOc)) ].
     + eapply ord_le_trans; [ | apply iterN_ge; [ exact HC | exact Hm | constructor ] ].
-      apply iter_mono; [ exact Hm | ]. apply limit_least. intros [].
+      apply iter_mono; [ exact Hm | ]. apply strict_sup_least. intros [].
     + apply typing_iterN; [ apply typing_num | apply HC | constructor ].
   - simpl. apply ord_lt_le.
     eapply ord_le_lt_trans; [ | apply (term_height_lt_Hts (app TO EXPW ZOc)) ].

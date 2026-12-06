@@ -262,15 +262,15 @@ theorem bach_bPow_rep (f : Ordinal.{u} → Ordinal.{u}) (hf : ∀ x y, x ≤ y �
   | mk Y h ihy =>
   intro hyc
   have hhc : ∀ j, Complete (h j) := fun j => complete_subord hyc j
-  have Hs : lim (fun j : Y => bach f (badd β (bmul (bPow (mk Z m)) (embed (mk X k)))) (h j)) ≈
-      lim (fun j : Y => schutteColumn G (1 + mk Z m) (mk X k) (h j)) :=
-    lim_eq_mor _ _ _ fun j => ihy j (hhc j)
-  have Hsc : Complete (lim fun j : Y => schutteColumn G (1 + mk Z m) (mk X k) (h j)) :=
-    lim_normal_complete (mk Y h) _ HS hyc
+  have Hs : strictSup (fun j : Y => bach f (badd β (bmul (bPow (mk Z m)) (embed (mk X k)))) (h j)) ≈
+      strictSup (fun j : Y => schutteColumn G (1 + mk Z m) (mk X k) (h j)) :=
+    strict_sup_eq_mor _ _ _ fun j => ihy j (hhc j)
+  have Hsc : Complete (strictSup fun j : Y => schutteColumn G (1 + mk Z m) (mk X k) (h j)) :=
+    strict_sup_normal_complete (mk Y h) _ HS hyc
   -- the column-0 terms are below φ_T(y)
   have Hcol0 : ∀ a,
       fixOrd (fun δ => schutteColumn (schutteColumn G (1 + mk Z m) (k a)) 0 δ 0)
-          (lim fun j : Y => schutteColumn G (1 + mk Z m) (mk X k) (h j)) ≤
+          (strictSup fun j : Y => schutteColumn G (1 + mk Z m) (mk X k) (h j)) ≤
         bach f (badd β (bmul (bPow (mk Z m)) (embed (mk X k)))) (mk Y h) := by
     intro a
     have HN0 := schutte_column_normal_arg 0 (schutteColumn G (1 + mk Z m) (k a)) zero_complete (HSk a)
@@ -291,7 +291,7 @@ theorem bach_bPow_rep (f : Ordinal.{u} → Ordinal.{u}) (hf : ∀ x y, x ≤ y �
     · exact le_trans (le_trans (f_le_bach f β _) (Hrep _ hyc).le)
         (le_trans (HGm _ _ (le_add_left _ _)) (schutte_column_le_f _ (mk X k) (mk Y h) G HGm))
     · refine fixOrd_least (bmono_bcomp f hf _ (Hmono _) kk) _ _ (le_trans Hs.le ?_) (Hcomp kk _ hyc)
-      exact limit_least fun j => HS.increasing _ _ hyc (index_lt (mk Y h) j)
+      exact strict_sup_least fun j => HS.increasing _ _ hyc (index_lt (mk Y h) j)
   · rw [schutte_column_unroll G (1 + mk Z m) (mk X k) (mk Y h)]
     refine lub_least ?_ (sup_least fun bb => ?_)
     · -- the base term G(ξ+y)
@@ -300,7 +300,7 @@ theorem bach_bPow_rep (f : Ordinal.{u} → Ordinal.{u}) (hf : ∀ x y, x ≤ y �
         have HN0 : ∀ a, NormalFunction fun δ => schutteColumn (schutteColumn G (1 + mk Z m) (k a)) 0 δ 0 :=
           fun a => schutte_column_normal_arg 0 _ zero_complete (HSk a)
         let W := fun a => fixOrd (fun δ => schutteColumn (schutteColumn G (1 + mk Z m) (k a)) 0 δ 0)
-          (lim fun j : Y => schutteColumn G (1 + mk Z m) (mk X k) (h j))
+          (strictSup fun j : Y => schutteColumn G (1 + mk Z m) (mk X k) (h j))
         have HWc : ∀ a, Complete (W a) := fun a =>
           normal_fix_complete _ Hsc (normal_inflationary (HN0 a)) (HN0 a).monotone (HN0 a).complete
         have HWbig : ∀ a, G (k a + W a) ≤ W a := fun a =>
@@ -327,8 +327,8 @@ theorem bach_bPow_rep (f : Ordinal.{u} → Ordinal.{u}) (hf : ∀ x y, x ≤ y �
           refine lub_least (le_intro fun a => lt_of_lt_of_le (HkW a) (sup_le W a)) (sup_least fun j => succ_least ?_)
           calc mk X k + h j ≤ G (mk X k + h j) := normal_inflationary HG _ (add_complete hξ (hhc j))
             _ ≤ schutteColumn G (1 + mk Z m) (mk X k) (h j) := schutte_column_le_f _ (mk X k) (h j) G HGm
-            _ < lim (fun j : Y => schutteColumn G (1 + mk Z m) (mk X k) (h j)) :=
-                limit_lt (fun j : Y => schutteColumn G (1 + mk Z m) (mk X k) (h j)) j
+            _ < strictSup (fun j : Y => schutteColumn G (1 + mk Z m) (mk X k) (h j)) :=
+                strict_sup_lt (fun j : Y => schutteColumn G (1 + mk Z m) (mk X k) (h j)) j
             _ ≤ W x0 := fixOrd_above _ _
             _ ≤ sup W := sup_le W x0
         calc G (mk X k + mk Y h) ≤ G (sup W) := HGm _ _ HξyZ
@@ -459,7 +459,7 @@ theorem BRep_extend (f : Ordinal.{u} → Ordinal.{u}) (hf : ∀ x y, x ≤ y →
   have hhc : ∀ j, Complete (h j) := fun j => complete_subord hyc j
   refine equiv_intro (bach_le_comp f T' _ _ (le_trans (f_le_bach f T _) (Hrep _ hyc).le) fun k => ?_)
     (le_trans (Hrep _ hyc).ge (bach_mono_index f hf _ _ HTT' HT'm _))
-  refine fixOrd_least (bmono_bcomp f hf _ HT'm k) _ _ (limit_least fun j => ?_) (Hcl' k _ hyc)
+  refine fixOrd_least (bmono_bcomp f hf _ HT'm k) _ _ (strict_sup_least fun j => ?_) (Hcl' k _ hyc)
   exact lt_of_le_of_lt (ihy j (hhc j)).le (HG.increasing _ _ hyc (index_lt (mk Y h) j))
 
 /-- Rocq: `BachmannPower.BRep_bsub_equiv`. -/

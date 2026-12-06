@@ -146,7 +146,7 @@ def cfe (f : Ordinal.{u} → Ordinal.{u}) (I : Type u) (F : I → Ordinal.{u} �
 
 /-- Rocq: `BachmannCfe.cfe_unroll`. -/
 theorem cfe_unroll (f : Ordinal.{u} → Ordinal.{u}) (I : Type u) (F : I → Ordinal.{u} → Ordinal.{u})
-    (y : Ordinal.{u}) : cfe f I F y = sup (cfe_term f I F y (lim fun j : y => cfe f I F (y j))) := by
+    (y : Ordinal.{u}) : cfe f I F y = sup (cfe_term f I F y (strictSup fun j : y => cfe f I F (y j))) := by
   cases y; rfl
 
 attribute [irreducible] cfe
@@ -157,7 +157,7 @@ variable (f : Ordinal.{u} → Ordinal.{u}) (I : Type u) (F : I → Ordinal.{u} �
 
 /-- Rocq: `BachmannCfe.cfe_ge_term`. -/
 theorem cfe_ge_term (y : Ordinal.{u}) (o : Option (I × List I)) :
-    cfe_term f I F y (lim fun j : y => cfe f I F (y j)) o ≤ cfe f I F y := by
+    cfe_term f I F y (strictSup fun j : y => cfe f I F (y j)) o ≤ cfe f I F y := by
   rw [cfe_unroll f I F y]
   exact sup_le _ o
 
@@ -181,9 +181,9 @@ theorem cfe_monotone (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) (
   match o with
   | some p =>
     refine le_trans ?_ (cfe_ge_term f I F (mk Y h) (some p))
-    exact fixOrd_monotone (c1_normal f hf I F HF p).monotone (limit_least fun i =>
+    exact fixOrd_monotone (c1_normal f hf I F HF p).monotone (strict_sup_least fun i =>
       let ⟨j, hj⟩ := le_subord hxy i
-      lt_of_le_of_lt (ihy j (g i) hj) (limit_lt (fun j : Y => cfe f I F (h j)) j))
+      lt_of_le_of_lt (ihy j (g i) hj) (strict_sup_lt (fun j : Y => cfe f I F (h j)) j))
   | none => exact le_trans (hf.monotone _ _ hxy) (cfe_ge_f f I F (mk Y h))
 
 /-- Rocq: `BachmannCfe.cfe_inflationary`. -/
@@ -194,9 +194,9 @@ theorem cfe_inflationary (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction 
 /-- Rocq: `BachmannCfe.cfe_start_ge`. -/
 theorem cfe_start_ge (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) (I : Type u)
     (F : I → Ordinal.{u} → Ordinal.{u}) (y : Ordinal.{u}) (hc : ∀ j, Complete (y j)) :
-    y ≤ lim fun j : y => cfe f I F (y j) := by
+    y ≤ strictSup fun j : y => cfe f I F (y j) := by
   cases y with
-  | mk Y h => exact lim_le_mor _ _ _ fun j => cfe_inflationary f hf I F _ (hc j)
+  | mk Y h => exact strict_sup_le_mor _ _ _ fun j => cfe_inflationary f hf I F _ (hc j)
 
 /-- The terms at a node, with a complete start above `y`, are directed.
 Rocq: `BachmannCfe.cfe_dir`. -/
@@ -232,15 +232,15 @@ theorem cfe_term_complete (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction
 /-- Rocq: `BachmannCfe.cfe_complete_start`. -/
 theorem cfe_complete_start (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) (I : Type u)
     (F : I → Ordinal.{u} → Ordinal.{u}) (HF : ∀ i, NormalFunction (F i)) :
-    ∀ y : Ordinal.{u}, Complete y → Complete (cfe f I F y) ∧ Complete (lim fun j : y => cfe f I F (y j)) := by
+    ∀ y : Ordinal.{u}, Complete y → Complete (cfe f I F y) ∧ Complete (strictSup fun j : y => cfe f I F (y j)) := by
   intro y
   induction y with
   | mk Y h ih =>
   intro hyc
   have hyc' := hyc
   obtain ⟨hdir, hinh, hhc⟩ := hyc'
-  have Hs : Complete (lim fun j : Y => cfe f I F (h j)) :=
-    lim_complete (fun j => (ih j (hhc j)).1)
+  have Hs : Complete (strictSup fun j : Y => cfe f I F (h j)) :=
+    strict_sup_complete (fun j => (ih j (hhc j)).1)
       (fun j1 j2 => let ⟨j', h1, h2⟩ := hdir j1 j2
         ⟨j', cfe_monotone f hf I F HF _ _ h1, cfe_monotone f hf I F HF _ _ h2⟩) hinh
   refine ⟨?_, Hs⟩
@@ -277,8 +277,8 @@ theorem cfe_fix_F (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) (I :
     (fun o => cfe_term_complete f hf I F HF y _ o hy Hs)) (sup_least fun o => ?_)
   match o with
   | some (j, L) =>
-    have Hle : fixOrd (c1 f I F (j, L)) (lim fun j0 : y => cfe f I F (y j0)) ≤
-        fixOrd (c1 f I F (i, j :: L)) (lim fun j0 : y => cfe f I F (y j0)) :=
+    have Hle : fixOrd (c1 f I F (j, L)) (strictSup fun j0 : y => cfe f I F (y j0)) ≤
+        fixOrd (c1 f I F (i, j :: L)) (strictSup fun j0 : y => cfe f I F (y j0)) :=
       fixOrd_monotone_func'' (fun x hx => normal_inflationary (HF i) _ ((HF j).complete _ (comps_complete f hf I F HF L x hx)))
         (c1_normal f hf I F HF (i, j :: L)).complete (c1_normal f hf I F HF (j, L)).monotone _ Hs
     exact le_trans ((HF i).monotone _ _ Hle)
@@ -287,7 +287,7 @@ theorem cfe_fix_F (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) (I :
         (sup_le (cfe_term f I F y _) (some (i, j :: L))))
   | none =>
     refine le_trans ((HF i).monotone _ _ (le_trans (hf.monotone _ _ Hys) (le_trans (c1_ge_f f hf I F HF (i, []) _ Hs)
-      (sup_le (fun n : ULift.{u} Nat => iterF (c1 f I F (i, [])) (lim fun j0 : y => cfe f I F (y j0)) n.down) ⟨1⟩)))) ?_
+      (sup_le (fun n : ULift.{u} Nat => iterF (c1 f I F (i, [])) (strictSup fun j0 : y => cfe f I F (y j0)) n.down) ⟨1⟩)))) ?_
     exact le_trans (c1_fix_F f hf I F HF (i, []) _ (cfe_term_complete f hf I F HF y _ (some (i, [])) hy Hs)
         (c1_fixOrd_fix f hf I F HF (i, []) _ Hs))
       (sup_le (cfe_term f I F y _) (some (i, [])))
@@ -309,7 +309,7 @@ theorem cfe_fix_f (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) (I :
       (sup_le (cfe_term f I F y _) (some p))
   | none =>
     refine le_trans (hf.monotone _ _ (le_trans (hf.monotone _ _ Hys) (le_trans (c1_ge_f f hf I F HF (i, []) _ Hs)
-      (sup_le (fun n : ULift.{u} Nat => iterF (c1 f I F (i, [])) (lim fun j0 : y => cfe f I F (y j0)) n.down) ⟨1⟩)))) ?_
+      (sup_le (fun n : ULift.{u} Nat => iterF (c1 f I F (i, [])) (strictSup fun j0 : y => cfe f I F (y j0)) n.down) ⟨1⟩)))) ?_
     exact le_trans (c1_fix_f f hf I F HF (i, []) _ (cfe_term_complete f hf I F HF y _ (some (i, [])) hy Hs)
         (c1_fixOrd_fix f hf I F HF (i, []) _ Hs))
       (sup_le (cfe_term f I F y _) (some (i, [])))
@@ -319,7 +319,7 @@ fixed by `f` and every `F_i` (`f` only when some `F_i` exists).
 Rocq: `BachmannCfe.cfe_least`. -/
 theorem cfe_least (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) (I : Type u)
     (F : I → Ordinal.{u} → Ordinal.{u}) (HF : ∀ i, NormalFunction (F i)) (y z : Ordinal.{u}) (H1 : f y ≤ z)
-    (H2 : (lim fun j : y => cfe f I F (y j)) ≤ z) (H3 : ∀ i, F i z ≤ z ∧ f z ≤ z) : cfe f I F y ≤ z := by
+    (H2 : (strictSup fun j : y => cfe f I F (y j)) ≤ z) (H3 : ∀ i, F i z ≤ z ∧ f z ≤ z) : cfe f I F y ≤ z := by
   rw [cfe_unroll]
   refine sup_least fun o => ?_
   match o with
@@ -340,7 +340,7 @@ theorem cfe_increasing (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f)
   refine lt_of_le_of_lt (cfe_monotone f hf I F HF _ _ hj) ?_
   match HdecI with
   | .inl ⟨i⟩ =>
-    exact lt_of_lt_of_le (lt_of_lt_of_le (limit_lt (fun j : Y => cfe f I F (h j)) j) (fixOrd_above _ _))
+    exact lt_of_lt_of_le (lt_of_lt_of_le (strict_sup_lt (fun j : Y => cfe f I F (h j)) j) (fixOrd_above _ _))
       (cfe_ge_term f I F (mk Y h) (some (i, [])))
   | .inr hn =>
     refine lt_of_le_of_lt (b := f (h j)) ?_ (lt_of_lt_of_le (hf.increasing _ _ hy (index_lt (mk Y h) j))
@@ -360,7 +360,7 @@ theorem cfe_continuous (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f)
     ⟨a', cfe_monotone f hf I F HF _ _ h1, cfe_monotone f hf I F HF _ _ h2⟩
   have hc' : ∀ a, Complete (cfe f I F (g a)) := fun a => cfe_complete f hf I F HF _ (hc a)
   refine cfe_least f hf I F HF _ _ (le_trans (hf.continuous A g a0 hdir hc) (sup_monotone fun a => cfe_ge_f f I F (g a)))
-    (limit_least fun p => ?_) fun i => ⟨?_, ?_⟩
+    (strict_sup_least fun p => ?_) fun i => ⟨?_, ?_⟩
   · obtain ⟨a, c⟩ := p
     exact lt_of_lt_of_le (cfe_increasing f hf I F HF HdecI _ _ (hc a) (index_lt (g a) c))
       (sup_le (fun a => cfe f I F (g a)) a)
@@ -400,9 +400,9 @@ theorem cfe_monotone_gen (f : Ordinal.{u} → Ordinal.{u}) (I : Type u) (F : I �
   match o with
   | some p =>
     refine le_trans ?_ (cfe_ge_term f I F (mk Y h) (some p))
-    exact fixOrd_monotone (c1_monotone_gen f I F hf HF p) (limit_least fun i =>
+    exact fixOrd_monotone (c1_monotone_gen f I F hf HF p) (strict_sup_least fun i =>
       let ⟨j, hj⟩ := le_subord hxy i
-      lt_of_le_of_lt (ihy j (g i) hj) (limit_lt (fun j : Y => cfe f I F (h j)) j))
+      lt_of_le_of_lt (ihy j (g i) hj) (strict_sup_lt (fun j : Y => cfe f I F (h j)) j))
   | none => exact le_trans (hf _ _ hxy) (cfe_ge_f f I F (mk Y h))
 
 /-- Rocq: `BachmannCfe.cfe_mono_family`. -/
@@ -420,7 +420,7 @@ theorem cfe_mono_family (f : Ordinal.{u} → Ordinal.{u}) (I J : Type u) (F : I 
     obtain ⟨L', hL'⟩ := comps_mono_family f I J F F' HF' Hfam L
     refine le_trans ?_ (cfe_ge_term f J F' (mk Y h) (some (j, L')))
     exact le_trans (fixOrd_monotone_func (fun x => le_trans (hj _) (HF' j _ _ (hL' x))) (c1_monotone_gen f J F' hf HF' (j, L')) _)
-      (fixOrd_monotone (c1_monotone_gen f J F' hf HF' (j, L')) (lim_le_mor _ _ _ fun j0 => ih j0))
+      (fixOrd_monotone (c1_monotone_gen f J F' hf HF' (j, L')) (strict_sup_le_mor _ _ _ fun j0 => ih j0))
   | none => exact cfe_ge_f f J F' (mk Y h)
 
 /-! ## (B) A hierarchy that is normal by construction -/

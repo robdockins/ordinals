@@ -46,9 +46,9 @@ Notation "a ⊕ b" := (naddOrd a b) (at level 45, right associativity) : ord_sco
 
 Lemma naddOrd_unfold (x y:Ord) :
   x ⊕ y =
-    (limOrd (fun a:x => x a ⊕ y))
+    (strictSupOrd (fun a:x => x a ⊕ y))
     ⊔
-    (limOrd (fun b:y => x ⊕ y b)).
+    (strictSupOrd (fun b:y => x ⊕ y b)).
 Proof.
   destruct x; destruct y; auto.
 Qed.
@@ -62,7 +62,7 @@ Proof.
   rewrite naddOrd_unfold.
   rewrite ord_le_unfold; intros.
   rewrite <- lub_le1.
-  eapply ord_le_lt_trans; [ | apply (limit_lt _ _ a) ].
+  eapply ord_le_lt_trans; [ | apply (strict_sup_lt _ _ a) ].
   simpl; auto.
 Qed.
 
@@ -73,7 +73,7 @@ Proof.
   rewrite naddOrd_unfold.
   rewrite ord_le_unfold; intros.
   rewrite <- lub_le2.
-  eapply ord_le_lt_trans; [ | apply (limit_lt _ _ a) ].
+  eapply ord_le_lt_trans; [ | apply (strict_sup_lt _ _ a) ].
   simpl; auto.
 Qed.
 
@@ -83,15 +83,15 @@ Proof.
   - induction x as [A f].
     rewrite naddOrd_unfold.
     apply lub_least.
-    apply limit_least; intros.
-    rewrite H. apply limit_lt.
-    apply limit_least; intros [].
+    apply strict_sup_least; intros.
+    rewrite H. apply strict_sup_lt.
+    apply strict_sup_least; intros [].
   - induction x as [A f].
     rewrite naddOrd_unfold.
     simpl.
     rewrite ord_le_unfold; simpl; intros.
     rewrite <- lub_le1.
-    eapply ord_le_lt_trans; [ | apply (limit_lt _ _ a) ].
+    eapply ord_le_lt_trans; [ | apply (strict_sup_lt _ _ a) ].
     simpl; apply H.
 Qed.
 
@@ -102,14 +102,14 @@ Proof.
   intro y. revert A f Hx.
   induction y as [B g Hy]; intros.
   repeat rewrite naddOrd_unfold.
-  apply lub_least; apply limit_least; intro; simpl.
+  apply lub_least; apply strict_sup_least; intro; simpl.
   - rewrite (Hx i).
     rewrite <- lub_le2.
-    eapply ord_le_lt_trans; [ | apply (limit_lt _ _ i)]. simpl.
+    eapply ord_le_lt_trans; [ | apply (strict_sup_lt _ _ i)]. simpl.
     reflexivity.
   - rewrite Hy; auto.
     rewrite <- lub_le1.
-    eapply ord_le_lt_trans; [ | apply (limit_lt _ _ i)]. simpl.
+    eapply ord_le_lt_trans; [ | apply (strict_sup_lt _ _ i)]. simpl.
     reflexivity.
 Qed.
 
@@ -2044,7 +2044,7 @@ Proof.
 Qed.
 
 Definition smash_sum (x y:Ord) :=
-  limOrd (fun i => x (fst i) ⊕ y (snd i)).
+  strictSupOrd (fun i => x (fst i) ⊕ y (snd i)).
 
 Lemma smash_sum_zero_l : forall x, smash_sum 0 x ≈ 0.
 Proof.
@@ -2065,7 +2065,7 @@ Qed.
 Lemma smash_sum_one_l: forall x, smash_sum 1 x ≈ x.
 Proof.
   intro x. split.
-  - apply limit_least. intros [[] i]; simpl.
+  - apply strict_sup_least. intros [[] i]; simpl.
     rewrite naddOrd_zero_l. auto with ord.
   - rewrite ord_le_unfold. intro i.
     rewrite ord_lt_unfold. simpl.
@@ -2076,7 +2076,7 @@ Qed.
 Lemma smash_sum_one_r: forall x, smash_sum x 1 ≈ x.
 Proof.
   intro x. split.
-  - apply limit_least. intros [i []]; simpl.
+  - apply strict_sup_least. intros [i []]; simpl.
     rewrite naddOrd_zero_r. auto with ord.
   - rewrite ord_le_unfold. intro i.
     rewrite ord_lt_unfold. simpl.
@@ -2101,7 +2101,7 @@ Qed.
 Lemma smash_sum_assoc1: forall x y z, smash_sum x (smash_sum y z) <= smash_sum (smash_sum x y) z.
 Proof.
   unfold smash_sum; simpl. intros x y z.
-  apply limit_least; intros [a [b c]]. simpl.
+  apply strict_sup_least; intros [a [b c]]. simpl.
   rewrite ord_lt_unfold. simpl.
   exists (a,b,c). simpl.
   apply naddOrd_assoc.
@@ -2110,7 +2110,7 @@ Qed.
 Lemma smash_sum_assoc2: forall x y z, smash_sum (smash_sum x y) z <= smash_sum x (smash_sum y z).
 Proof.
   unfold smash_sum; simpl. intros x y z.
-  apply limit_least; intros [[a b] c]. simpl.
+  apply strict_sup_least; intros [[a b] c]. simpl.
   rewrite ord_lt_unfold. simpl.
   exists (a,(b,c)). simpl.
   apply naddOrd_assoc.
@@ -2124,7 +2124,7 @@ Proof.
 Qed.
 
 Definition iterated_smash_sum (x:Ord) :=
-  limOrd (fun xs:list x => List.fold_right (fun x y => sz x ⊕ y) 0 xs).
+  strictSupOrd (fun xs:list x => List.fold_right (fun x y => sz x ⊕ y) 0 xs).
 
 Lemma iterated_smash_sum_nonzero: forall x, 0 < iterated_smash_sum x.
 Proof.
@@ -2137,7 +2137,7 @@ Lemma iterated_smash_sum_monotone: forall x y,
 Proof.
   intros x y H.
   unfold iterated_smash_sum.
-  apply limit_least. intro xs.
+  apply strict_sup_least. intro xs.
   assert (Hys: exists ys: list y, pairwise (fun x y => sz x <= sz y) xs ys).
   { induction xs; simpl.
     - exists nil. apply pairwise_nil.
@@ -2160,7 +2160,7 @@ Theorem iterated_smash_sum_eq (x:Ord) :
 Proof.
   split.
   - unfold iterated_smash_sum.
-    apply limit_least; intro xs.
+    apply strict_sup_least; intro xs.
     rewrite <- (sup_le _ _ (length xs)).
     induction xs; simpl; auto with ord.
     rewrite ord_lt_unfold in IHxs.
@@ -2174,7 +2174,7 @@ Proof.
     + apply succ_least. unfold iterated_smash_sum.
       rewrite ord_lt_unfold; simpl.
       exists nil. auto with ord.
-    + unfold smash_sum. apply limit_least. simpl.
+    + unfold smash_sum. apply strict_sup_least. simpl.
       intros [a q]. simpl.
       rewrite ord_le_unfold in IHi.
       specialize (IHi q).
@@ -2194,7 +2194,7 @@ Fixpoint tree_selection (x:Ord) :=
   end.
 
 Lemma tree_selection_unfold: forall x,
-    tree_selection x = iterated_smash_sum (limOrd (fun a:x => tree_selection a)).
+    tree_selection x = iterated_smash_sum (strictSupOrd (fun a:x => tree_selection a)).
 Proof.
   intros [A f]. simpl. reflexivity.
 Qed.
@@ -2209,7 +2209,7 @@ Lemma tree_selection_monotone: forall x y,
 Proof.
   induction x as [A f Hx]; intros [B g]; simpl; intro H.
   apply iterated_smash_sum_monotone.
-  apply limit_least; intro a.
+  apply strict_sup_least; intro a.
   rewrite ord_le_unfold in H.
   specialize (H a).
   rewrite ord_lt_unfold in H.
@@ -2238,7 +2238,7 @@ Proof.
   hnf; simpl; intros.
   rewrite sup_unfold. simpl.
   unfold iterated_smash_sum. simpl.
-  apply limit_least. simpl.
+  apply strict_sup_least. simpl.
   intros xs. destruct xs as [|x xs].
   { simpl. rewrite <- (sup_le _ _ a0).
     apply tree_selection_nonzero. }
@@ -2365,7 +2365,7 @@ Proof.
   induction x as [x Hindx] using ordinal_induction.
   intro Hx.
   rewrite tree_selection_unfold. unfold iterated_smash_sum.
-  apply limit_least; simpl; intros xs.
+  apply strict_sup_least; simpl; intros xs.
   case_eq xs.
   { intros. subst. simpl. auto with ord. }
   intros o l Hxs.

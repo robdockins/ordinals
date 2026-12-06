@@ -20,7 +20,7 @@ Section veblen.
       end.
 
   Lemma veblen_unroll (β:Ord) (y:Ord) :
-    veblen β y = f y ⊔ supOrd (fun α:β => fixOrd (veblen α) (limOrd (fun x => veblen β (y x)))).
+    veblen β y = f y ⊔ supOrd (fun α:β => fixOrd (veblen α) (strictSupOrd (fun x => veblen β (y x)))).
   Proof.
     destruct β; destruct y; reflexivity.
   Qed.
@@ -46,7 +46,7 @@ Section veblen.
       apply sup_ord_le_morphism.
       red; simpl; intros.
       apply fixOrd_monotone; auto.
-      apply limit_least.
+      apply strict_sup_least.
       intro i.
       rewrite ord_le_unfold in H.
       generalize (H i).
@@ -79,7 +79,7 @@ Section veblen.
     destruct  Hc2 as [i Hi].
     rewrite <- (sup_le _ _ i).
     simpl in *.
-    transitivity (fixOrd (veblen c) (limOrd (fun i => veblen (ord B g) (x i)))).
+    transitivity (fixOrd (veblen c) (strictSupOrd (fun i => veblen (ord B g) (x i)))).
     - apply fixOrd_monotone.
       + apply veblen_monotone.
       + rewrite ord_le_unfold. simpl; intros.
@@ -161,7 +161,7 @@ Proof.
     apply H0; auto with ord.
   - transitivity (veblen g (h i)
                          (iter_f (veblen f (h i))
-                                 (limOrd (fun x0 : x => veblen f (ord A h) (x x0))) n)).
+                                 (strictSupOrd (fun x0 : x => veblen f (ord A h) (x x0))) n)).
     { apply H; auto with ord. }
     apply veblen_le_mor; auto with ord.
 Qed.

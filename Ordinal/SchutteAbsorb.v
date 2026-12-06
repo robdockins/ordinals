@@ -134,7 +134,7 @@ Proof.
         rewrite <- (addOrd_zero_r a) at 1. apply addOrd_increasing; auto.
   - apply sup_least; intro b4. apply sup_least; intro a4.
     apply normal_fix_least; auto.
-    + apply limit_least. intro i.
+    + apply strict_sup_least. intro i.
       eapply ord_le_lt_trans; [ apply IHy; auto with ord | ].
       apply schutte_column_increasing; auto with ord.
     + transitivity (schutte_column (schutte_column P c (a + x a4)) (c b4) V 0).
@@ -422,7 +422,7 @@ Proof.
     apply normal_monotone; auto. rewrite addOrd_assoc. reflexivity.
   - apply sup_least; intro b4. apply sup_least; intro a4.
     apply normal_fix_least; auto.
-    + apply limit_least. intro i.
+    + apply strict_sup_least. intro i.
       eapply ord_le_lt_trans; [ apply IHy; auto with ord | ].
       apply schutte_column_increasing; auto with ord.
     + assert (Ha4 : complete ((a + x) a4)) by (apply complete_subord; auto).
@@ -481,7 +481,7 @@ Proof.
       assert (HV : complete V) by (unfold V; apply addOrd_complete; auto using expOrd_complete, omega_gt0).
       apply normal_fix_least; auto.
       * apply veblen_normal; auto.
-      * apply limit_least. intro j.
+      * apply strict_sup_least. intro j.
         rewrite (IHy (y j) (index_lt _ _) d m); auto with ord.
         apply addOrd_increasing, index_lt.
       * destruct (complete_zeroDec (e i) Hi) as [Hi0|Hi0].

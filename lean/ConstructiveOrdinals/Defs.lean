@@ -49,7 +49,7 @@ can write `i : x` for `i : x.Carrier` and `x i` for `x.size i`.
 
 Rocq: `Defs.Ord` (constructor `ord`, fields `ordCarrier` and `ordSize`). -/
 structure Ordinal : Type (u+1) where
-  /-- Construct an ordinal as the limit of a family of ordinals. -/
+  /-- Construct an ordinal as the strict supremum of a family of ordinals. -/
   mk ::
   /-- The index type of the ordinal. Rocq: `ordCarrier`. -/
   Carrier : Type u

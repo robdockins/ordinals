@@ -229,7 +229,7 @@ Qed.
 Theorem VF_LVO : VF ≈ LargeVeblenOrdinal.
 Proof.
   split.
-  - apply limit_least. intro i. apply VForm_bounded.
+  - apply strict_sup_least. intro i. apply VForm_bounded.
   - apply VForm_le_LVO.
 Qed.
 
@@ -2093,9 +2093,9 @@ Proof.
     rewrite has_interpolants_unfold in Ha2.
     destruct (Ha2 a') as [aq Haq]; auto with ord.
 
-    set (lim := limOrd (fun j : x => schutte_column f (VF_denote b) (VF_denote a) (sz j))).
-    assert (HlimInterp: has_interpolants VF_denote VF_normal lim).
-    { subst lim.
+    set (strictSup := strictSupOrd (fun j : x => schutte_column f (VF_denote b) (VF_denote a) (sz j))).
+    assert (HstrictSupInterp: has_interpolants VF_denote VF_normal strictSup).
+    { subst strictSup.
       rewrite has_interpolants_unfold. intros j Hj.
       rewrite ord_lt_unfold in Hj. simpl in Hj.
       destruct Hj as [xi Hj].
@@ -2162,7 +2162,7 @@ Proof.
                           (fixOrd (fun δ : Ord =>
                                      schutte_column (schutte_column f (VF_denote b) (VF_denote aq))
                                        (VF_denote bq) δ 0)
-                             lim)).
+                             strictSup)).
     { unfold fixOrd. apply has_interpolants_sup. intro k. induction k; simpl; auto.
       set (f' := schutte_matrix (addOrd 1) (matrix_denote (xs++[(b, aq)]))).
       cut (has_interpolants VF_denote VF_normal (schutte_column f' (VF_denote bq)
@@ -2171,7 +2171,7 @@ Proof.
                                                          schutte_column
                                                            (schutte_column f (VF_denote b) (VF_denote aq))
                                                            (VF_denote bq) δ 0)
-                                                      lim k)
+                                                      strictSup k)
                                                    0)).
         { apply has_interpolants_eq_mor. unfold f'.
           rewrite matrix_denote_app; simpl.
@@ -2198,7 +2198,7 @@ Proof.
           apply Hinda; intuition auto with ord.
         - apply Hind; auto with ord.
           apply iter_f_complete; auto with ord.
-          unfold lim. apply lim_complete; auto with ord.
+          unfold strictSup. apply strict_sup_complete; auto with ord.
           apply directed_monotone; auto with ord.
           destruct x; apply Hx1.
     }
@@ -2286,7 +2286,7 @@ Proof.
   destruct (Hfix i) as [q Hq].
   { eapply ord_lt_le_trans; [ apply Hi |].
     eapply ord_le_trans with (fixOrd _ 0); [ apply fixOrd_monotone; auto with ord |].
-    { apply limit_least; intros []. }
+    { apply strict_sup_least; intros []. }
     apply fixOrd_monotone_func; auto with ord.
     intros. apply schutte_column_monotone_full; auto with ord.
     intros; apply schutte_column_monotone; intuition auto with ord.

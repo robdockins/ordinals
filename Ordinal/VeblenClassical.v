@@ -63,7 +63,7 @@ Section veblen.
   Qed.
 
   Lemma veblen_unroll_nonzero (β:Ord) (y:Ord) :
-    0 < β -> veblen f β y ≈ supOrd (fun α:β => fixOrd (veblen f α) (limOrd (fun x => veblen f β (y x)))).
+    0 < β -> veblen f β y ≈ supOrd (fun α:β => fixOrd (veblen f α) (strictSupOrd (fun x => veblen f β (y x)))).
   Proof.
     destruct β as [B g].
     intros H; split.
@@ -73,7 +73,7 @@ Section veblen.
       apply lub_least.
       + simpl.
         rewrite <- (sup_le _ _ b).
-        transitivity (fixOrd f (limOrd (fun x : y => veblen f (ord B g) (y x)))).
+        transitivity (fixOrd f (strictSupOrd (fun x : y => veblen f (ord B g) (y x)))).
         rewrite fixOrd_fixpoint; auto.
         apply normal_monotone; auto.
         rewrite <- fixOrd_above.
@@ -148,7 +148,7 @@ Section veblen.
   Lemma veblen_lt_lemma β : 0 < β -> forall x q,
      q < veblen f β x ->
      exists a, a < β /\
-         q < fixOrd (veblen f a) (limOrd (fun i => veblen f β (x i))).
+         q < fixOrd (veblen f a) (strictSupOrd (fun i => veblen f β (x i))).
   Proof.
     intros Hb x q H.
     rewrite veblen_unroll_nonzero in H; auto.
@@ -165,7 +165,7 @@ Section veblen.
     intros Hcont a x H.
     rewrite (veblen_unroll f a).
     apply lub_least.
-    - transitivity (f (supOrd (fun α:β => fixOrd (veblen f α) (limOrd (fun i => veblen f β (x i)))))).
+    - transitivity (f (supOrd (fun α:β => fixOrd (veblen f α) (strictSupOrd (fun i => veblen f β (x i)))))).
       + apply normal_monotone; auto.
         rewrite (veblen_unroll_nonzero); auto. reflexivity.
         apply ord_le_lt_trans with a; auto. apply zero_least.
@@ -179,7 +179,7 @@ Section veblen.
         rewrite <- (sup_le _ _ i).
         transitivity (veblen f (g i)
                              (fixOrd (veblen f (g i))
-                                     (limOrd (fun i0 : x => veblen f (ord B g) (x i0))))).
+                                     (strictSupOrd (fun i0 : x => veblen f (ord B g) (x i0))))).
         * rewrite (veblen_unroll f (g i)).
           apply lub_le1.
         * apply fixOrd_prefixpoint.
@@ -194,7 +194,7 @@ Section veblen.
       apply fixOrd_least.
       + intros; apply veblen_monotone; auto.
         apply normal_monotone; auto.
-      + apply limit_least. intro q.
+      + apply strict_sup_least. intro q.
         destruct (veblen_lt_lemma β) with x q as [a' [Ha' Hq]]; auto with ord.
         apply ord_le_lt_trans with (ord A g); auto with ord.
         destruct β as [B h].
@@ -235,7 +235,7 @@ Section veblen.
         rewrite (fixOrd_fixpoint (veblen f (h b'))); auto.
         transitivity (veblen f (h b')
                              (fixOrd (veblen f (h b2))
-                                     (limOrd (fun x0 : x => veblen f (ord B h) (x x0))))).
+                                     (strictSupOrd (fun x0 : x => veblen f (ord B h) (x x0))))).
         apply veblen_monotone_first; auto.
         apply normal_monotone; auto.
         transitivity (ord A g); auto with ord.
@@ -438,7 +438,7 @@ Section veblen.
         apply fixOrd_monotone.
         intros; apply veblen_monotone; auto.
         apply normal_monotone; auto.
-        unfold limOrd.
+        unfold strictSupOrd.
         rewrite ord_le_unfold; simpl; intro x.
         rewrite ord_lt_unfold; simpl; exists x.
         apply Hind.

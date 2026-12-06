@@ -23,11 +23,11 @@ private theorem one_complete : Complete (1 : Ordinal.{u}) := succ_complete zero_
 
 private theorem zero_lt_one' : (0 : Ordinal.{u}) < 1 := succ_lt 0
 
-private theorem lim_zero_le' {g : (0 : Ordinal.{u}).Carrier → Ordinal.{u}} (z : Ordinal.{u}) : lim g ≤ z :=
-  limit_least fun e => PEmpty.elim e
+private theorem strict_sup_zero_le' {g : (0 : Ordinal.{u}).Carrier → Ordinal.{u}} (z : Ordinal.{u}) : strictSup g ≤ z :=
+  strict_sup_least fun e => PEmpty.elim e
 
-private theorem lim_zero_complete' {g : (0 : Ordinal.{u}).Carrier → Ordinal.{u}} : Complete (lim g) :=
-  lim_complete (fun e => PEmpty.elim e) (fun e _ => PEmpty.elim e) (.inr fun ⟨e⟩ => PEmpty.elim e)
+private theorem strict_sup_zero_complete' {g : (0 : Ordinal.{u}).Carrier → Ordinal.{u}} : Complete (strictSup g) :=
+  strict_sup_complete (fun e => PEmpty.elim e) (fun e _ => PEmpty.elim e) (.inr fun ⟨e⟩ => PEmpty.elim e)
 
 /-- `δ ↦ schutteColumn (schutteColumn f β a) b δ 0` is normal. -/
 private theorem normal_col_arg {f : Ordinal.{u} → Ordinal.{u}} (hf : NormalFunction f) {β a b : Ordinal.{u}}
@@ -52,7 +52,7 @@ theorem schutte_column_veblen (α : Ordinal.{u}) :
     refine lub_least (veblen_fax hf α x hα hx) (sup_least fun _ => sup_least fun a => ?_)
     have hαa := complete_subord hα a
     refine normal_fix_least (normal_col_arg hf one_complete hαa zero_complete) _ _ hV
-      (limit_least fun i => lt_of_le_of_lt (ihx (x i) (index_lt x i) f hf hα (complete_subord hx i)).le
+      (strict_sup_least fun i => lt_of_le_of_lt (ihx (x i) (index_lt x i) f hf hα (complete_subord hx i)).le
         (veblen_increasing hf α hα _ _ hx (index_lt x i))) ?_
     refine le_trans (schutte_column0 _ _ 0).le ?_
     refine le_trans (ihα (α a) (index_lt α a) _ f hf hαa (add_complete hV zero_complete)).le ?_
@@ -63,7 +63,7 @@ theorem schutte_column_veblen (α : Ordinal.{u}) :
       (sup_least fun a => ?_)
     have hαa := complete_subord hα a
     refine normal_fix_least (veblen_normal hf (α a) hαa) _ _ hY
-      (limit_least fun i => lt_of_le_of_lt (ihx (x i) (index_lt x i) f hf hα (complete_subord hx i)).ge
+      (strict_sup_least fun i => lt_of_le_of_lt (ihx (x i) (index_lt x i) f hf hα (complete_subord hx i)).ge
         ((schutte_column_normal 1 α f one_complete hα hf).increasing _ _ hx (index_lt x i))) ?_
     refine le_trans (ihα (α a) (index_lt α a) _ f hf hαa hY).ge ?_
     refine le_trans (schutte_column_monotone f 1 _ _ _ _ hf.monotone (le_refl _) (add_zero _).ge) ?_
@@ -139,7 +139,7 @@ theorem schutte_supercritical_alt (f : Ordinal.{u} → Ordinal.{u}) (β α : Ord
       (sup_least fun b => sup_least fun a => ?_))
       (schutte_column_inflationary1 β α 0 f (normal_inflationary hf) hα zero_complete)
     exact normal_fix_least (normal_col_arg hf hβ (complete_subord hα a) (complete_subord hβ b)) _ _ hα
-      (lim_zero_le' _) (h _ _ (complete_subord hβ b) (complete_subord hα a) (index_lt β b) (index_lt α a)).le
+      (strict_sup_zero_le' _) (h _ _ (complete_subord hβ b) (complete_subord hα a) (index_lt β b) (index_lt α a)).le
   · refine ⟨lt_of_lt_of_le (schutte_column_nonzero f β α 0 hf) h.le, fun b a hb ha hbβ haα => ?_⟩
     have hN := schutte_column_normal β a f hβ ha hf
     exact equiv_intro (le_trans (schutte_column_monotone _ b _ 0 _ 0 hN.monotone h.ge (le_refl 0))
@@ -153,7 +153,7 @@ theorem schutte_hypercritical_alt (f : Ordinal.{u} → Ordinal.{u}) (β : Ordina
   · refine equiv_intro (le_trans (schutte_column_gt0 β 1 f 0 hβ one_complete zero_complete hf hβ₀ zero_lt_one').le
       (sup_least fun b => sup_least fun a => ?_)) (normal_inflationary (schutte_column_normalβ f hf) β hβ)
     exact normal_fix_least (normal_col_arg hf hβ zero_complete (complete_subord hβ b)) _ _ hβ
-      (lim_zero_le' _) (h _ _ (complete_subord hβ b) zero_complete (index_lt β b) (index_lt 1 a)).le
+      (strict_sup_zero_le' _) (h _ _ (complete_subord hβ b) zero_complete (index_lt β b) (index_lt 1 a)).le
   · refine ⟨lt_of_lt_of_le (schutte_column_nonzero f β 1 0 hf) h.le, fun b a hb ha hbβ ha1 => ?_⟩
     have hN := schutte_column_normal β a f hβ ha hf
     exact equiv_intro (le_trans (schutte_column_monotone _ b _ 0 _ 0 hN.monotone h.ge (le_refl 0))
@@ -196,7 +196,7 @@ theorem schutte_column_enumerates (f : Ordinal.{u} → Ordinal.{u}) (β α : Ord
       exact le_trans (schutte_column_le_f β (α a) _ f hf.monotone)
         (le_trans (schutte_column_le_f (β b) z 0 _ hN.monotone) (hfixba a).le)
     · exact normal_fix_least (normal_col_arg hf hβ (complete_subord hα a) (complete_subord hβ b')) _ _ hz
-        (limit_least fun i => hlt _ (index_lt x i))
+        (strict_sup_least fun i => hlt _ (index_lt x i))
         (hfix _ _ (complete_subord hβ b') (complete_subord hα a) (index_lt β b') (index_lt α a)).le
 
 /-- Rocq: `SchutteColumnFacts.enum_supercritical`. -/
@@ -282,7 +282,7 @@ theorem unreachable_E_number (E : Ordinal.{u}) (f : Ordinal.{u} → Ordinal.{u})
     (H 0 1 0 zero_complete one_complete zero_complete hE₀ h1E hE₀))) (sup_least fun b => sup_least fun _ => ?_)
   have hEb := complete_subord hE b
   have hNb := schutte_column_normal_arg (E b) f hEb hf
-  refine normal_fix_least (normal_col_arg hf hE zero_complete hEb) _ _ hE (lim_zero_le' _) ?_
+  refine normal_fix_least (normal_col_arg hf hE zero_complete hEb) _ _ hE (strict_sup_zero_le' _) ?_
   refine le_trans (schutte_column_monotone_func _ f (E b) E 0 E 0
     (fun _ _ h => schutte_column_monotone f E 0 _ 0 _ hf.monotone (le_refl 0) h) hf.monotone
     (fun z => (schutte_column_arg0 E z f hf.monotone).le) (le_refl E) (le_refl 0)) ?_
@@ -324,7 +324,7 @@ theorem schutte_column_omega_sup (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalF
   have hm : ∀ β : Ordinal.{u}, ∀ p q, p ≤ q → schutteColumn f β 0 p ≤ schutteColumn f β 0 q :=
     fun β _ _ h => schutte_column_monotone f β 0 _ 0 _ hf.monotone (le_refl 0) h
   refine normal_fix_least (normal_col_arg hf omega_complete zero_complete (ofNat_complete i.down)) _ _ hY
-    (lim_zero_le' _) ?_
+    (strict_sup_zero_le' _) ?_
   refine le_trans (schutte_column_monotone_full _ (schutteColumn f (ofNat (i.down + 1)) 0) _ _ 0 _ _ 0 (hm _) (hm _)
     (fun z => le_trans (schutte_column_arg0 _ z f hf.monotone).le
       (schutte_column_arg0 (ofNat (i.down + 1)) z f hf.monotone).ge)
@@ -423,7 +423,7 @@ theorem schutte_column_2_ackermann_tower (f : Ordinal.{u} → Ordinal.{u}) (a : 
     have ha' := complete_subord ha a'
     have hZ := hA.complete x hx
     refine normal_fix_least (normal_col_arg hf two_complete ha' one_complete) _ _ hZ
-      (limit_least fun i => lt_of_le_of_lt (ihx (x i) (index_lt x i) hf ha (complete_subord hx i)).le
+      (strict_sup_least fun i => lt_of_le_of_lt (ihx (x i) (index_lt x i) hf ha (complete_subord hx i)).le
         (hA.increasing _ _ hx (index_lt x i))) ?_
     refine le_trans (schutte_column_veblen _ 0 _ (schutte_column_normal 2 _ f two_complete ha' hf) hZ
       zero_complete).le ?_
@@ -437,7 +437,7 @@ theorem schutte_column_2_ackermann_tower (f : Ordinal.{u} → Ordinal.{u}) (a : 
     have ha' := complete_subord ha a'
     have hY := hS.complete x hx
     refine normal_fix_least (veblen_first_normal (ackermann_tower_normal f _ hf ha')) _ _ hY
-      (limit_least fun i => lt_of_le_of_lt (ihx (x i) (index_lt x i) hf ha (complete_subord hx i)).ge
+      (strict_sup_least fun i => lt_of_le_of_lt (ihx (x i) (index_lt x i) hf ha (complete_subord hx i)).ge
         (hS.increasing _ _ hx (index_lt x i))) ?_
     refine le_trans (veblen_monotone_func (ackermann_tower_normal f _ hf ha')
       (schutte_column_normal 2 _ f two_complete ha' hf) (fun z hz => (iha (a a') (index_lt a a') z hf ha' hz).ge)
@@ -461,7 +461,7 @@ theorem schutte_column_2_succ (f : Ordinal.{u} → Ordinal.{u}) (a x : Ordinal.{
   refine equiv_intro (le_trans (schutte_column_gt0 2 (succ a) f x two_complete hsa hx hf zero_lt_two
     (succ_trans (zero_least a))).le (sup_least fun _ => sup_least fun _ => ?_)) ?_
   · refine normal_fix_least (normal_col_arg hf two_complete ha one_complete) _ _ hEc
-      (limit_least fun i => lt_of_le_of_lt (ihx (x i) (index_lt x i) (complete_subord hx i)).le
+      (strict_sup_least fun i => lt_of_le_of_lt (ihx (x i) (index_lt x i) (complete_subord hx i)).le
         (hE.increasing _ _ hx (index_lt x i))) ?_
     exact le_trans (schutte_column_veblen _ 0 _ hN hEc zero_complete).le (Con.enum_are_fixpoints hF x hx).ge
   · have hY := hS.complete x hx
@@ -511,7 +511,7 @@ theorem schutte_column_succ (f : Ordinal.{u} → Ordinal.{u}) (β α x : Ordinal
     (hβ : Complete β) (hα : Complete α) (hx : Complete x) :
     schutteColumn f (succ β) α x ≈
       f x ⊔ sup fun a : α => fixOrd (fun δ => schutteColumn (schutteColumn f (succ β) (α a)) β δ 0)
-        (lim fun i : x => schutteColumn f (succ β) α (x i)) := by
+        (strictSup fun i : x => schutteColumn f (succ β) α (x i)) := by
   refine equiv_intro ?_ ?_
   · match complete_zeroDec hα with
     | .inl hα₀ =>
@@ -524,7 +524,7 @@ theorem schutte_column_succ (f : Ordinal.{u} → Ordinal.{u}) (β α x : Ordinal
     exact lub_monotone (hf.monotone _ _ (le_add_left α x))
       (sup_le (fun b : (succ β).Carrier => sup fun a : α => fixOrd
         (fun δ => schutteColumn (schutteColumn f (succ β) (α a)) (succ β b) δ 0)
-        (lim fun i : x => schutteColumn f (succ β) α (x i))) PUnit.unit)
+        (strictSup fun i : x => schutteColumn f (succ β) α (x i))) PUnit.unit)
 
 /-- Rocq: `SchutteColumnFacts.schutte_column_tower_base_le`. -/
 theorem schutte_column_tower_base_le (b a x : Ordinal.{u}) (hb : Complete b) (ha : Complete a) (hx : Complete x)
@@ -555,7 +555,7 @@ theorem schutte_column_tower_base_le (b a x : Ordinal.{u}) (hb : Complete b) (ha
     have hb' := complete_subord hb b'
     have h1a' := onePlus_complete ha'
     refine normal_fix_least (normal_col_arg powOmega_normal hb ha' hb') _ _ hY
-      (limit_least fun i => lt_of_le_of_lt (ihx (x i) (index_lt x i) (complete_subord hx i))
+      (strict_sup_least fun i => lt_of_le_of_lt (ihx (x i) (index_lt x i) (complete_subord hx i))
         (hS1.increasing _ _ hx (index_lt x i))) ?_
     exact le_trans (schutte_column_monotone_func' (b b') _ 0 _ _ (schutte_column_normal b _ powOmega hb ha'
         powOmega_normal) (schutte_column_normal b _ _ hb h1a' onePlus_normal)
@@ -589,7 +589,7 @@ theorem SVO_alt : SmallVeblenOrdinal.{u} ≈ schutteColumn (fun y => 1 + y) ω 1
   have hi := complete_subord (omega_complete : Complete (ω : Ordinal.{u})) i
   have hi2 : Complete (ω i + 2 : Ordinal.{u}) := add_complete hi two_complete
   refine normal_fix_least (normal_col_arg powOmega_normal omega_complete zero_complete hi) _ _ hY
-    (lim_zero_le' _) ?_
+    (strict_sup_zero_le' _) ?_
   have h1Y : 1 + schutteColumn (fun y => 1 + y) ω 1 0 ≤ schutteColumn (fun y => 1 + y) ω 1 0 :=
     le_trans (add_le_add (le_refl 1) (add_zero _).ge) (le_trans (schutte_column_arg0 ω _ _ onePlus_normal.monotone).ge
       (le_trans (schutte_column0 _ _ 0).ge (schutte_column_fixpoint ω 1 0 _ 0 0 omega_complete one_complete
@@ -641,7 +641,7 @@ theorem LVO_alt : LargeVeblenOrdinal.{u} ≈ fixOrd (fun x => schutteColumn (fun
     (sup_least fun b => sup_least fun _ => ?_)
   have hb := complete_subord hc b
   have hG := schutte_column_normal_arg _ powOmega hb powOmega_normal
-  refine le_trans (fixOrd_monotone (normal_col_arg powOmega_normal hc zero_complete hb).monotone (lim_zero_le' 0)) ?_
+  refine le_trans (fixOrd_monotone (normal_col_arg powOmega_normal hc zero_complete hb).monotone (strict_sup_zero_le' 0)) ?_
   refine le_trans (fixOrd_monotone_func'' (fun z hz => schutte_column_monotone_func' _ z 0 _ _
     (schutte_column_normal _ 0 _ hc zero_complete powOmega_normal) powOmega_normal
     (fun w _ => (schutte_column_arg0 _ w _ powOmega_normal.monotone).le) hb hz zero_complete)

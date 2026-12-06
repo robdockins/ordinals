@@ -189,7 +189,7 @@ theorem enum_fix_has_interpolants (hg₁ : ∀ b, Complete b → Complete (g b))
     HasInterpolants f P (enumFixpoints g b)) (fun b ih hb₁ hb₂ => ?_) b
   rw [enumFixpoints_unfold]
   refine fix_has_interpolants g hg₁ hg₂ _ ?_ ((has_interpolants_unfold _).2 fun i hi => ?_)
-  · exact lim_complete (fun a => enumFixpoints_complete hg₄ hg₃ hg₁ _ (complete_subord hb₁ a))
+  · exact strict_sup_complete (fun a => enumFixpoints_complete hg₄ hg₃ hg₁ _ (complete_subord hb₁ a))
       (directed_monotone b _ (fun x y hxy => enumFixpoints_monotone hg₃ _ _ hxy) hb₁)
       (cast (complete_unfold b) hb₁).2.1
   obtain ⟨k, hi⟩ := lt_elim hi
@@ -254,25 +254,25 @@ theorem veblen_interpolants : ∀ (a : A) (b : Ordinal.{0}), P a → HasInterpol
     exact lt_of_lt_of_le hy₃ (lub_le1 _ _)
   | .inr hi =>
     obtain ⟨j, hi⟩ := sup_lt hi
-    -- the limit of `veblen g (f a)` below `b`
-    have hb' : HasInterpolants f P (lim fun x : b => veblen g (f a) (b x)) := by
+    -- the strict supremum of `veblen g (f a)` below `b`
+    have hb' : HasInterpolants f P (strictSup fun x : b => veblen g (f a) (b x)) := by
       refine (has_interpolants_unfold _).2 fun i₀ hi₀ => ?_
       obtain ⟨k, hi₀⟩ := lt_elim hi₀
       obtain ⟨q, hq₁, hq₂, hq₃, hq₄⟩ := (has_interpolants_unfold _).1 hb₂ (b k) (index_lt b k)
       obtain ⟨hv₁, hv₂⟩ := hvr (f a) a ⟨equiv_refl _, ha₁⟩ (f q) q ⟨equiv_refl _, hq₁⟩
       obtain ⟨k', hk'⟩ := lt_elim hq₃
       exact ⟨vr a q, hv₂, le_trans hi₀ (le_trans (veblen_monotone mono _ _ _ hq₂) hv₁.le),
-        lt_intro (show (lim fun x : b => veblen g (f a) (b x)).Carrier from k')
+        lt_intro (show (strictSup fun x : b => veblen g (f a) (b x)).Carrier from k')
           (le_trans hv₁.ge (veblen_monotone mono _ _ _ hk')),
         (has_interpolants_eq_mor hv₁).1 (ihb (f q) hq₃ ha₁ ha₂ (hcomplete q) hq₄)⟩
-    have hb'c : Complete (lim fun x : b => veblen g (f a) (b x)) :=
-      lim_complete (fun x => veblen_complete hg₁ hg₁.complete _ (hcomplete a) _
+    have hb'c : Complete (strictSup fun x : b => veblen g (f a) (b x)) :=
+      strict_sup_complete (fun x => veblen_complete hg₁ hg₁.complete _ (hcomplete a) _
           (complete_subord hb₁ x))
         (directed_monotone b _ (fun x y hxy => veblen_monotone mono _ _ _ hxy) hb₁)
         (cast (complete_unfold b) hb₁).2.1
     obtain ⟨y, hy₁, hy₂, hy₃, hy₄⟩ :=
       (has_interpolants_unfold _).1 ha₂ ((f a) j) (index_lt (f a) j)
-    have hi' : i < fixOrd (veblen g (f y)) (lim fun x : b => veblen g (f a) (b x)) :=
+    have hi' : i < fixOrd (veblen g (f y)) (strictSup fun x : b => veblen g (f a) (b x)) :=
       lt_of_lt_of_le hi (fixOrd_monotone_func (fun x => veblen_monotone_first mono _ _ x hy₂)
         (fun x y hxy => veblen_monotone mono _ _ _ hxy) _)
     have hfix := fix_has_interpolants (veblen g (f y))
@@ -284,7 +284,7 @@ theorem veblen_interpolants : ∀ (a : A) (b : Ordinal.{0}), P a → HasInterpol
     rw [veblen_unroll]
     refine lt_of_lt_of_le hz₃ (le_trans ?_ (lub_le2 _ _))
     refine le_trans ?_ (sup_le (fun α : (f a).Carrier =>
-      fixOrd (veblen g ((f a) α)) (lim fun x : b => veblen g (f a) (b x))) zq)
+      fixOrd (veblen g ((f a) α)) (strictSup fun x : b => veblen g (f a) (b x))) zq)
     exact fixOrd_monotone_func (fun x => veblen_monotone_first mono _ _ x hzq)
       (fun x y hxy => veblen_monotone mono _ _ _ hxy) _
 
@@ -307,7 +307,7 @@ theorem veblen_interpolants_first (a : Ordinal.{0}) (_ha₁ : Complete a)
   | .inr hi =>
     obtain ⟨j, hi⟩ := sup_lt hi
     obtain ⟨k, hk₁, hk₂, hk₃, hk₄⟩ := (has_interpolants_unfold _).1 ha₂ (a j) (index_lt a j)
-    have hL : (lim fun x : (0 : Ordinal.{0}).Carrier => veblen g a ((0 : Ordinal.{0}) x)) ≤ 0 :=
+    have hL : (strictSup fun x : (0 : Ordinal.{0}).Carrier => veblen g a ((0 : Ordinal.{0}) x)) ≤ 0 :=
       le_intro fun x => nomatch x
     have hi' : i < fixOrd (veblen g (f k)) 0 :=
       lt_of_lt_of_le hi (le_trans (fixOrd_monotone (veblen_monotone mono _) hL)
@@ -323,7 +323,7 @@ theorem veblen_interpolants_first (a : Ordinal.{0}) (_ha₁ : Complete a)
     rw [veblen_unroll]
     refine lt_of_lt_of_le hy₃ (le_trans ?_ (lub_le2 _ _))
     refine le_trans ?_ (sup_le (fun α : a.Carrier =>
-      fixOrd (veblen g (a α)) (lim fun x : (0 : Ordinal.{0}).Carrier =>
+      fixOrd (veblen g (a α)) (strictSup fun x : (0 : Ordinal.{0}).Carrier =>
         veblen g a ((0 : Ordinal.{0}) x))) q)
     exact le_trans (fixOrd_monotone (veblen_monotone mono _) (zero_least _))
       (fixOrd_monotone_func (fun x => veblen_monotone_first mono _ _ x hq)

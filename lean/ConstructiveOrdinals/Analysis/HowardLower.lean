@@ -173,7 +173,7 @@ theorem BachmannHoward_le_Hts : BachmannHoward.{0} ≤ Hts := by
       c1_monotone_gen powOmega _ Fbho (fun _ _ h => Ordinal.powOmega_monotone h) (fun i => Fbho_mono i) p x y H
     have HT : Typing [] (iterN TO (num k.down) C ZOc) TO := typing_iterN (typing_num [] k.down) HC.1 .ZO
     exact le_of_lt (lt_of_le_of_lt (le_trans (iter_mono Hm k.down _ (term_height ZOc)
-      (limit_least fun i => PEmpty.elim i)) (iterN_ge HC Hm k.down ZOc .ZO)) (term_height_lt_Hts HT))
+      (strict_sup_least fun i => PEmpty.elim i)) (iterN_ge HC Hm k.down ZOc .ZO)) (term_height_lt_Hts HT))
   | none =>
     exact le_of_lt (lt_of_le_of_lt (Maj_app Maj_EXPW (u := ZOc) .ZO)
       (term_height_lt_Hts (.app _ _ _ _ typing_EXPW .ZO)))

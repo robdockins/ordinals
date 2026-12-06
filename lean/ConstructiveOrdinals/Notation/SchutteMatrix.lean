@@ -209,7 +209,7 @@ end VForm
 /-- The forms have order type the large Veblen ordinal.
 Rocq: `Notation.SchutteMatrix.VF_LVO`. -/
 theorem VF_LVO : VF ≈ LargeVeblenOrdinal :=
-  equiv_intro (limit_least fun x => VForm.bounded x) VForm.le_LVO
+  equiv_intro (strict_sup_least fun x => VForm.bounded x) VForm.le_LVO
 
 namespace VForm
 
@@ -1838,12 +1838,12 @@ theorem schutte_column_matrix_interpolants : ∀ (b : VForm) (xs : List (VForm �
     obtain ⟨aq, haq₁, haq₂, haq₃, haq₄⟩ :=
       (has_interpolants_unfold _).1 ha₁ ((denote a) a') (index_lt _ a')
     have hcN := colN a
-    -- the limit below `x`
-    have hlimc : Complete (lim fun i : x.Carrier =>
+    -- the strict supremum below `x`
+    have hstrictSupc : Complete (strictSup fun i : x.Carrier =>
         schutteColumn (schutteMatrix (fun y => 1 + y) (matrixDenote xs)) (denote b) (denote a) (x i)) :=
-      lim_complete (fun i => hcN.complete _ (complete_subord hx₁ i))
+      strict_sup_complete (fun i => hcN.complete _ (complete_subord hx₁ i))
         (directed_monotone x _ (fun _ _ h => hcN.monotone _ _ h) hx₁) (cast (complete_unfold x) hx₁).2.1
-    have hlim : HI (lim fun i : x.Carrier =>
+    have hstrictSup : HI (strictSup fun i : x.Carrier =>
         schutteColumn (schutteMatrix (fun y => 1 + y) (matrixDenote xs)) (denote b) (denote a) (x i)) := by
       refine (has_interpolants_unfold _).2 fun j hj => ?_
       obtain ⟨x', hj⟩ := lt_elim hj
@@ -1866,11 +1866,11 @@ theorem schutte_column_matrix_interpolants : ∀ (b : VForm) (xs : List (VForm �
           (hcN.monotone _ _ (add_zero _).ge))
       obtain ⟨x'', hx''⟩ := lt_elim hxq₃
       exact ⟨normalize _, hny.2, le_trans hj (le_trans (hcN.monotone _ _ hxq₂) hy'.ge),
-        lt_intro (show (lim fun i : x.Carrier => schutteColumn (schutteMatrix (fun y => 1 + y)
+        lt_intro (show (strictSup fun i : x.Carrier => schutteColumn (schutteMatrix (fun y => 1 + y)
           (matrixDenote xs)) (denote b) (denote a) (x i)).Carrier from x'')
           (le_trans hy'.le (hcN.monotone _ _ hx'')),
         (has_interpolants_eq_mor hy').2 (ihx _ hxq₃ (complete xq) hxq₄)⟩
-    -- the fixpoint above the limit, for the column at `aq`
+    -- the fixpoint above the strict supremum, for the column at `aq`
     obtain ⟨he₁, he₂, he₄⟩ := hext aq
     have hN' := matrix_normal (xs ++ [(b, aq)]) onePlus_normal
     have hIH := (ihb bq hbq₃ (xs ++ [(b, aq)]) p hp (normal_proper _ hbq₁) hbq₄ (by rw [he₂]; exact hbq₃)
@@ -1882,12 +1882,12 @@ theorem schutte_column_matrix_interpolants : ∀ (b : VForm) (xs : List (VForm �
       (has_interpolants_eq_mor (col_congr hN'.monotone (colN aq).monotone he₄ _ _ _)).1 (hIH c hc hcI)
     have hgN := schutte_column_normal_arg (denote bq) _ (complete bq) (colN aq)
     have hfix : HI (fixOrd (fun δ => schutteColumn (schutteColumn (schutteMatrix (fun y => 1 + y)
-        (matrixDenote xs)) (denote b) (denote aq)) (denote bq) δ 0) (lim fun i : x.Carrier =>
+        (matrixDenote xs)) (denote b) (denote aq)) (denote bq) δ 0) (strictSup fun i : x.Carrier =>
           schutteColumn (schutteMatrix (fun y => 1 + y) (matrixDenote xs)) (denote b) (denote a) (x i))) := by
       refine has_interpolants_sup _ _ fun m => ?_
       induction m.down with
-      | zero => exact hlim
-      | succ m ihm => exact hIH _ (iterF_complete m _ hlimc hgN.complete) ihm
+      | zero => exact hstrictSup
+      | succ m ihm => exact hIH _ (iterF_complete m _ hstrictSupc hgN.complete) ihm
     have hi' := lt_of_lt_of_le hi (fixOrd_monotone_func
       (fun δ => schutte_column_monotone_full _ _ _ _ _ _ _ _
         (fun _ _ h => schutte_column_monotone _ _ _ _ _ _ hmono (le_refl _) h)
@@ -1902,7 +1902,7 @@ theorem schutte_column_matrix_interpolants : ∀ (b : VForm) (xs : List (VForm �
     refine le_trans ?_ (sup_le _ bq')
     refine le_trans ?_ (sup_le (fun a' => fixOrd (fun δ => schutteColumn (schutteColumn
       (schutteMatrix (fun y => 1 + y) (matrixDenote xs)) (denote b) ((denote a) a')) ((denote b) bq') δ 0)
-      (lim fun i : x.Carrier => schutteColumn (schutteMatrix (fun y => 1 + y) (matrixDenote xs))
+      (strictSup fun i : x.Carrier => schutteColumn (schutteMatrix (fun y => 1 + y) (matrixDenote xs))
         (denote b) (denote a) (x i))) aq')
     have hgN' := schutte_column_normal_arg ((denote b) bq') _ (complete_subord (complete b) bq')
       (schutte_column_normal _ _ _ (complete b) (complete_subord (complete a) aq') hf)
@@ -1942,8 +1942,8 @@ theorem schutte_column_matrix_interpolants : ∀ (b : VForm) (xs : List (VForm �
     | succ m ihm => exact hIH _ (iterF_complete m _ zero_complete hgN.complete) ihm
   have ha'N := schutte_column_normal_arg ((denote b) b') _ (complete_subord (complete b) b')
     (schutte_column_normal _ _ _ (complete b) (complete_subord ha₁ a') hf)
-  have hL : (lim fun i : (0 : Ordinal.{0}).Carrier => schutteColumn (schutteMatrix (fun y => 1 + y)
-      (matrixDenote xs)) (denote b) a ((0 : Ordinal.{0}) i)) ≤ 0 := limit_least fun i => nomatch i
+  have hL : (strictSup fun i : (0 : Ordinal.{0}).Carrier => schutteColumn (schutteMatrix (fun y => 1 + y)
+      (matrixDenote xs)) (denote b) a ((0 : Ordinal.{0}) i)) ≤ 0 := strict_sup_least fun i => nomatch i
   have hi' := lt_of_lt_of_le hi (le_trans (fixOrd_monotone (fun _ _ h => ha'N.monotone _ _ h) hL)
     (fixOrd_monotone_func
       (fun δ => schutte_column_monotone_full _ _ _ _ _ _ _ _
@@ -1959,7 +1959,7 @@ theorem schutte_column_matrix_interpolants : ∀ (b : VForm) (xs : List (VForm �
   refine le_trans ?_ (sup_le _ bq')
   refine le_trans ?_ (sup_le (fun a' => fixOrd (fun δ => schutteColumn (schutteColumn
     (schutteMatrix (fun y => 1 + y) (matrixDenote xs)) (denote b) (a a')) ((denote b) bq') δ 0)
-    (lim fun i : (0 : Ordinal.{0}).Carrier => schutteColumn (schutteMatrix (fun y => 1 + y)
+    (strictSup fun i : (0 : Ordinal.{0}).Carrier => schutteColumn (schutteMatrix (fun y => 1 + y)
       (matrixDenote xs)) (denote b) a ((0 : Ordinal.{0}) i))) aq')
   have hgN' := schutte_column_normal_arg ((denote b) bq') _ (complete_subord (complete b) bq')
     (schutte_column_normal _ _ _ (complete b) (complete_subord ha₁ aq') hf)

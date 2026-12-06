@@ -970,7 +970,7 @@ theorem shift_enum (X R : BIdx) (U : Ordinal.{0} → Prop) (t : BSmall)
     rw [bphi_unfold _ (BI_denote X)]
     refine cfe_least _ onePlus_normal _ _ (bphi_fam_normal'' _ onePlus_normal _ Hgx) _ _ ?_ ?_ ?_
     · exact le_trans (onePlus_mono _ _ (le_trans (le_add_left _ _) Es.le)) (bphi_ge_f _ _ _)
-    · refine limit_least fun j => ?_
+    · refine strict_sup_least fun j => ?_
       obtain ⟨n, Hn, _, Hjn, Hny⟩ := HI_below _ _ HIy (index_lt _ j)
       have h : Φ[X] ((BS_denote y).size j) < Φ[R] (BS_denote (BS_add t y)) :=
         lt_of_le_of_lt ((bphi_mono_index _ onePlus_mono _ (BI_bfam _)).1 _ _ Hjn)
@@ -991,7 +991,7 @@ theorem shift_enum (X R : BIdx) (U : Ordinal.{0} → Prop) (t : BSmall)
     refine cfe_least _ onePlus_normal _ _ (bphi_fam_normal'' _ onePlus_normal _ Hgr) _ _ ?_ ?_ ?_
     · exact le_trans (onePlus_mono _ _ (le_trans Es.ge (le_trans (add_le_add (le_refl _)
         (normal_inflationary (BI_normal X) _ Hyc)) Hpr))) H1'
-    · refine limit_least fun j => ?_
+    · refine strict_sup_least fun j => ?_
       have Hj : (BS_denote (BS_add t y)).size j < BS_denote t + BS_denote y := lt_of_lt_of_le (index_lt _ j) Es.ge
       have h : Φ[R] ((BS_denote (BS_add t y)).size j) < Φ[X] (BS_denote y) := by
         match addOrd_lt_cases _ _ _ Hj with
@@ -1330,8 +1330,8 @@ def AllOrd : Ordinal.{0} := mk BSmall BS_denote
 
 /-- Rocq: `Notation.BachmannImproper.BS_all_order_type`. -/
 theorem BS_all_order_type : AllOrd ≈ BHO1 :=
-  equiv_intro (limit_least fun x => BS_bounded_all x)
-    (le_trans BS_order_type.ge (limit_least fun x => index_lt AllOrd x.1))
+  equiv_intro (strict_sup_least fun x => BS_bounded_all x)
+    (le_trans BS_order_type.ge (strict_sup_least fun x => index_lt AllOrd x.1))
 
 /-- Rocq: `Notation.BachmannImproper.BS_all_order_type_BH`. -/
 theorem BS_all_order_type_BH : AllOrd ≈ BachmannHoward := equiv_trans BS_all_order_type BHO1_BachmannHoward

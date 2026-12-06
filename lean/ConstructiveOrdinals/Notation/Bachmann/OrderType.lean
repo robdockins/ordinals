@@ -92,14 +92,14 @@ theorem NF_closed (G : Ordinal.{0} → Ordinal.{0}) (HG : NormalFunction G)
 
 /-- The normal forms have order type `BHO₁`. Rocq: `Notation.BachmannOrderType.BS_order_type`. -/
 theorem BS_order_type : NFOrd ≈ BHO1 := by
-  refine equiv_intro (limit_least fun x => BS_bounded x.1 x.2) ?_
+  refine equiv_intro (strict_sup_least fun x => BS_bounded x.1 x.2) ?_
   have HF := bphi_fam_normal' onePlus_normal _ _ _ _ bεΩ1_good.2
   have H1 : 1 + NFOrd ≤ NFOrd := NF_closed _ onePlus_normal fun x Hx =>
     let ⟨E, N⟩ := BS_onePlus_reflects (BS_denote x) x ⟨equiv_refl _, Hx⟩
     ⟨BS_onePlus x, N, E.le⟩
   exact cfe_least _ onePlus_normal _ _ HF 0 NFOrd
     (le_trans (BS_denote_onePlus BZ).ge (le_of_lt (NF_below BS_one BS_one_nf)))
-    (limit_least fun j => (nomatch j))
+    (strict_sup_least fun j => (nomatch j))
     (fun i => match i with
       | .inl n => ⟨NF_closed _ (HF (.inl n)) fun x Hx =>
           ⟨smartN (BI_tower n.down) x, smartN_nf _ _ (BI_tower_nf _) Hx,
@@ -130,7 +130,7 @@ theorem BHO1_BachmannHoward : BHO1 ≈ BachmannHoward := by
     le_trans (bphi_bzero _ powOmega_normal BHO1).ge
       (le_trans ((bphi_mono_index _ powOmega_normal.monotone _ (bfam_btower 0)).2 _ (bsub_bzero_l _) _) (Hcomp 0))
   exact cfe_least powOmega powOmega_normal _ _ (bphi_fam_normal' powOmega_normal _ _ _ _ Hg) 0 BHO1
-    (le_trans (powOmega_normal.monotone _ _ (zero_least _)) Hpow) (limit_least fun j => (nomatch j))
+    (le_trans (powOmega_normal.monotone _ _ (zero_least _)) Hpow) (strict_sup_least fun j => (nomatch j))
     (fun i => match i with
       | .inl n => ⟨Hcomp n.down, Hpow⟩
       | .inr e => (nomatch e))

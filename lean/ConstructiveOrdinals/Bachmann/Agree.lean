@@ -54,13 +54,13 @@ theorem bphi_embed (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) :
   have hhc : ∀ j, Complete (h j) := fun j => complete_subord hyc j
   have HVc := HV.complete _ hyc
   have HEc := HE.complete _ hyc
-  have Hstart : lim (fun j : Y => bphi f (embed (mk X k)) (h j)) ≤ bphi f (embed (mk X k)) (mk Y h) :=
-    limit_least fun j => HE.increasing _ _ hyc (index_lt (mk Y h) j)
+  have Hstart : strictSup (fun j : Y => bphi f (embed (mk X k)) (h j)) ≤ bphi f (embed (mk X k)) (mk Y h) :=
+    strict_sup_least fun j => HE.increasing _ _ hyc (index_lt (mk Y h) j)
   refine equiv_intro ?_ ?_
   · show cfe f (X ⊕ PEmpty) (bphi_fam f (fun a => embed (k a)) PEmpty.elim) (mk Y h) ≤ veblen f (mk X k) (mk Y h)
     refine cfe_least f hf _ _ HF _ _ ?_ ?_ fun i => ?_
     · rw [veblen_unroll]; exact lub_le1 _ _
-    · exact limit_least fun j => lt_of_le_of_lt (ihy j (hhc j)).le (HV.increasing _ _ hyc (index_lt (mk Y h) j))
+    · exact strict_sup_least fun j => lt_of_le_of_lt (ihy j (hhc j)).le (HV.increasing _ _ hyc (index_lt (mk Y h) j))
     · match i with
       | .inl i =>
         exact ⟨le_trans (ihk i (hkc i) _ HVc).le
@@ -72,8 +72,8 @@ theorem bphi_embed (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) :
   · rw [veblen_unroll f (mk X k) (mk Y h)]
     refine lub_least (bphi_ge_f f _ _) (sup_least fun i => ?_)
     refine fixOrd_least (veblen_monotone hf.monotone (k i)) _ _ ?_ ?_
-    · exact limit_least fun j => lt_of_le_of_lt (ihy j (hhc j)).ge
-        (lt_of_lt_of_le (limit_lt (fun j : Y => bphi f (embed (mk X k)) (h j)) j) Hstart)
+    · exact strict_sup_least fun j => lt_of_le_of_lt (ihy j (hhc j)).ge
+        (lt_of_lt_of_le (strict_sup_lt (fun j : Y => bphi f (embed (mk X k)) (h j)) j) Hstart)
     · exact le_trans (ihk i (hkc i) _ HEc).ge (cfe_fix_F f hf _ _ HF (.inl i) (mk Y h) hyc)
 
 /-- Rocq: `BachmannAgree.bphi_Ω`. -/
@@ -102,14 +102,14 @@ theorem bphi_Ω (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) :
       le_trans (hfm _ _ HGfix.le) (le_trans (veblen_zero f _).ge
         (le_trans (veblen_fixpoints hf 0 _ 0 zero_complete HGc zero_complete (HG.nonzero _)).le HGfix.ge))
     refine cfe_least f hf _ _ HF _ _ (le_trans (hfm _ _ (normal_inflationary HG _ hyc)) HfG)
-      (limit_least fun j => lt_of_le_of_lt (ihy j (hhc j)).le (HG.increasing _ _ hyc (index_lt (mk Y h) j)))
+      (strict_sup_least fun j => lt_of_le_of_lt (ihy j (hhc j)).le (HG.increasing _ _ hyc (index_lt (mk Y h) j)))
       fun i => ?_
     match i with
     | .inl e => exact nomatch e
     | .inr _ => exact ⟨le_trans (bphi_embed f hf _ HGc 0 zero_complete).le HGfix.ge, HfG⟩
   · show fixOrd (fun ξ => veblen f ξ 0) (mk Y fun j => enumFixpoints (fun ξ => veblen f ξ 0) (h j)) ≤ _
     refine fixOrd_least (fun x y hxy => veblen_monotone_first hfm y x 0 hxy) _ _ ?_ ?_
-    · exact limit_least fun j => lt_of_le_of_lt (ihy j (hhc j)).ge (HE.increasing _ _ hyc (index_lt (mk Y h) j))
+    · exact strict_sup_least fun j => lt_of_le_of_lt (ihy j (hhc j)).ge (HE.increasing _ _ hyc (index_lt (mk Y h) j))
     · exact le_trans (bphi_embed f hf _ HEc 0 zero_complete).ge (cfe_fix_F f hf _ _ HF (.inr ⟨⟩) (mk Y h) hyc)
 
 /-- Rocq: `BachmannAgree.bphi_Ω_Γ`. -/
@@ -134,7 +134,7 @@ inductive bdesc : Type (u + 1) where
 /-- Rocq: `BachmannAgree.dcan`. -/
 def DCan : bdesc.{u} → Prop
   | .DSmall x => BCd x
-  | .DFam h => BCd (blimΩ h)
+  | .DFam h => BCd (bstrictSupΩ h)
 
 /-- `x` lies (non-strictly) below a descendant of `y` reached through small
 children and family members at arguments at most `z`. If `z` is a common
@@ -284,7 +284,7 @@ theorem bphi_le_fix (y : BOrd.{u}) (z : Ordinal.{u}) (Hg : BGood f y) (_Hz : Com
   | bnode A g C h =>
   obtain ⟨H1, H2, H3⟩ := Hfix
   exact cfe_least f hf _ (bphi_fam f g h) (bphi_fam_normal' hf A g C h Hg) 0 z (le_trans (hf.monotone _ _ (zero_least z)) H1)
-    (limit_least fun e => (nomatch e)) fun k => match k with
+    (strict_sup_least fun e => (nomatch e)) fun k => match k with
       | .inl a => ⟨H2 a, H1⟩
       | .inr c => ⟨H3 c, H1⟩
 
@@ -407,12 +407,12 @@ theorem bach_bphi (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) :
     | mk Y k ihy =>
     intro hyc
     have hkc : ∀ j, Complete (k j) := fun j => complete_subord hyc j
-    have Hs : lim (fun j : Y => bach f (bnode A g C h) (k j)) ≈ lim (fun j : Y => bphi f (bnode A g C h) (k j)) :=
-      lim_eq_mor _ _ _ fun j => ihy j (hkc j)
-    have Hsc : Complete (lim fun j : Y => bphi f (bnode A g C h) (k j)) := lim_normal_complete (mk Y k) _ HT hyc
+    have Hs : strictSup (fun j : Y => bach f (bnode A g C h) (k j)) ≈ strictSup (fun j : Y => bphi f (bnode A g C h) (k j)) :=
+      strict_sup_eq_mor _ _ _ fun j => ihy j (hkc j)
+    have Hsc : Complete (strictSup fun j : Y => bphi f (bnode A g C h) (k j)) := strict_sup_normal_complete (mk Y k) _ HT hyc
     refine equiv_intro ?_ ?_
     · refine bach_le_comp f _ _ _ (bphi_ge_f f _ _) fun kk => ?_
-      exact fixOrd_least (Hmono kk) _ _ (le_trans Hs.le (limit_least fun j => HT.increasing _ _ hyc (index_lt (mk Y k) j)))
+      exact fixOrd_least (Hmono kk) _ _ (le_trans Hs.le (strict_sup_least fun j => HT.increasing _ _ hyc (index_lt (mk Y k) j)))
         (Hclb kk _ hyc)
     · show cfe f (A ⊕ C) (bphi_fam f g h) (mk Y k) ≤ bach f (bnode A g C h) (mk Y k)
       match Hdec with
@@ -423,20 +423,20 @@ theorem bach_bphi (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) :
           | some p => (hn ⟨p.1⟩).elim
           | none => le_refl _
       | .inl ⟨k0⟩ =>
-        have Hwc : ∀ kk, Complete (fixOrd (bphi_fam f g h kk) (lim fun j : Y => bphi f (bnode A g C h) (k j))) :=
+        have Hwc : ∀ kk, Complete (fixOrd (bphi_fam f g h kk) (strictSup fun j : Y => bphi f (bnode A g C h) (k j))) :=
           fun kk => normal_fix_complete _ Hsc (normal_inflationary (HF kk)) (HF kk).monotone (HF kk).complete
-        have Hwfix : ∀ kk, bphi_fam f g h kk (fixOrd (bphi_fam f g h kk) (lim fun j : Y => bphi f (bnode A g C h) (k j))) ≤
-            fixOrd (bphi_fam f g h kk) (lim fun j : Y => bphi f (bnode A g C h) (k j)) :=
+        have Hwfix : ∀ kk, bphi_fam f g h kk (fixOrd (bphi_fam f g h kk) (strictSup fun j : Y => bphi f (bnode A g C h) (k j))) ≤
+            fixOrd (bphi_fam f g h kk) (strictSup fun j : Y => bphi f (bnode A g C h) (k j)) :=
           fun kk => (normal_fixpoint (HF kk) _ Hsc).ge
         have DN : ∀ kk z, Complete z → bphi_fam f g h kk z ≤ z → f z ≤ z := fun kk z hz hk =>
           bphi_fam_fix_f f hf A g C h kk z Hgood hz hk
         have Hwmono : ∀ k1 k3, BDom f g h k1 k3 →
-            fixOrd (bphi_fam f g h k1) (lim fun j : Y => bphi f (bnode A g C h) (k j)) ≤
-              fixOrd (bphi_fam f g h k3) (lim fun j : Y => bphi f (bnode A g C h) (k j)) := fun k1 k3 D =>
+            fixOrd (bphi_fam f g h k1) (strictSup fun j : Y => bphi f (bnode A g C h) (k j)) ≤
+              fixOrd (bphi_fam f g h k3) (strictSup fun j : Y => bphi f (bnode A g C h) (k j)) := fun k1 k3 D =>
           fixOrd_least (HF k1).monotone _ _ (fixOrd_above _ _) (D _ (Hwc k3) (Hwfix k3))
-        have Hwdir : Directed (A ⊕ C) fun kk => fixOrd (bphi_fam f g h kk) (lim fun j : Y => bphi f (bnode A g C h) (k j)) :=
+        have Hwdir : Directed (A ⊕ C) fun kk => fixOrd (bphi_fam f g h kk) (strictSup fun j : Y => bphi f (bnode A g C h) (k j)) :=
           fun k1 k2 => let ⟨k3, D1, D2⟩ := Hd3 k1 k2; ⟨k3, Hwmono _ _ D1, Hwmono _ _ D2⟩
-        have HwZ : ∀ kk, fixOrd (bphi_fam f g h kk) (lim fun j : Y => bphi f (bnode A g C h) (k j)) ≤
+        have HwZ : ∀ kk, fixOrd (bphi_fam f g h kk) (strictSup fun j : Y => bphi f (bnode A g C h) (k j)) ≤
             bach f (bnode A g C h) (mk Y k) := fun kk =>
           match kk with
           | .inl a =>
@@ -448,14 +448,14 @@ theorem bach_bphi (f : Ordinal.{u} → Ordinal.{u}) (hf : NormalFunction f) :
               (bach_comp_le f (bnode A g C h) (mk Y k) (.inr c))
         refine le_trans ?_ (sup_least HwZ)
         refine cfe_least f hf _ _ HF _ _ ?_ ?_ fun kk => ⟨?_, ?_⟩
-        · refine le_trans ?_ (sup_le (fun kk => fixOrd (bphi_fam f g h kk) (lim fun j : Y => bphi f (bnode A g C h) (k j))) k0)
+        · refine le_trans ?_ (sup_le (fun kk => fixOrd (bphi_fam f g h kk) (strictSup fun j : Y => bphi f (bnode A g C h) (k j))) k0)
           refine le_trans (hfm _ _ ?_) (DN k0 _ (Hwc k0) (Hwfix k0))
-          exact le_trans (lim_le_mor _ _ _ fun j => normal_inflationary HT _ (hkc j)) (fixOrd_above _ _)
-        · exact limit_least fun j => lt_of_lt_of_le (limit_lt (fun j : Y => bphi f (bnode A g C h) (k j)) j)
-            (le_trans (fixOrd_above _ _) (sup_le (fun kk => fixOrd (bphi_fam f g h kk) (lim fun j : Y => bphi f (bnode A g C h) (k j))) k0))
+          exact le_trans (strict_sup_le_mor _ _ _ fun j => normal_inflationary HT _ (hkc j)) (fixOrd_above _ _)
+        · exact strict_sup_least fun j => lt_of_lt_of_le (strict_sup_lt (fun j : Y => bphi f (bnode A g C h) (k j)) j)
+            (le_trans (fixOrd_above _ _) (sup_le (fun kk => fixOrd (bphi_fam f g h kk) (strictSup fun j : Y => bphi f (bnode A g C h) (k j))) k0))
         · refine le_trans ((HF kk).continuous _ _ k0 Hwdir Hwc) (sup_least fun o => ?_)
           obtain ⟨o3, D1, D2⟩ := Hd3 o kk
-          exact le_trans ((HF kk).monotone _ _ (Hwmono o o3 D1)) (le_trans (D2 _ (Hwc o3) (Hwfix o3)) (sup_le (fun kk => fixOrd (bphi_fam f g h kk) (lim fun j : Y => bphi f (bnode A g C h) (k j))) o3))
+          exact le_trans ((HF kk).monotone _ _ (Hwmono o o3 D1)) (le_trans (D2 _ (Hwc o3) (Hwfix o3)) (sup_le (fun kk => fixOrd (bphi_fam f g h kk) (strictSup fun j : Y => bphi f (bnode A g C h) (k j))) o3))
         · exact le_trans (hf.continuous _ _ k0 Hwdir Hwc) (sup_monotone fun o => DN o _ (Hwc o) (Hwfix o))
 
 /-! ## Soundness of structural domination for `φ` -/
@@ -493,9 +493,9 @@ theorem D0_sound (d1 d3 : bdesc.{u}) (_Hc1 : DCan d1) (Hc3 : DCan d3) (H : D0 d1
   | sf x h n H =>
     intro z hz hle
     obtain ⟨Hyf, Hyg⟩ := dcan_good f hf _ Hc3
-    have Hfix : BFix f (h z) z := bfix_member f hf (blimΩ h) ⟨⟩ z Hyg Hyf hz hle
+    have Hfix : BFix f (h z) z := bfix_member f hf (bstrictSupΩ h) ⟨⟩ z Hyg Hyf hz hle
     exact bnest f hf x (h z) (bslt_bsub_r _ _ _ H (bfam_fam _ Hyf ⟨⟩ _ _ (fix_onePlus_finite f hf z hz Hfix.1 n)))
-      (bgood_big f (blimΩ h) ⟨⟩ z Hyg hz) (bfam_big _ Hyf ⟨⟩ z) z hz Hfix
+      (bgood_big f (bstrictSupΩ h) ⟨⟩ z Hyg hz) (bfam_big _ Hyf ⟨⟩ z) z hz Hfix
   | fs h y e H =>
     intro z hz hle
     obtain ⟨Hyf, Hyg⟩ := dcan_good f hf y Hc3
@@ -508,7 +508,7 @@ theorem D0_sound (d1 d3 : bdesc.{u}) (_Hc1 : DCan d1) (Hc3 : DCan d3) (H : D0 d1
   | ff_in h1 h3 n e H =>
     intro z hz hle
     obtain ⟨Hyf, Hyg⟩ := dcan_good f hf _ Hc3
-    have Hfix : BFix f (h3 z) z := bfix_member f hf (blimΩ h3) ⟨⟩ z Hyg Hyf hz hle
+    have Hfix : BFix f (h3 z) z := bfix_member f hf (bstrictSupΩ h3) ⟨⟩ z Hyg Hyf hz hle
     have Hn : ofNat n ≤ z := fix_onePlus_finite f hf z hz Hfix.1 n
     have Hfix' : BFix f (h3 (ofNat n)) z :=
       bfix_bsub f hf _ _ z (bfam_fam _ Hyf ⟨⟩ _ _ Hn) (bfam_big _ Hyf ⟨⟩ z) Hfix
@@ -516,9 +516,9 @@ theorem D0_sound (d1 d3 : bdesc.{u}) (_Hc1 : DCan d1) (Hc3 : DCan d3) (H : D0 d1
   | ffZ h1 h3 H =>
     intro z hz hle
     obtain ⟨Hyf, Hyg⟩ := dcan_good f hf _ Hc3
-    have Hfix : BFix f (h3 z) z := bfix_member f hf (blimΩ h3) ⟨⟩ z Hyg Hyf hz hle
+    have Hfix : BFix f (h3 z) z := bfix_member f hf (bstrictSupΩ h3) ⟨⟩ z Hyg Hyf hz hle
     exact bleZ_sound f hf z (h1 z) (h3 z) (H z fun n => fix_onePlus_finite f hf z hz Hfix.1 n) (h3 z) (bsub_refl _)
-      (bgood_big f (blimΩ h3) ⟨⟩ z Hyg hz) (bfam_big _ Hyf ⟨⟩ z) hz Hfix
+      (bgood_big f (bstrictSupΩ h3) ⟨⟩ z Hyg hz) (bfam_big _ Hyf ⟨⟩ z) hz Hfix
 
 include hf in
 /-- Rocq: `BachmannAgree.Dstar_sound`. -/
@@ -551,7 +551,7 @@ theorem dcan_ndesc (N : BOrd.{u}) (k : bsmall N ⊕ bbig N) (HN : BCd N) : DCan 
   | .inr c =>
     obtain ⟨⟨_, H2, H3, H4, H5⟩, ⟨_, _, Hd⟩⟩ := HN
     exact ⟨⟨fun e => (nomatch e), fun _ => H2 c, fun _ => H3 c, fun _ => H4 c, fun _ => H5 c⟩,
-      bdec_blimΩ _ fun ξ hξ => Hd c ξ hξ⟩
+      bdec_bstrictSupΩ _ fun ξ hξ => Hd c ξ hξ⟩
 
 /-! ## Structural directedness gives semantic directedness for `φ` -/
 
@@ -633,7 +633,7 @@ theorem dcan_shift (x : BOrd.{u}) (d : bdesc.{u}) (Hx : BCd x) : DCan d → DCan
     exact ⟨⟨fun e => (nomatch e), fun _ ξ => bcanon_badd x _ Hx.1 (H2 ⟨⟩ ξ),
       fun _ ξ ξ' hle => bsub_badd_r _ _ _ (H3 ⟨⟩ ξ ξ' hle), fun _ ξ ξ' hc hlt => bslt_badd_r _ _ _ (H4 ⟨⟩ ξ ξ' hc hlt),
       fun _ B k b0 hdir hk => bsub_trans (bsub_badd_r _ _ _ (H5 ⟨⟩ B k b0 hdir hk)) (bsub_badd_bsup x _ b0)⟩,
-      bdec_blimΩ _ fun ξ hξ => bdec_badd _ _ Hx.2 (bdec_blimΩ_inv h Hd ξ hξ)⟩
+      bdec_bstrictSupΩ _ fun ξ hξ => bdec_badd _ _ Hx.2 (bdec_bstrictSupΩ_inv h Hd ξ hξ)⟩
 
 /-- Rocq: `BachmannAgree.Dstar_shift`. -/
 theorem Dstar_shift (x : BOrd.{u}) (d1 d2 : bdesc.{u}) (Hx : BCd x) (H : Dstar d1 d2) :
@@ -837,7 +837,7 @@ theorem dcan_mul (x : BOrd.{u}) (h : Ordinal.{u} → BOrd.{u}) (Hx : BCd x) (Hp 
   exact ⟨⟨fun e => (nomatch e), fun _ ξ => bcanon_bmul x _ Hx.1 Hp (H2 ⟨⟩ ξ),
     fun _ ξ ξ' hle => bsub_bmul_r _ _ _ (H3 ⟨⟩ ξ ξ' hle), fun _ ξ ξ' hc hlt => bslt_bmul_r _ Hp _ _ (H4 ⟨⟩ ξ ξ' hc hlt),
     fun _ B k b0 hdir hk => bsub_trans (bsub_bmul_r _ _ _ (H5 ⟨⟩ B k b0 hdir hk)) (bsub_bmul_bsup x _)⟩,
-    bdec_blimΩ _ fun ξ hξ => bdec_bmul _ _ (bslt_inh _ _ Hp) Hx.2 (bdec_blimΩ_inv h Hd ξ hξ)⟩
+    bdec_bstrictSupΩ _ fun ξ hξ => bdec_bmul _ _ (bslt_inh _ _ Hp) Hx.2 (bdec_bstrictSupΩ_inv h Hd ξ hξ)⟩
 
 /-- The components of `x·y` contributed by a component of `y`: all the
 components of `x·t + x` for a small child `t`, or the single family
@@ -867,7 +867,7 @@ theorem mimg_D0 (x : BOrd.{u}) (d1 d3 : bdesc.{u}) (Hx : BCd x) (Hp : bpos x) (_
   | sf t h n H =>
     intro c hc
     obtain ⟨k, rfl⟩ := hc
-    have Hhn : BCd (h (ofNat n)) := bcd_big (blimΩ h) ⟨⟩ (ofNat n) Hc3 (ofNat_complete n)
+    have Hhn : BCd (h (ofNat n)) := bcd_big (bstrictSupΩ h) ⟨⟩ (ofNat n) Hc3 (ofNat_complete n)
     obtain ⟨k'', hk''⟩ := cov_bmul_step x t (h (ofNat n)) Hx Hp Hhn H k
     exact ⟨.DFam fun ξ => bmul x (h ξ), rfl,
       Dstar_trans _ _ _ hk'' (cov_member (fun ξ => bmul x (h ξ)) n (dcan_mul x h Hx Hp Hc3) k'')⟩
@@ -1046,8 +1046,8 @@ theorem dcan_emap (d : bdesc.{u}) (Hd : DCan d) : DCan (emap d) := by
     have HM : BCd (bmul (bexpΩ t) bOmega) := bcd_bmul _ _ (bcd_bexpΩ _ Hd) (bpos_bexpΩ _) bcd_Ω
     exact dcan_ndesc (bmul (bexpΩ t) bOmega) (.inr (.inr ⟨⟩)) HM
   | DFam h =>
-    have HE : BCd (bexpΩ (blimΩ h)) := bcd_bexpΩ _ Hd
-    exact dcan_ndesc (bexpΩ (blimΩ h)) (.inr (.inr (.inr ⟨⟩))) HE
+    have HE : BCd (bexpΩ (bstrictSupΩ h)) := bcd_bexpΩ _ Hd
+    exact dcan_ndesc (bexpΩ (bstrictSupΩ h)) (.inr (.inr (.inr ⟨⟩))) HE
 
 /-- Rocq: `BachmannAgree.dcan_fam_mono`. -/
 theorem dcan_fam_mono (h : Ordinal.{u} → BOrd.{u}) (Hd : DCan (.DFam h)) :

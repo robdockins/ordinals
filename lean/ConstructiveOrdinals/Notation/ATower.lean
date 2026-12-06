@@ -1224,8 +1224,8 @@ theorem ackermann_tower_has_interpolants : ∀ (n : VForm) (b : Ordinal.{0}), Is
   | .inr hi =>
     obtain ⟨j, hi⟩ := sup_lt hi
     have hTn := T_normal (complete n)
-    -- the limit of `T n` below `b`
-    have hb' : HasInterpolants denote IsNormal (lim fun x : b => T (denote n) (b x)) := by
+    -- the strict supremum of `T n` below `b`
+    have hb' : HasInterpolants denote IsNormal (strictSup fun x : b => T (denote n) (b x)) := by
       refine (has_interpolants_unfold _).2 fun i₀ hi₀ => ?_
       obtain ⟨z, hz⟩ := lt_elim hi₀
       obtain ⟨z', hz'₁, hz'₂, hz'₃, hz'₄⟩ :=
@@ -1235,11 +1235,11 @@ theorem ackermann_tower_has_interpolants : ∀ (n : VForm) (b : Ordinal.{0}), Is
       obtain ⟨q, hq⟩ := lt_elim hz'₃
       exact ⟨vnorm n Z z', vnorm_normal n Z z' hn₁ trivial hz'₁,
         le_trans hz (le_trans (T_mono _ _ _ hz'₂) hw.ge),
-        lt_intro (show (lim fun x : b => T (denote n) (b x)).Carrier from q)
+        lt_intro (show (strictSup fun x : b => T (denote n) (b x)).Carrier from q)
           (le_trans hw.le (T_mono _ _ _ hq)),
         (has_interpolants_eq_mor hw).2 (ihb (denote z') hz'₃ hn₁ hn₂ (complete z') hz'₄)⟩
-    have hb'c : Complete (lim fun x : b => T (denote n) (b x)) :=
-      lim_complete (fun x => hTn.complete _ (complete_subord hb₁ x))
+    have hb'c : Complete (strictSup fun x : b => T (denote n) (b x)) :=
+      strict_sup_complete (fun x => hTn.complete _ (complete_subord hb₁ x))
         (directed_monotone b _ (fun x y hxy => T_mono _ _ _ hxy) hb₁)
         (cast (complete_unfold b) hb₁).2.1
     obtain ⟨q, hq₁, hq₂, hq₃, hq₄⟩ :=
@@ -1252,7 +1252,7 @@ theorem ackermann_tower_has_interpolants : ∀ (n : VForm) (b : Ordinal.{0}), Is
           hb'₁ hb'₂)
         (vnorm q) (ackermann_reflects' hq₁) d hd₁ hd₂) _ hb'c hb'
     have hi' : i < fixOrd (fun d => veblen (T (denote q)) d 0)
-        (lim fun x : b => T (denote n) (b x)) :=
+        (strictSup fun x : b => T (denote n) (b x)) :=
       lt_of_lt_of_le hi (fixOrd_monotone_func
         (fun d => veblen_level_le hq₂ (le_refl d) (le_refl 0))
         (fun x y hxy => veblen_monotone_first hTq.monotone _ _ _ hxy) _)
@@ -1262,7 +1262,7 @@ theorem ackermann_tower_has_interpolants : ∀ (n : VForm) (b : Ordinal.{0}), Is
     rw [ackermann_tower_unroll]
     refine lt_of_lt_of_le hk₃ (le_trans ?_ (lub_le2 _ _))
     refine le_trans ?_ (sup_le (fun a' : (denote n).Carrier =>
-      fixOrd (fun d => veblen (T ((denote n) a')) d 0) (lim fun x : b => T (denote n) (b x))) z)
+      fixOrd (fun d => veblen (T ((denote n) a')) d 0) (strictSup fun x : b => T (denote n) (b x))) z)
     exact fixOrd_monotone_func (fun d => veblen_level_le hz (le_refl d) (le_refl 0))
       (fun x y hxy => veblen_monotone_first (T_normal (complete_subord (complete n) z)).monotone
         _ _ _ hxy) _
