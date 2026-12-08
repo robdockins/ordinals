@@ -386,11 +386,15 @@ theorem transitive_closure_collapse_correct : ∀ (x : Ordinal.{u}) (i : ordTran
   | mk _ f, .inl i, j => ord_transitive_closure_inj_correct (f i) j
   | mk _ f, .inr ⟨i, q⟩, j => transitive_closure_collapse_correct (f i) q j
 
+/-- An ordinal is transitive when every child of a child is, up to `≈`, a child.
+Rocq: `WellFounded.transitive_ordinal`. -/
+def TransitiveOrdinal (x : Ordinal.{u}) : Prop :=
+  ∀ (i : x.Carrier) (j : (x i).Carrier), ∃ k : x.Carrier, x k ≈ x i j
+
 /-- Rocq: `WellFounded.ord_transitive_closure_transitive`. -/
-theorem ord_transitive_closure_transitive (x : Ordinal.{u}) (i : ordTransitiveClosure x)
-    (j : (ordTransitiveClosure x i).Carrier) :
-    ∃ k : ordTransitiveClosure x, ordTransitiveClosure x k ≈ ordTransitiveClosure x i j :=
-  ⟨transitiveClosureCollapse x i j, transitive_closure_collapse_correct x i j⟩
+theorem ord_transitive_closure_transitive (x : Ordinal.{u}) :
+    TransitiveOrdinal (ordTransitiveClosure x) :=
+  fun i j => ⟨transitiveClosureCollapse x i j, transitive_closure_collapse_correct x i j⟩
 
 /-- Rocq: `WellFounded.ord_transitive_closure_le1`. -/
 theorem ord_transitive_closure_le1 : ∀ x : Ordinal.{u}, x ≤ ordTransitiveClosure x

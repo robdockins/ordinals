@@ -52,11 +52,11 @@ Global Hint Resolve fun_lt dep_lt : ord.
 
 (** * Lexicographic orders, encoded as ordinals *)
 
-Definition lex (α β:Ord) (x:α) (y:β) := (β * x + y)%ord.
+Definition lex (α β:Ord) (x:α) (y:β) := β * x + y.
 
 Lemma lex1 (α β:Ord) (x x':α) (y y':β) :
-  x ◃ x' ->
-  lex _ _ x y < lex _ _ x' y'.
+  x < x' ->
+  lex α β x y < lex α β x' y'.
 Proof.
   unfold lex; intros.
   apply ord_lt_le_trans with (β * succOrd x + y').
@@ -68,29 +68,28 @@ Proof.
 Qed.
 
 Lemma lex2 (α β:Ord) (x:α) (y y':β) :
-  y ◃ y' ->
-  lex _ _ x y < lex _ _ x y'.
+  y < y' ->
+  lex α β x y < lex α β x y'.
 Proof.
   unfold lex; intros.
   apply addOrd_increasing; auto.
 Qed.
 
-(* The well-known 2-argument Ackermann-Peter function, defined over the
-   binary natural number representation N. *)
-Program Fixpoint Ack (m:N) (n:N) {measure (lex ωN ωN m n) ord_lt} : N :=
+(* The well-known 2-argument Ackermann-Peter function. *)
+Program Fixpoint Ack (m:nat) (n:nat) {measure (lex ω ω m n) ord_lt} : nat :=
   match m, n with
-  | N0     , _       => N.succ n
-  | Npos pm, N0      => Ack (Pos.pred_N pm) 1%N
-  | Npos pm, Npos pn => Ack (Pos.pred_N pm) (Ack m (Pos.pred_N pn))
+  | O  , _   => S n
+  | S m, O   => Ack m 1%nat
+  | S m, S n => Ack m (Ack (S m) n)
   end.
 Next Obligation.
-  apply lex1. apply nOrd_increasing. lia.
+  apply lex1. apply natOrdSize_increasing. lia.
 Qed.
 Next Obligation.
-  apply lex2. apply nOrd_increasing. lia.
+  apply lex2. apply natOrdSize_increasing. lia.
 Qed.
 Next Obligation.
-  apply lex1. apply nOrd_increasing. lia.
+  apply lex1. apply natOrdSize_increasing. lia.
 Qed.
 Next Obligation.
   apply (Acc_intro_generator 250).
@@ -109,38 +108,34 @@ Eval vm_compute in (Ack 3 3).
 (* Defining the Ackermann function requires recursion up to ω*ω ≈ ω², which is the
    supremum of all the ordinal measures that may appear in its definition. *)
 Theorem ackermann_bound:
-  supOrd (fun m => (supOrd (fun n => lex ωN ωN m n))) ≈ expOrd ω 2.
+  supOrd (fun m => (supOrd (fun n => lex ω ω m n))) ≈ expOrd ω 2.
 Proof.
-  transitivity (ωN * ωN).
+  transitivity (ω * ω).
   2:{ rewrite expOrd_succ; auto with ord.
-      rewrite expOrd_one'; auto with ord.
-      repeat rewrite omegaN_eq.
-      reflexivity. }
+      rewrite expOrd_one'; auto with ord. }
   split.
   - apply sup_least; intro m.
     apply sup_least; intro n.
     unfold lex.
-    rewrite (mulOrd_unfold ωN ωN).
+    rewrite (mulOrd_unfold ω ω).
     rewrite <- (sup_le _ _ m).
     apply addOrd_monotone; auto with ord.
-  - rewrite (mulOrd_unfold ωN ωN).
+  - rewrite (mulOrd_unfold ω ω).
     apply sup_least; intro m.
     rewrite addOrd_unfold. apply lub_least.
     + rewrite <- (sup_le _ _ m).
-      rewrite <- (sup_le _ _ 0%N).
+      rewrite <- (sup_le _ _ 0%nat).
       unfold lex. simpl.
       rewrite addOrd_zero_r.
       reflexivity.
     + apply sup_least; intro n.
       rewrite <- (sup_le _ _ m).
-      rewrite <- (sup_le _ _ (N.succ n)).
+      rewrite <- (sup_le _ _ (S n)).
       unfold lex. simpl.
       apply succ_least.
       apply addOrd_increasing.
-      apply nOrd_increasing.
-      lia.
+      apply succ_lt.
 Qed.
-
 
 Lemma subterm_trans : forall {A B C:Ord} (x:A) (y:B) (z:C),
   x ◃ y -> y ◃ z -> x ◃ z.

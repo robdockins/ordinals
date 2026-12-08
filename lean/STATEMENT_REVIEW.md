@@ -2636,9 +2636,9 @@ Rocq:
 Examples.ackermann_bound
      : Defs.ord_eq
          (Operators.supOrd
-            (fun m : Defs.ordCarrier Arith.ωN =>
+            (fun m : Defs.ordCarrier Operators.ω =>
              Operators.supOrd
-               (fun n : Defs.ordCarrier Arith.ωN => Examples.lex Arith.ωN Arith.ωN m n)))
+               (fun n : Defs.ordCarrier Operators.ω => Examples.lex Operators.ω Operators.ω m n)))
          (Arith.expOrd Operators.ω (Operators.succOrd (Operators.succOrd Operators.zeroOrd)))
 ```
 Lean:

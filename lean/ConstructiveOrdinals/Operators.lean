@@ -446,6 +446,29 @@ theorem ofNat_unique : ∀ m n : Nat, ofNat.{u} m ≈ ofNat n → m = n
   | _ + 1, 0, h => (zero_lt _ (le_elim h.le PUnit.unit)).elim
   | m + 1, n + 1, h => congrArg (· + 1) (ofNat_unique m n (succ_cancel_eq h))
 
+/-- Order and strict order on natural numbers are reflected by their images as ordinals.
+Rocq: `Operators.natOrdSize_inj`. -/
+theorem ofNat_inj : ∀ y x : Nat,
+    (x ≤ y ↔ ofNat.{u} x ≤ ofNat y) ∧ (x < y ↔ ofNat.{u} x < ofNat y) := by
+  intro y x
+  refine ⟨⟨ofNat_monotone, fun h => ?_⟩, ⟨ofNat_increasing, fun h => ?_⟩⟩
+  · rcases Nat.lt_or_ge y x with hxy | hxy
+    · exact (lt_irrefl _ (lt_of_lt_of_le (ofNat_increasing hxy) h)).elim
+    · exact hxy
+  · rcases Nat.lt_or_ge x y with hxy | hxy
+    · exact hxy
+    · exact (lt_irrefl _ (lt_of_le_of_lt (ofNat_monotone hxy) h)).elim
+
+/-- Rocq: `Operators.natOrdSize_inj_le`. -/
+theorem ofNat_inj_le (x y : Nat) : x ≤ y ↔ ofNat.{u} x ≤ ofNat y := (ofNat_inj y x).1
+
+/-- Rocq: `Operators.natOrdSize_inj_lt`. -/
+theorem ofNat_inj_lt (x y : Nat) : x < y ↔ ofNat.{u} x < ofNat y := (ofNat_inj y x).2
+
+/-- Rocq: `Operators.natOrdSize_inj_eq`. -/
+theorem ofNat_inj_eq (x y : Nat) : x = y ↔ ofNat.{u} x ≈ ofNat y :=
+  ⟨fun h => by subst h; exact equiv_refl _, ofNat_unique x y⟩
+
 /-- Rocq: `Operators.omega_complete`. -/
 @[ord_hint]
 theorem omega_complete : Complete (ω : Ordinal.{u}) :=

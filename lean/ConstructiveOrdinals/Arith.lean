@@ -660,6 +660,18 @@ theorem pow_mul (a b : Ordinal.{u}) : ∀ c : Ordinal.{u}, a ^ (b * c) ≈ (a ^ 
             rw [mul_unfold b (mk C h)]
             exact sup_le (fun i : C => b * h i + b) i)
 
+/-- Exponentiation of natural numbers is computed by ordinal exponentiation.
+Rocq: `Arith.natOrdSize_exp`. -/
+theorem ofNat_pow (n m : Nat) (hn : 0 < n) :
+    ofNat.{u} (n ^ m) ≈ (ofNat n : Ordinal.{u}) ^ (ofNat m : Ordinal.{u}) := by
+  have h0 : (0 : Ordinal.{u}) < ofNat n := ofNat_increasing hn
+  induction m with
+  | zero => exact equiv_symm (pow_zero _)
+  | succ m ih =>
+    rw [Nat.pow_succ']
+    exact equiv_trans (ofNat_mul n (n ^ m))
+      (equiv_trans (mul_congr ih (equiv_refl _)) (equiv_symm (pow_succ _ h0)))
+
 /-- ω-exponentiation, `x ↦ ω ^ x`. Rocq: `Arith.powOmega`. -/
 def powOmega (x : Ordinal.{u}) : Ordinal.{u} := ω ^ x
 
@@ -670,6 +682,23 @@ theorem powOmega_monotone {x y : Ordinal.{u}} (h : x ≤ y) : powOmega x ≤ pow
 /-- Rocq: `Arith.powOmega_increasing`. -/
 theorem powOmega_increasing {x y : Ordinal.{u}} (h : x < y) : powOmega x < powOmega y :=
   pow_lt_pow_right omega_gt1 h
+
+/-- Adding `1` on the left of `ω` is absorbed. Rocq: `Arith.one_plus_omega`. -/
+theorem one_add_omega : (1 : Ordinal.{u}) + ω ≈ ω := by
+  refine equiv_intro ?_ (le_add_left 1 ω)
+  rw [add_unfold]
+  refine lub_least (le_of_lt omega_gt1) (sup_least fun i => ?_)
+  refine succ_least ?_
+  exact lt_intro (show (ω : Ordinal.{u}).Carrier from ⟨i.down + 1⟩) (onePlus_succ _)
+
+/-- Rocq: `Arith.omega_plus_one_lt`. -/
+theorem omega_lt_add_one : (ω : Ordinal.{u}) < ω + 1 :=
+  lt_of_lt_of_le (succ_lt ω) (le_trans (succ_congruence (add_zero ω)).ge (add_succ ω 0).ge)
+
+/-- Ordinal addition is not commutative: `1 + ω` is not equivalent to `ω + 1`. The Rocq source
+states this as an unnamed `Goal` in the file `Arith.v`, immediately after `omega_plus_one_lt`. -/
+theorem one_add_omega_not_equiv_omega_add_one : ¬ ((1 : Ordinal.{u}) + ω ≈ ω + 1) := fun h =>
+  lt_irrefl ω (lt_of_lt_of_le omega_lt_add_one (le_trans h.ge one_add_omega.le))
 
 /-! ## The Knuth up-arrow functions
 

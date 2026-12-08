@@ -505,11 +505,13 @@ Proof.
   - intros. apply Hind.
 Qed.
 
+Definition transitive_ordinal (x:Ord): Prop :=
+  forall (i:x) (j:i), exists (k:x), k ≈ j.
+
 Lemma ord_transitive_closure_transitive (x:Ord):
-  forall (i: ord_transitive_closure x) (j: i),
-  exists (k: ord_transitive_closure x),
-    k ≈ j.
+  transitive_ordinal (ord_transitive_closure x).
 Proof.
+  unfold transitive_ordinal.
   simpl in *; intros.
   exists (transitive_closure_collapse x i j).
   apply transitive_closure_collapse_correct.

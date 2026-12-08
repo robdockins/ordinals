@@ -12,7 +12,7 @@ From Ordinal Require Import Defs.
 
 (** The zero ordinal, which is indexed by the empty type False.
     This is the least ordinal. *)
-Definition zeroOrd : Ord := ord False (False_rect _).
+Definition zeroOrd : Ord := ord False (False_rect Ord).
 
 (** The successor ordinal, which is indexed by the unit type.
     It is the smallest ordinal strictly larger than its argument. *)
@@ -618,6 +618,55 @@ Proof.
     apply succ_trans; auto with ord.
   - f_equal. apply IHm.
     apply succ_cancel_eq; auto.
+Qed.
+
+Lemma natOrdSize_inj: forall y x,
+    ((x <= y)%nat <-> natOrdSize x <= natOrdSize y) /\
+    ((x < y)%nat <-> natOrdSize x < natOrdSize y).
+Proof.
+  induction y; intuition.
+  - inversion H; subst; auto with ord.
+  - destruct x; simpl in *. auto with ord.
+    rewrite ord_le_unfold in H. simpl in H. specialize (H tt).
+    elim (zero_lt _ H).
+  - inversion H; subst; auto with ord.
+  - elim (zero_lt _ H).
+  - inversion H; subst; auto with ord.
+    transitivity (natOrdSize y); auto.
+    apply IHy; auto.
+    apply ord_lt_le. simpl.
+    apply succ_trans; auto with ord.
+  - destruct x; auto with ord arith.
+    apply le_n_S.
+    simpl in H.
+    apply succ_cancel_le in H.
+    apply IHy; auto.
+  - rewrite PeanoNat.Nat.lt_succ_r in H. simpl.
+    apply ord_le_lt_trans with (natOrdSize y); auto with ord.
+    apply IHy; auto.
+  - simpl in H.
+    rewrite ord_lt_unfold in H.
+    destruct H as [[] H]. simpl in H.
+    rewrite PeanoNat.Nat.lt_succ_r.
+    apply IHy; auto.
+Qed.
+
+
+Lemma natOrdSize_inj_le x y: (x <= y)%nat <-> natOrdSize x <= natOrdSize y.
+Proof.
+  apply natOrdSize_inj.
+Qed.
+
+Lemma natOrdSize_inj_lt x y: (x < y)%nat <-> natOrdSize x < natOrdSize y.
+Proof.
+  apply natOrdSize_inj.
+Qed.
+
+Lemma natOrdSize_inj_eq x y: x = y <-> natOrdSize x ≈ natOrdSize y.
+Proof.
+  intuition; subst.
+  apply ord_eq_refl.
+  apply natOrdSize_unique; auto.
 Qed.
 
 Lemma omega_complete : complete ω.

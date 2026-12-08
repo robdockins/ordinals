@@ -1110,6 +1110,17 @@ Proof.
     reflexivity.
 Qed.
 
+Lemma natOrdSize_exp n m :
+  (0 < n)% nat -> natOrdSize (Nat.pow n m)%nat ≈ expOrd (natOrdSize n) (natOrdSize m).
+Proof.
+  intro Hn.
+  induction m; simpl natOrdSize.
+  - rewrite expOrd_zero; auto with ord.
+  - rewrite natOrdSize_mul.
+    rewrite expOrd_succ; auto with ord.
+    rewrite IHm; auto with ord.
+    apply natOrdSize_increasing in Hn. auto.
+Qed.
 
 Definition powOmega (x:Ord) : Ord := expOrd ω x.
 
@@ -1123,6 +1134,37 @@ Proof.
   intros.
   apply expOrd_increasing; auto.
   apply omega_gt1.
+Qed.
+
+
+Lemma one_plus_omega: 1 + ω ≈ ω.
+Proof.
+  split; auto with ord.
+  rewrite addOrd_unfold.
+  apply lub_least; auto with ord.
+  apply sup_least; intro i.
+  apply succ_least. simpl.
+  rewrite ord_lt_unfold.
+  exists (S i). simpl.
+  apply onePlus_succ.
+Qed.
+
+Lemma omega_plus_one_lt: ω < ω + 1.
+Proof.
+  rewrite addOrd_succ.
+  rewrite addOrd_zero_r.
+  apply succ_lt.
+Qed.
+
+Goal ~(1 + ω ≈ ω + 1).
+Proof.
+  intros [H1 H2].
+  rewrite one_plus_omega in *.
+  elim (ord_lt_irreflexive ω).
+  rewrite <- H2 at 2.
+  rewrite addOrd_succ.
+  rewrite addOrd_zero_r.
+  apply succ_lt.
 Qed.
 
 (** * The Knuth up-arrow functions, adapted to ordinals.
