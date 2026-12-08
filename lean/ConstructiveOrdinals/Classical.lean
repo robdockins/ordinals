@@ -249,6 +249,11 @@ Rocq: `Classical.order_total_EM`. -/
 theorem order_total_EM (h : ∀ x y : Ordinal.{u}, x ≤ y ∨ y < x) : ExcludedMiddle :=
   zero_dec_EM fun x _ => h x 0
 
+/-- Totality of the order on ordinals is equivalent to the excluded middle.
+Rocq: `Classical.order_total_iff_EM`. -/
+theorem order_total_iff_EM : (∀ x y : Ordinal.{u}, x ≤ y ∨ y < x) ↔ ExcludedMiddle :=
+  ⟨order_total_EM, fun em x y => order_total em x y⟩
+
 /-- Splitting `x ≤ y` as `x < y` or `x ≈ y` implies the excluded middle.
 Rocq: `Classical.order_splits_EM`. -/
 theorem order_splits_EM (h : ∀ x y : Ordinal.{u}, x ≤ y ↔ (x < y ∨ x ≈ y)) :

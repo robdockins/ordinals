@@ -82,6 +82,7 @@ repository root) and `coqc` on the path. CI
 | `NaturalProduct.v` | `NaturalProduct.lean` | done |
 | `NaturalExp.v` | `NaturalExp.lean` | done |
 | `WellFounded.v` | `WellFounded.lean` | done |
+| `Plump.v` | `Plump.lean` | done |
 | `NatProdRelWF.v` | `NatProdRelWF.lean` | done |
 | `NatProdRel.v` | `NatProdRel.lean` | done |
 | `Examples.v` | `Examples.lean` | done |
@@ -181,7 +182,7 @@ The port is complete. Of the 6,216 Rocq declarations:
 `scripts/port_overrides.csv` gives a reason for each merge and drop. No
 declaration depends on any axiom, and the build has no warnings.
 
-`STATEMENT_REVIEW.md` sets the statements of 683 headline results beside their
+`STATEMENT_REVIEW.md` sets the statements of 688 headline results beside their
 Rocq originals: every Rocq `Theorem`, plus the reflection, notation and
 order-type theorems. Both sides are printed by the provers themselves. The
 review found no mathematical discrepancies, and its introduction lists the

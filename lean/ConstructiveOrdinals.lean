@@ -23,6 +23,7 @@ import ConstructiveOrdinals.NaturalArith
 import ConstructiveOrdinals.NaturalProduct
 import ConstructiveOrdinals.NaturalExp
 import ConstructiveOrdinals.WellFounded
+import ConstructiveOrdinals.Plump
 import ConstructiveOrdinals.NatProdRelWF
 import ConstructiveOrdinals.NatProdRel
 import ConstructiveOrdinals.Examples

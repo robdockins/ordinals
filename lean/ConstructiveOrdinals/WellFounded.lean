@@ -299,6 +299,28 @@ theorem wf_ord_proof_irr (A : Type u) (R : A → A → Prop) (h₁ h₂ : WellFo
     wfOrd R h₁ ≈ wfOrd R h₂ :=
   equiv_refl _
 
+/-- Universal property of the rank. Since `strictSup f ≈ sup (succ ∘ f)`, the rank of `a` is
+the supremum of the successors of the ranks of its predecessors, which is Taylor's plump
+rank (*Intuitionistic Sets and Ordinals*, Thm 7.10), here built as a tree name and so without
+replacement. It lies below every strictly monotone map into the ordinals.
+Rocq: `WellFounded.wf_ord_elt_least`. -/
+theorem wf_ord_elt_least {A : Type u} (R : A → A → Prop) (hwf : WellFounded R)
+    (f : A → Ordinal.{u}) (hf : ∀ a a', R a' a → f a' < f a) :
+    ∀ a, wfOrdElt R hwf a ≤ f a := by
+  intro a
+  induction a using hwf.induction with
+  | _ a ih =>
+    show mkWfOrd R a (hwf.apply a) ≤ f a
+    rw [mkWfOrd_unfold R a (hwf.apply a)]
+    refine le_intro fun ⟨a', ha'⟩ => ?_
+    exact lt_of_le_of_lt (ih a' ha') (hf a a' ha')
+
+/-- The height of a well-founded relation is the least ordinal strictly above all the ranks.
+Rocq: `WellFounded.wf_ord_least`. -/
+theorem wf_ord_least {A : Type u} (R : A → A → Prop) (hwf : WellFounded R) (z : Ordinal.{u})
+    (h : ∀ a, wfOrdElt R hwf a < z) : wfOrd R hwf ≤ z :=
+  strict_sup_least h
+
 /-- The order type of `<` on `Nat` is `ω`. Rocq: `WellFounded.wf_ord_lt_nat_omega`. -/
 theorem wf_ord_lt_nat_omega : wfOrd (fun a b : Nat => a < b) nat_lt_wf ≈ ω := by
   have h₁ : ∀ (i : Nat) (h : Acc (fun a b : Nat => a < b) i), mkWfOrd _ i h ≤ ofNat i := by
@@ -756,6 +778,35 @@ theorem vn_collapse_ext_classical (em : ExcludedMiddle) {x y : Ordinal.{u}} (h :
         (ord_transitive_closure_le2 y)) h.ge)
     exact ⟨k, mk_wf_ord_ord_R_ext em x y k b _ _ hk⟩
 
+/-- Conversely, realizing every ordinal below a tree by a node of its transitive closure implies
+the excluded middle: the truth value `{0 | P}` is below `2`, but a node of the transitive closure
+of `2` is `≈ 0` or `≈ 1`, which decides `P`. Rocq: `WellFounded.tc_realizes_EM`. -/
+theorem tc_realizes_EM
+    (h : ∀ x z : Ordinal.{u}, z < x → ∃ k, ordTransitiveClosureOrd x k ≈ z) : ExcludedMiddle :=
+  fun P => by
+    let s : Ordinal.{u} := mk (ULift.{u} (PLift P)) fun _ => 0
+    have hs1 : s ≤ 1 := le_intro fun _ => succ_lt 0
+    obtain ⟨b, hb⟩ := h 2 s (lt_of_le_of_lt hs1 (succ_lt 1))
+    match tc_two_cases b with
+    | .inl h0 =>
+      exact .inr fun p => lt_irrefl 0
+        (lt_of_lt_of_le (lt_intro (show s.Carrier from ⟨⟨p⟩⟩) (le_refl _)) (le_trans hb.ge h0.le))
+    | .inr h1 =>
+      obtain ⟨⟨⟨p⟩⟩, _⟩ := lt_elim (lt_of_lt_of_le (succ_lt 0) (le_trans h1.ge hb.le))
+      exact .inl p
+
+/-- The image of the transitive closure collapse is closed downwards exactly when the excluded
+middle holds. Rocq: `WellFounded.tc_realizes_iff_EM`. -/
+theorem tc_realizes_iff_EM :
+    (∀ x z : Ordinal.{u}, z < x → ∃ k, ordTransitiveClosureOrd x k ≈ z) ↔ ExcludedMiddle :=
+  ⟨tc_realizes_EM, fun em x z hz => tc_realizes em x z hz⟩
+
+/-- The collapse respects `≈` exactly when the excluded middle holds.
+Rocq: `WellFounded.vn_collapse_ext_iff_EM`. -/
+theorem vn_collapse_ext_iff_EM :
+    (∀ x y : Ordinal.{u}, x ≈ y → ExtEq (vnCollapse x) (vnCollapse y)) ↔ ExcludedMiddle :=
+  ⟨vn_collapse_ext_EM, fun em _ _ h => vn_collapse_ext_classical em h⟩
+
 /-! ## Aczel sets and the Mostowski collapse
 
 Reading trees as Aczel sets, with `ExtEq` as equality and `ExtIn` as
@@ -924,6 +975,70 @@ theorem mostowski_injective (hext : ∀ a b, (∀ c, R c a ↔ R c b) → a = b)
     · obtain ⟨⟨d, hd⟩, hdc⟩ := h₂ ⟨c, hc⟩
       rw [← ih d hd c _ hdc]; exact hd
 
+/-- Conversely, if the collapse is injective then the relation is extensional.
+Rocq: `WellFounded.mostowski_injective_extensional`. -/
+theorem mostowski_injective_extensional
+    (hinj : ∀ a (ha : Acc R a) b (hb : Acc R b),
+      ExtEq (mkWfOrd R a ha) (mkWfOrd R b hb) → a = b) :
+    ∀ a b, Acc R a → Acc R b → (∀ c, R c a ↔ R c b) → a = b := by
+  intro a b ha hb hab
+  refine hinj a ha b hb ?_
+  rw [mkWfOrd_unfold R a, mkWfOrd_unfold R b]
+  refine ExtEq.intro (fun ⟨c, hc⟩ => ?_) (fun ⟨c, hc⟩ => ?_)
+  · exact ⟨⟨c, (hab c).1 hc⟩, ext_eq_refl _⟩
+  · exact ⟨⟨c, (hab c).2 hc⟩, ext_eq_refl _⟩
+
+/-- On an extensional relation, membership between collapsed elements reflects the relation.
+Rocq: `WellFounded.mostowski_ext_in_iff`. -/
+theorem mostowski_ext_in_iff (hext : ∀ a b, (∀ c, R c a ↔ R c b) → a = b)
+    (a : A) (ha : Acc R a) (b : A) (hb : Acc R b) :
+    ExtIn (mkWfOrd R b hb) (mkWfOrd R a ha) ↔ R b a := by
+  constructor
+  · intro h
+    rw [mkWfOrd_unfold R a] at h
+    obtain ⟨⟨c, hc⟩, hbc⟩ := h
+    have hbc' : b = c := mostowski_injective hext b hb c (ha.inv hc) hbc
+    rw [hbc']; exact hc
+  · intro h
+    rw [mkWfOrd_unfold R a]
+    exact ⟨⟨b, h⟩, ext_eq_refl _⟩
+
+/-- Injectivity with a setoid equivalence `eqv` in place of Leibniz equality: `eqv` need only be
+symmetric, `R` must respect it on the left, and `R` must be `eqv`-extensional.
+Rocq: `WellFounded.mostowski_injective_eqv`. -/
+theorem mostowski_injective_eqv (eqv : A → A → Prop) (hsym : ∀ a b, eqv a b → eqv b a)
+    (hleft : ∀ a b c, eqv a b → R a c → R b c)
+    (hext : ∀ a b, (∀ c, R c a ↔ R c b) → eqv a b) :
+    ∀ a (ha : Acc R a) b (hb : Acc R b),
+      ExtEq (mkWfOrd R a ha) (mkWfOrd R b hb) → eqv a b := by
+  intro a ha
+  induction ha with
+  | intro a _ ih =>
+    intro b hb h
+    rw [mkWfOrd_unfold R a, mkWfOrd_unfold R b] at h
+    obtain ⟨h₁, h₂⟩ := ExtEq.elim h
+    refine hext a b fun c => ⟨fun hc => ?_, fun hc => ?_⟩
+    · obtain ⟨⟨d, hd⟩, hcd⟩ := h₁ ⟨c, hc⟩
+      exact hleft d c b (hsym c d (ih c hc d _ hcd)) hd
+    · obtain ⟨⟨d, hd⟩, hdc⟩ := h₂ ⟨c, hc⟩
+      exact hleft d c a (ih d hd c _ hdc) hd
+
+/-- Rocq: `WellFounded.mostowski_ext_in_iff_eqv`. -/
+theorem mostowski_ext_in_iff_eqv (eqv : A → A → Prop) (hsym : ∀ a b, eqv a b → eqv b a)
+    (hleft : ∀ a b c, eqv a b → R a c → R b c)
+    (hext : ∀ a b, (∀ c, R c a ↔ R c b) → eqv a b)
+    (a : A) (ha : Acc R a) (b : A) (hb : Acc R b) :
+    ExtIn (mkWfOrd R b hb) (mkWfOrd R a ha) ↔ R b a := by
+  constructor
+  · intro h
+    rw [mkWfOrd_unfold R a] at h
+    obtain ⟨⟨c, hc⟩, hbc⟩ := h
+    have hbc' : eqv b c := mostowski_injective_eqv eqv hsym hleft hext b hb c (ha.inv hc) hbc
+    exact hleft c b a (hsym b c hbc') hc
+  · intro h
+    rw [mkWfOrd_unfold R a]
+    exact ⟨⟨b, h⟩, ext_eq_refl _⟩
+
 /-- On a transitive relation, the collapse lands in transitive sets.
 Rocq: `WellFounded.mostowski_transitive`. -/
 theorem mostowski_transitive (htrans : ∀ a b c, R a b → R b c → R a c) :
@@ -950,6 +1065,71 @@ theorem wf_ord_czf_ordinal (hwf : WellFounded R) (htrans : ∀ a b c, R a b → 
     transitive_set_eq (ext_eq_symm _ _ ha) (mostowski_transitive htrans a _)⟩
 
 end mostowski
+
+/-! ## The collapse of the transitive closure is an embedding up to `≈`
+
+The transitive closure type of `x` is a small type of nodes, and `ordR x` is the pullback of `<`
+along `ordTransitiveClosureOrd x`. It is not extensional for Leibniz equality (distinct nodes can
+have equivalent values), but it is extensional up to `≈` of the values, so the setoid versions of
+the Mostowski lemmas apply. All of this is constructive. -/
+
+section tc_collapse
+
+variable (x : Ordinal.{u})
+
+/-- Rocq: `WellFounded.tc_eqv_sym`. -/
+theorem tc_eqv_sym {a b : ordTransitiveClosureType x}
+    (h : ordTransitiveClosureOrd x a ≈ ordTransitiveClosureOrd x b) :
+    ordTransitiveClosureOrd x b ≈ ordTransitiveClosureOrd x a :=
+  h.symm
+
+/-- Rocq: `WellFounded.tc_R_left`. -/
+theorem tc_R_left {a b c : ordTransitiveClosureType x}
+    (h : ordTransitiveClosureOrd x a ≈ ordTransitiveClosureOrd x b) (hr : ordR x a c) :
+    ordR x b c :=
+  lt_of_le_of_lt h.ge hr
+
+/-- Every ordinal below a node is bounded by a node that is `ordR`-below it.
+Rocq: `WellFounded.tc_below_node`. -/
+theorem tc_below_node (a : ordTransitiveClosureType x) (z : Ordinal.{u})
+    (hz : z < ordTransitiveClosureOrd x a) :
+    ∃ k, ordR x k a ∧ z ≤ ordTransitiveClosureOrd x k := by
+  obtain ⟨q, hq⟩ := lt_elim hz
+  obtain ⟨k, hk⟩ := ord_transitive_closure_transitive x a q
+  refine ⟨k, ?_, le_trans hq hk.ge⟩
+  exact lt_of_le_of_lt hk.le (index_lt (ordTransitiveClosureOrd x a) q)
+
+/-- Rocq: `WellFounded.tc_R_ext`. -/
+theorem tc_R_ext (a b : ordTransitiveClosureType x)
+    (h : ∀ c, ordR x c a ↔ ordR x c b) :
+    ordTransitiveClosureOrd x a ≈ ordTransitiveClosureOrd x b := by
+  refine equiv_of_forall_lt_iff fun z => ⟨fun hz => ?_, fun hz => ?_⟩
+  · obtain ⟨k, hka, hzk⟩ := tc_below_node x a z hz
+    exact lt_of_le_of_lt hzk ((h k).1 hka)
+  · obtain ⟨k, hkb, hzk⟩ := tc_below_node x b z hz
+    exact lt_of_le_of_lt hzk ((h k).2 hkb)
+
+/-- The collapse identifies nodes only when their values are `≈`.
+Rocq: `WellFounded.tc_collapse_injective`. -/
+theorem tc_collapse_injective :
+    ∀ a (ha : Acc (ordR x) a) b (hb : Acc (ordR x) b),
+      ExtEq (mkWfOrd (ordR x) a ha) (mkWfOrd (ordR x) b hb) →
+      ordTransitiveClosureOrd x a ≈ ordTransitiveClosureOrd x b :=
+  mostowski_injective_eqv (R := ordR x)
+    (fun a b => ordTransitiveClosureOrd x a ≈ ordTransitiveClosureOrd x b)
+    (fun _ _ h => tc_eqv_sym x h) (fun _ _ _ h hr => tc_R_left x h hr)
+    (fun a b h => tc_R_ext x a b h)
+
+/-- Membership between collapsed nodes reflects `ordR`. Rocq: `WellFounded.tc_collapse_in_iff`. -/
+theorem tc_collapse_in_iff (a : ordTransitiveClosureType x) (ha : Acc (ordR x) a)
+    (b : ordTransitiveClosureType x) (hb : Acc (ordR x) b) :
+    ExtIn (mkWfOrd (ordR x) b hb) (mkWfOrd (ordR x) a ha) ↔ ordR x b a :=
+  mostowski_ext_in_iff_eqv (R := ordR x)
+    (fun a b => ordTransitiveClosureOrd x a ≈ ordTransitiveClosureOrd x b)
+    (fun _ _ h => tc_eqv_sym x h) (fun _ _ _ h hr => tc_R_left x h hr)
+    (fun a b h => tc_R_ext x a b h) a ha b hb
+
+end tc_collapse
 
 /-- `vnCollapse x` is a von Neumann ordinal, constructively.
 Rocq: `WellFounded.vn_collapse_czf_ordinal`. -/

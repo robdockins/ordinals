@@ -53,3 +53,8 @@ Analysis.SystemTO,cd_top,ConstructiveOrdinals.SystemTO.cd,merged,Rocq helper to 
 Analysis.SystemTO,cd_app_eq,ConstructiveOrdinals.SystemTO.cd,merged,Rocq helper to fold cd's recursive calls; Lean unfolds cd with dsimp
 Notation.BachmannCollapse,Klt_mono,ConstructiveOrdinals.BachmannNotation.Klt_mono,merged,same lemma as Notation.BachmannNormalize.Klt_mono
 Analysis.HowardLowerKit,typing_roapp,ConstructiveOrdinals.SystemTO.typing_roapp,merged,same lemma as Analysis.SystemTO.typing_roapp (Lean version is for any context)
+Plump,ThF_cong,,merged,only needed in Rocq to avoid functional extensionality; Lean uses WellFounded.fix_eq
+Plump,Th_irrel,,merged,only needed in Rocq; Lean proof irrelevance and WellFounded.fix_eq make Th independent of the accessibility proof
+WellFounded,N,,merged,section-local abbreviation (Let) for ordTransitiveClosureType x; written out in Lean
+WellFounded,tc,,merged,section-local abbreviation (Let) for ordTransitiveClosureOrd x; written out in Lean
+WellFounded,eqv,,merged,section-local abbreviation (Let); the equivalence is passed explicitly in Lean

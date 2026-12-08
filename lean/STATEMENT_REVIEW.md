@@ -99,7 +99,7 @@ are presentational:
   Rocq record `cclub` is the structure `CClub`, with its fields renamed
   without the `c` prefix.
 
-683 statements.
+693 statements.
 
 ## Defs
 
@@ -1723,6 +1723,19 @@ Lean:
 order_total_EM : (∀ (x y : Ordinal), x ≤ y ∨ y < x) → ExcludedMiddle
 ```
 
+### `order_total_iff_EM`
+
+Rocq:
+```
+Classical.classical.order_total_iff_EM
+     : (forall x y : Defs.Ord, Defs.ord_le x y \/ Defs.ord_lt y x) <->
+       ClassicalFacts.excluded_middle
+```
+Lean:
+```
+order_total_iff_EM : (∀ (x y : Ordinal), x ≤ y ∨ y < x) ↔ ExcludedMiddle
+```
+
 ### `order_splits_EM`
 
 Rocq:
@@ -2003,6 +2016,53 @@ Lean:
 vn_collapse_ext_classical : ExcludedMiddle → ∀ {x y : Ordinal}, x ≈ y → x.vnCollapse.ExtEq y.vnCollapse
 ```
 
+### `tc_realizes_EM`
+
+Rocq:
+```
+WellFounded.tc_realizes_EM
+     : (forall x z : Defs.Ord,
+        Defs.ord_lt z x ->
+        exists k : WellFounded.ord_transitive_closure_type x,
+          Defs.ord_eq (WellFounded.ord_transitive_closure_ord x k) z) ->
+       ClassicalFacts.excluded_middle
+```
+Lean:
+```
+tc_realizes_EM : (∀ (x z : Ordinal), z < x → ∃ k, x.ordTransitiveClosureOrd k ≈ z) → ExcludedMiddle
+```
+
+### `tc_realizes_iff_EM`
+
+Rocq:
+```
+WellFounded.tc_realizes_iff_EM
+     : (forall x z : Defs.Ord,
+        Defs.ord_lt z x ->
+        exists k : WellFounded.ord_transitive_closure_type x,
+          Defs.ord_eq (WellFounded.ord_transitive_closure_ord x k) z) <->
+       ClassicalFacts.excluded_middle
+```
+Lean:
+```
+tc_realizes_iff_EM : (∀ (x z : Ordinal), z < x → ∃ k, x.ordTransitiveClosureOrd k ≈ z) ↔ ExcludedMiddle
+```
+
+### `vn_collapse_ext_iff_EM`
+
+Rocq:
+```
+WellFounded.vn_collapse_ext_iff_EM
+     : (forall x y : Defs.Ord,
+        Defs.ord_eq x y ->
+        WellFounded.ext_eq (WellFounded.vn_collapse x) (WellFounded.vn_collapse y)) <->
+       ClassicalFacts.excluded_middle
+```
+Lean:
+```
+vn_collapse_ext_iff_EM : (∀ (x y : Ordinal), x ≈ y → x.vnCollapse.ExtEq y.vnCollapse) ↔ ExcludedMiddle
+```
+
 ### `wf_ord_czf_ordinal`
 
 Rocq:
@@ -2016,6 +2076,50 @@ Lean:
 ```
 @wf_ord_czf_ordinal : ∀ {A : Type u_1} {R : A → A → Prop} (hwf : WellFounded R),
   (∀ (a b c : A), R a b → R b c → R a c) → (wfOrd R hwf).CzfOrdinal
+```
+
+### `tc_collapse_injective`
+
+Rocq:
+```
+WellFounded.tc_collapse_injective
+     : forall (x : Defs.Ord) (a : WellFounded.ord_transitive_closure_type x)
+         (Ha : Acc (WellFounded.ord_R x) a) (b : WellFounded.ord_transitive_closure_type x)
+         (Hb : Acc (WellFounded.ord_R x) b),
+       WellFounded.ext_eq
+         (WellFounded.mk_wf_ord (WellFounded.ord_transitive_closure_type x) 
+            (WellFounded.ord_R x) a Ha)
+         (WellFounded.mk_wf_ord (WellFounded.ord_transitive_closure_type x) 
+            (WellFounded.ord_R x) b Hb) ->
+       Defs.ord_eq (WellFounded.ord_transitive_closure_ord x a)
+         (WellFounded.ord_transitive_closure_ord x b)
+```
+Lean:
+```
+tc_collapse_injective : ∀ (x : Ordinal) (a : x.ordTransitiveClosureType) (ha : Acc x.ordR a)
+  (b : x.ordTransitiveClosureType) (hb : Acc x.ordR b),
+  (mkWfOrd x.ordR a ha).ExtEq (mkWfOrd x.ordR b hb) → x.ordTransitiveClosureOrd a ≈ x.ordTransitiveClosureOrd b
+```
+
+### `tc_collapse_in_iff`
+
+Rocq:
+```
+WellFounded.tc_collapse_in_iff
+     : forall (x : Defs.Ord) (a : WellFounded.ord_transitive_closure_type x)
+         (Ha : Acc (WellFounded.ord_R x) a) (b : WellFounded.ord_transitive_closure_type x)
+         (Hb : Acc (WellFounded.ord_R x) b),
+       WellFounded.ext_in
+         (WellFounded.mk_wf_ord (WellFounded.ord_transitive_closure_type x) 
+            (WellFounded.ord_R x) b Hb)
+         (WellFounded.mk_wf_ord (WellFounded.ord_transitive_closure_type x) 
+            (WellFounded.ord_R x) a Ha) <->
+       WellFounded.ord_R x b a
+```
+Lean:
+```
+tc_collapse_in_iff : ∀ (x : Ordinal) (a : x.ordTransitiveClosureType) (ha : Acc x.ordR a)
+  (b : x.ordTransitiveClosureType) (hb : Acc x.ordR b), (mkWfOrd x.ordR b hb).ExtIn (mkWfOrd x.ordR a ha) ↔ x.ordR b a
 ```
 
 ### `vn_collapse_czf_ordinal`
@@ -2325,6 +2429,74 @@ Lean:
 ```
 @list_ext_is_tree_selection : ∀ {A : Type u_1} {R : A → A → Prop} (HwfR : WellFounded R),
   wfOrd (ListExt R) ⋯ ≈ (wfOrd R HwfR).treeSelection
+```
+
+## Plump
+
+### `plump_rep_spec`
+
+Rocq:
+```
+Plump.plump_rep_spec
+     : forall P : Defs.Ord -> Prop,
+       (forall x y : Defs.Ord, Defs.ord_le x y -> P y -> P x) ->
+       forall β : Defs.Ord,
+       (forall w : Defs.Ord, P w -> Defs.ord_lt w β) ->
+       forall w : Defs.Ord, Defs.ord_lt w (Plump.plump_rep P β) <-> P w
+```
+Lean:
+```
+plump_rep_spec : ∀ (P : Ordinal → Prop),
+  (∀ (x y : Ordinal), x ≤ y → P y → P x) →
+    ∀ {β : Ordinal}, (∀ (w : Ordinal), P w → w < β) → ∀ (w : Ordinal), w < plumpRep P β ↔ P w
+```
+
+### `plump_ordinal`
+
+Rocq:
+```
+Plump.plump_ordinal
+     : forall P : Defs.Ord -> Prop,
+       (forall x y : Defs.Ord, Defs.ord_le x y -> P y -> P x) ->
+       forall β α : Defs.Ord,
+       (forall w : Defs.Ord, P w -> Defs.ord_lt w β) ->
+       Defs.ord_lt β α ->
+       exists y : Defs.Ord, Defs.ord_lt y α /\ (forall w : Defs.Ord, Defs.ord_lt w y <-> P w)
+```
+Lean:
+```
+plump_ordinal : ∀ (P : Ordinal → Prop),
+  (∀ (x y : Ordinal), x ≤ y → P y → P x) →
+    ∀ (β α : Ordinal), (∀ (w : Ordinal), P w → w < β) → β < α → ∃ y, y < α ∧ ∀ (w : Ordinal), w < y ↔ P w
+```
+
+### `hsub_realized_iff_EM`
+
+Rocq:
+```
+Plump.hsub_realized_iff_EM
+     : (forall (x : Defs.Ord) (V : Plump.hsub x),
+        Defs.ord_lt (Plump.hev x V) x ->
+        exists k : WellFounded.ord_transitive_closure_type x,
+          Defs.ord_eq (WellFounded.ord_transitive_closure_ord x k) (Plump.hev x V)) <->
+       ClassicalFacts.excluded_middle
+```
+Lean:
+```
+hsub_realized_iff_EM : (∀ (x : Ordinal) (V : x.hsub), x.hev V < x → ∃ k, x.ordTransitiveClosureOrd k ≈ x.hev V) ↔
+  ExcludedMiddle
+```
+
+### `th_below`
+
+Rocq:
+```
+Plump.th_below
+     : forall x : Defs.Ord, Plump.Th x (Plump.below x)
+```
+Lean:
+```
+th_below : ∀ (x : Ordinal), x.Th x.belowSet
 ```
 
 ## NatProdRelWF

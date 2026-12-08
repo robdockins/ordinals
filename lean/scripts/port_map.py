@@ -46,6 +46,7 @@ MODULES = {
     "Classical": "Classical.lean",
     "Reflection": "Reflection.lean",
     "WellFounded": "WellFounded.lean",
+    "Plump": "Plump.lean",
     "NatProdRelWF": "NatProdRelWF.lean",
     "NatProdRel": "NatProdRel.lean",
     "Examples": "Examples.lean",
