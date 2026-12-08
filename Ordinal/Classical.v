@@ -320,6 +320,13 @@ Proof.
   intros; auto.
 Qed.
 
+(** Totality of the order on ordinals is equivalent to excluded middle. *)
+Theorem order_total_iff_EM :
+  (forall x y, x <= y \/ y < x) <-> excluded_middle.
+Proof.
+  split; [ apply order_total_EM | intros EM x y; exact (order_total EM x y) ].
+Qed.
+
 Theorem order_splits_EM:
   (forall (x y:Ord), x ≤ y <-> (x < y \/ x ≈ y)) ->
   excluded_middle.
