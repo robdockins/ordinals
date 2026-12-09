@@ -1972,335 +1972,6 @@ Lean:
 simulates_round_trip2 : ∀ (A : Type u_1) (R : A → A → Prop) (HR : WellFounded R), Simulates (wfOrd R HR).ordR R
 ```
 
-### `vn_collapse_ext_reflects`
-
-Rocq:
-```
-WellFounded.vn_collapse_ext_reflects
-     : forall x y : Defs.Ord,
-       WellFounded.ext_eq (WellFounded.vn_collapse x) (WellFounded.vn_collapse y) ->
-       Defs.ord_eq x y
-```
-Lean:
-```
-@vn_collapse_ext_reflects : ∀ {x y : Ordinal}, x.vnCollapse ≐ y.vnCollapse → x ≈ y
-```
-
-### `vn_collapse_ext_EM`
-
-Rocq:
-```
-WellFounded.vn_collapse_ext_EM
-     : (forall x y : Defs.Ord,
-        Defs.ord_eq x y ->
-        WellFounded.ext_eq (WellFounded.vn_collapse x) (WellFounded.vn_collapse y)) ->
-       ClassicalFacts.excluded_middle
-```
-Lean:
-```
-vn_collapse_ext_EM : (∀ (x y : Ordinal), x ≈ y → x.vnCollapse ≐ y.vnCollapse) → ExcludedMiddle
-```
-
-### `vn_collapse_ext_classical`
-
-Rocq:
-```
-WellFounded.vn_collapse_ext_classical
-     : ClassicalFacts.excluded_middle ->
-       forall x y : Defs.Ord,
-       Defs.ord_eq x y ->
-       WellFounded.ext_eq (WellFounded.vn_collapse x) (WellFounded.vn_collapse y)
-```
-Lean:
-```
-vn_collapse_ext_classical : ExcludedMiddle → ∀ {x y : Ordinal}, x ≈ y → x.vnCollapse ≐ y.vnCollapse
-```
-
-### `tc_realizes_EM`
-
-Rocq:
-```
-WellFounded.tc_realizes_EM
-     : (forall x z : Defs.Ord,
-        Defs.ord_lt z x ->
-        exists k : WellFounded.ord_transitive_closure_type x,
-          Defs.ord_eq (WellFounded.ord_transitive_closure_ord x k) z) ->
-       ClassicalFacts.excluded_middle
-```
-Lean:
-```
-tc_realizes_EM : (∀ (x z : Ordinal), z < x → ∃ k, x.ordTransitiveClosureOrd k ≈ z) → ExcludedMiddle
-```
-
-### `tc_realizes_iff_EM`
-
-Rocq:
-```
-WellFounded.tc_realizes_iff_EM
-     : (forall x z : Defs.Ord,
-        Defs.ord_lt z x ->
-        exists k : WellFounded.ord_transitive_closure_type x,
-          Defs.ord_eq (WellFounded.ord_transitive_closure_ord x k) z) <->
-       ClassicalFacts.excluded_middle
-```
-Lean:
-```
-tc_realizes_iff_EM : (∀ (x z : Ordinal), z < x → ∃ k, x.ordTransitiveClosureOrd k ≈ z) ↔ ExcludedMiddle
-```
-
-### `vn_collapse_ext_iff_EM`
-
-Rocq:
-```
-WellFounded.vn_collapse_ext_iff_EM
-     : (forall x y : Defs.Ord,
-        Defs.ord_eq x y ->
-        WellFounded.ext_eq (WellFounded.vn_collapse x) (WellFounded.vn_collapse y)) <->
-       ClassicalFacts.excluded_middle
-```
-Lean:
-```
-vn_collapse_ext_iff_EM : (∀ (x y : Ordinal), x ≈ y → x.vnCollapse ≐ y.vnCollapse) ↔ ExcludedMiddle
-```
-
-### `wf_ord_bisimilar`
-
-Rocq:
-```
-@WellFounded.wf_ord_bisimilar
-     : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HR : well_founded R)
-         (HS : well_founded S),
-       WellFounded.ext_eq (WellFounded.wf_ord R HR) (WellFounded.wf_ord S HS) <->
-       WellFounded.bisimilar R S
-```
-Lean:
-```
-@wf_ord_bisimilar : ∀ {A B : Type u_1} {R : A → A → Prop} {S : B → B → Prop} (HR : WellFounded R) (HS : WellFounded S),
-  wfOrd R HR ≐ wfOrd S HS ↔ Bisimilar R S
-```
-
-### `vn_collapse_bisimilar`
-
-Rocq:
-```
-WellFounded.vn_collapse_bisimilar
-     : forall x y : Defs.Ord,
-       WellFounded.ext_eq (WellFounded.vn_collapse x) (WellFounded.vn_collapse y) <->
-       WellFounded.bisimilar (WellFounded.ord_R x) (WellFounded.ord_R y)
-```
-Lean:
-```
-vn_collapse_bisimilar : ∀ (x y : Ordinal), x.vnCollapse ≐ y.vnCollapse ↔ Bisimilar x.ordR y.ordR
-```
-
-### `ord_R_bisimilar_iff_EM`
-
-Rocq:
-```
-WellFounded.ord_R_bisimilar_iff_EM
-     : (forall x y : Defs.Ord,
-        Defs.ord_eq x y -> WellFounded.bisimilar (WellFounded.ord_R x) (WellFounded.ord_R y)) <->
-       ClassicalFacts.excluded_middle
-```
-Lean:
-```
-ord_R_bisimilar_iff_EM : (∀ (x y : Ordinal), x ≈ y → Bisimilar x.ordR y.ordR) ↔ ExcludedMiddle
-```
-
-### `two_vn_two_ord_R_bisimilar`
-
-Rocq:
-```
-WellFounded.two_vn_two_ord_R_bisimilar
-     : WellFounded.bisimilar
-         (WellFounded.ord_R (Operators.succOrd (Operators.succOrd Operators.zeroOrd)))
-         (WellFounded.ord_R WellFounded.vn_two)
-```
-Lean:
-```
-two_vn_two_ord_R_bisimilar : Bisimilar (ordR 2) vnTwo.ordR
-```
-
-### `ord_R_bisimilar_not_ext_eq`
-
-Rocq:
-```
-WellFounded.ord_R_bisimilar_not_ext_eq
-     : exists x y : Defs.Ord,
-         WellFounded.bisimilar (WellFounded.ord_R x) (WellFounded.ord_R y) /\
-         ~ WellFounded.ext_eq x y
-```
-Lean:
-```
-ord_R_bisimilar_not_ext_eq : ∃ x y, Bisimilar x.ordR y.ordR ∧ ¬x ≐ y
-```
-
-### `wf_ord_elt_pbisimilar`
-
-Rocq:
-```
-@WellFounded.wf_ord_elt_pbisimilar
-     : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HR : well_founded R)
-         (HS : well_founded S) (a0 : A) (b0 : B),
-       WellFounded.ext_eq (WellFounded.wf_ord_elt A R HR a0) (WellFounded.wf_ord_elt B S HS b0) <->
-       WellFounded.pbisimilar R S a0 b0
-```
-Lean:
-```
-@wf_ord_elt_pbisimilar : ∀ {A B : Type u_1} {R : A → A → Prop} {S : B → B → Prop} (HR : WellFounded R)
-  (HS : WellFounded S) (a₀ : A) (b₀ : B), wfOrdElt R HR a₀ ≐ wfOrdElt S HS b₀ ↔ PBisimilar R S a₀ b₀
-```
-
-### `ext_eq_pbisimilar`
-
-Rocq:
-```
-WellFounded.ext_eq_pbisimilar
-     : forall x y : Defs.Ord,
-       WellFounded.ext_eq x y <->
-       WellFounded.pbisimilar (WellFounded.tree_child x) (WellFounded.tree_child y)
-         (WellFounded.tree_root x) (WellFounded.tree_root y)
-```
-Lean:
-```
-ext_eq_pbisimilar : ∀ (x y : Ordinal), x ≐ y ↔ PBisimilar x.TreeChild y.TreeChild x.treeRoot y.treeRoot
-```
-
-### `two_vn_two_not_pbisimilar`
-
-Rocq:
-```
-WellFounded.two_vn_two_not_pbisimilar
-     : ~
-       WellFounded.pbisimilar
-         (WellFounded.tree_child (Operators.succOrd (Operators.succOrd Operators.zeroOrd)))
-         (WellFounded.tree_child WellFounded.vn_two)
-         (WellFounded.tree_root (Operators.succOrd (Operators.succOrd Operators.zeroOrd)))
-         (WellFounded.tree_root WellFounded.vn_two)
-```
-Lean:
-```
-two_vn_two_not_pbisimilar : ¬PBisimilar (TreeChild 2) vnTwo.TreeChild (treeRoot 2) vnTwo.treeRoot
-```
-
-### `wf_ord_czf_ordinal`
-
-Rocq:
-```
-WellFounded.wf_ord_czf_ordinal
-     : forall (A : Type) (R : A -> A -> Prop) (Hwf : well_founded R),
-       (forall a b c : A, R a b -> R b c -> R a c) ->
-       WellFounded.czf_ordinal (WellFounded.wf_ord R Hwf)
-```
-Lean:
-```
-@wf_ord_czf_ordinal : ∀ {A : Type u_1} {R : A → A → Prop} (hwf : WellFounded R),
-  (∀ (a b c : A), R a b → R b c → R a c) → (wfOrd R hwf).CzfOrdinal
-```
-
-### `tc_collapse_injective`
-
-Rocq:
-```
-WellFounded.tc_collapse_injective
-     : forall (x : Defs.Ord) (a : WellFounded.ord_transitive_closure_type x)
-         (Ha : Acc (WellFounded.ord_R x) a) (b : WellFounded.ord_transitive_closure_type x)
-         (Hb : Acc (WellFounded.ord_R x) b),
-       WellFounded.ext_eq
-         (WellFounded.mk_wf_ord (WellFounded.ord_transitive_closure_type x) 
-            (WellFounded.ord_R x) a Ha)
-         (WellFounded.mk_wf_ord (WellFounded.ord_transitive_closure_type x) 
-            (WellFounded.ord_R x) b Hb) ->
-       Defs.ord_eq (WellFounded.ord_transitive_closure_ord x a)
-         (WellFounded.ord_transitive_closure_ord x b)
-```
-Lean:
-```
-tc_collapse_injective : ∀ (x : Ordinal) (a : x.ordTransitiveClosureType) (ha : Acc x.ordR a)
-  (b : x.ordTransitiveClosureType) (hb : Acc x.ordR b),
-  mkWfOrd x.ordR a ha ≐ mkWfOrd x.ordR b hb → x.ordTransitiveClosureOrd a ≈ x.ordTransitiveClosureOrd b
-```
-
-### `tc_collapse_in_iff`
-
-Rocq:
-```
-WellFounded.tc_collapse_in_iff
-     : forall (x : Defs.Ord) (a : WellFounded.ord_transitive_closure_type x)
-         (Ha : Acc (WellFounded.ord_R x) a) (b : WellFounded.ord_transitive_closure_type x)
-         (Hb : Acc (WellFounded.ord_R x) b),
-       WellFounded.ext_in
-         (WellFounded.mk_wf_ord (WellFounded.ord_transitive_closure_type x) 
-            (WellFounded.ord_R x) b Hb)
-         (WellFounded.mk_wf_ord (WellFounded.ord_transitive_closure_type x) 
-            (WellFounded.ord_R x) a Ha) <->
-       WellFounded.ord_R x b a
-```
-Lean:
-```
-tc_collapse_in_iff : ∀ (x : Ordinal) (a : x.ordTransitiveClosureType) (ha : Acc x.ordR a)
-  (b : x.ordTransitiveClosureType) (hb : Acc x.ordR b), mkWfOrd x.ordR b hb ∈ mkWfOrd x.ordR a ha ↔ x.ordR b a
-```
-
-### `vn_collapse_czf_ordinal`
-
-Rocq:
-```
-WellFounded.vn_collapse_czf_ordinal
-     : forall x : Defs.Ord, WellFounded.czf_ordinal (WellFounded.vn_collapse x)
-```
-Lean:
-```
-vn_collapse_czf_ordinal : ∀ (x : Ordinal), x.vnCollapse.CzfOrdinal
-```
-
-### `vn_collapse_czf_fixed`
-
-Rocq:
-```
-WellFounded.vn_collapse_czf_fixed
-     : ClassicalFacts.excluded_middle ->
-       forall z : Defs.Ord,
-       WellFounded.czf_ordinal z -> WellFounded.ext_eq (WellFounded.vn_collapse z) z
-```
-Lean:
-```
-vn_collapse_czf_fixed : ExcludedMiddle → ∀ (z : Ordinal), z.CzfOrdinal → z.vnCollapse ≐ z
-```
-
-### `vn_collapse_quotient_classical`
-
-Rocq:
-```
-WellFounded.vn_collapse_quotient_classical
-     : ClassicalFacts.excluded_middle ->
-       (forall x y : Defs.Ord,
-        Defs.ord_eq x y <->
-        WellFounded.ext_eq (WellFounded.vn_collapse x) (WellFounded.vn_collapse y)) /\
-       (forall z : Defs.Ord,
-        WellFounded.czf_ordinal z <->
-        (exists x : Defs.Ord, WellFounded.ext_eq z (WellFounded.vn_collapse x)))
-```
-Lean:
-```
-vn_collapse_quotient_classical : ExcludedMiddle →
-  (∀ (x y : Ordinal), x ≈ y ↔ x.vnCollapse ≐ y.vnCollapse) ∧ ∀ (z : Ordinal), z.CzfOrdinal ↔ ∃ x, z ≐ x.vnCollapse
-```
-
-### `vn_collapse_czf_fixed_EM`
-
-Rocq:
-```
-WellFounded.vn_collapse_czf_fixed_EM
-     : (forall z : Defs.Ord,
-        WellFounded.czf_ordinal z -> WellFounded.ext_eq (WellFounded.vn_collapse z) z) ->
-       ClassicalFacts.excluded_middle
-```
-Lean:
-```
-vn_collapse_czf_fixed_EM : (∀ (z : Ordinal), z.CzfOrdinal → z.vnCollapse ≐ z) → ExcludedMiddle
-```
-
 ### `ord_transitive_closure_complete`
 
 Rocq:
@@ -2548,6 +2219,326 @@ Lean:
 ```
 @list_ext_is_tree_selection : ∀ {A : Type u_1} {R : A → A → Prop} (HwfR : WellFounded R),
   wfOrd (ListExt R) ⋯ ≈ (wfOrd R HwfR).treeSelection
+```
+
+## Aczel
+
+### `vn_collapse_ext_reflects`
+
+Rocq:
+```
+Aczel.vn_collapse_ext_reflects
+     : forall x y : Defs.Ord,
+       Aczel.ext_eq (WellFounded.vn_collapse x) (WellFounded.vn_collapse y) -> Defs.ord_eq x y
+```
+Lean:
+```
+@vn_collapse_ext_reflects : ∀ {x y : Ordinal}, x.vnCollapse ≐ y.vnCollapse → x ≈ y
+```
+
+### `vn_collapse_ext_EM`
+
+Rocq:
+```
+Aczel.vn_collapse_ext_EM
+     : (forall x y : Defs.Ord,
+        Defs.ord_eq x y -> Aczel.ext_eq (WellFounded.vn_collapse x) (WellFounded.vn_collapse y)) ->
+       ClassicalFacts.excluded_middle
+```
+Lean:
+```
+vn_collapse_ext_EM : (∀ (x y : Ordinal), x ≈ y → x.vnCollapse ≐ y.vnCollapse) → ExcludedMiddle
+```
+
+### `wf_ord_czf_ordinal`
+
+Rocq:
+```
+Aczel.wf_ord_czf_ordinal
+     : forall (A : Type) (R : A -> A -> Prop) (Hwf : well_founded R),
+       (forall a b c : A, R a b -> R b c -> R a c) -> Aczel.czf_ordinal (WellFounded.wf_ord R Hwf)
+```
+Lean:
+```
+@wf_ord_czf_ordinal : ∀ {A : Type u_1} {R : A → A → Prop} (hwf : WellFounded R),
+  (∀ (a b c : A), R a b → R b c → R a c) → (wfOrd R hwf).CzfOrdinal
+```
+
+### `vn_collapse_czf_ordinal`
+
+Rocq:
+```
+Aczel.vn_collapse_czf_ordinal
+     : forall x : Defs.Ord, Aczel.czf_ordinal (WellFounded.vn_collapse x)
+```
+Lean:
+```
+vn_collapse_czf_ordinal : ∀ (x : Ordinal), x.vnCollapse.CzfOrdinal
+```
+
+### `vn_collapse_ext_classical`
+
+Rocq:
+```
+Aczel.vn_collapse_ext_classical
+     : ClassicalFacts.excluded_middle ->
+       forall x y : Defs.Ord,
+       Defs.ord_eq x y -> Aczel.ext_eq (WellFounded.vn_collapse x) (WellFounded.vn_collapse y)
+```
+Lean:
+```
+vn_collapse_ext_classical : ExcludedMiddle → ∀ {x y : Ordinal}, x ≈ y → x.vnCollapse ≐ y.vnCollapse
+```
+
+### `tc_realizes_EM`
+
+Rocq:
+```
+Aczel.tc_realizes_EM
+     : (forall x z : Defs.Ord,
+        Defs.ord_lt z x ->
+        exists k : WellFounded.ord_transitive_closure_type x,
+          Defs.ord_eq (WellFounded.ord_transitive_closure_ord x k) z) ->
+       ClassicalFacts.excluded_middle
+```
+Lean:
+```
+tc_realizes_EM : (∀ (x z : Ordinal), z < x → ∃ k, x.ordTransitiveClosureOrd k ≈ z) → ExcludedMiddle
+```
+
+### `tc_realizes_iff_EM`
+
+Rocq:
+```
+Aczel.tc_realizes_iff_EM
+     : (forall x z : Defs.Ord,
+        Defs.ord_lt z x ->
+        exists k : WellFounded.ord_transitive_closure_type x,
+          Defs.ord_eq (WellFounded.ord_transitive_closure_ord x k) z) <->
+       ClassicalFacts.excluded_middle
+```
+Lean:
+```
+tc_realizes_iff_EM : (∀ (x z : Ordinal), z < x → ∃ k, x.ordTransitiveClosureOrd k ≈ z) ↔ ExcludedMiddle
+```
+
+### `vn_collapse_ext_iff_EM`
+
+Rocq:
+```
+Aczel.vn_collapse_ext_iff_EM
+     : (forall x y : Defs.Ord,
+        Defs.ord_eq x y -> Aczel.ext_eq (WellFounded.vn_collapse x) (WellFounded.vn_collapse y)) <->
+       ClassicalFacts.excluded_middle
+```
+Lean:
+```
+vn_collapse_ext_iff_EM : (∀ (x y : Ordinal), x ≈ y → x.vnCollapse ≐ y.vnCollapse) ↔ ExcludedMiddle
+```
+
+### `vn_collapse_czf_fixed`
+
+Rocq:
+```
+Aczel.vn_collapse_czf_fixed
+     : ClassicalFacts.excluded_middle ->
+       forall z : Defs.Ord, Aczel.czf_ordinal z -> Aczel.ext_eq (WellFounded.vn_collapse z) z
+```
+Lean:
+```
+vn_collapse_czf_fixed : ExcludedMiddle → ∀ (z : Ordinal), z.CzfOrdinal → z.vnCollapse ≐ z
+```
+
+### `vn_collapse_quotient_classical`
+
+Rocq:
+```
+Aczel.vn_collapse_quotient_classical
+     : ClassicalFacts.excluded_middle ->
+       (forall x y : Defs.Ord,
+        Defs.ord_eq x y <-> Aczel.ext_eq (WellFounded.vn_collapse x) (WellFounded.vn_collapse y)) /\
+       (forall z : Defs.Ord,
+        Aczel.czf_ordinal z <-> (exists x : Defs.Ord, Aczel.ext_eq z (WellFounded.vn_collapse x)))
+```
+Lean:
+```
+vn_collapse_quotient_classical : ExcludedMiddle →
+  (∀ (x y : Ordinal), x ≈ y ↔ x.vnCollapse ≐ y.vnCollapse) ∧ ∀ (z : Ordinal), z.CzfOrdinal ↔ ∃ x, z ≐ x.vnCollapse
+```
+
+### `vn_collapse_czf_fixed_EM`
+
+Rocq:
+```
+Aczel.vn_collapse_czf_fixed_EM
+     : (forall z : Defs.Ord, Aczel.czf_ordinal z -> Aczel.ext_eq (WellFounded.vn_collapse z) z) ->
+       ClassicalFacts.excluded_middle
+```
+Lean:
+```
+vn_collapse_czf_fixed_EM : (∀ (z : Ordinal), z.CzfOrdinal → z.vnCollapse ≐ z) → ExcludedMiddle
+```
+
+### `tc_collapse_injective`
+
+Rocq:
+```
+Aczel.tc_collapse_injective
+     : forall (x : Defs.Ord) (a : WellFounded.ord_transitive_closure_type x)
+         (Ha : Acc (WellFounded.ord_R x) a) (b : WellFounded.ord_transitive_closure_type x)
+         (Hb : Acc (WellFounded.ord_R x) b),
+       Aczel.ext_eq
+         (WellFounded.mk_wf_ord (WellFounded.ord_transitive_closure_type x) 
+            (WellFounded.ord_R x) a Ha)
+         (WellFounded.mk_wf_ord (WellFounded.ord_transitive_closure_type x) 
+            (WellFounded.ord_R x) b Hb) ->
+       Defs.ord_eq (WellFounded.ord_transitive_closure_ord x a)
+         (WellFounded.ord_transitive_closure_ord x b)
+```
+Lean:
+```
+tc_collapse_injective : ∀ (x : Ordinal) (a : x.ordTransitiveClosureType) (ha : Acc x.ordR a)
+  (b : x.ordTransitiveClosureType) (hb : Acc x.ordR b),
+  mkWfOrd x.ordR a ha ≐ mkWfOrd x.ordR b hb → x.ordTransitiveClosureOrd a ≈ x.ordTransitiveClosureOrd b
+```
+
+### `tc_collapse_in_iff`
+
+Rocq:
+```
+Aczel.tc_collapse_in_iff
+     : forall (x : Defs.Ord) (a : WellFounded.ord_transitive_closure_type x)
+         (Ha : Acc (WellFounded.ord_R x) a) (b : WellFounded.ord_transitive_closure_type x)
+         (Hb : Acc (WellFounded.ord_R x) b),
+       Aczel.ext_in
+         (WellFounded.mk_wf_ord (WellFounded.ord_transitive_closure_type x) 
+            (WellFounded.ord_R x) b Hb)
+         (WellFounded.mk_wf_ord (WellFounded.ord_transitive_closure_type x) 
+            (WellFounded.ord_R x) a Ha) <->
+       WellFounded.ord_R x b a
+```
+Lean:
+```
+tc_collapse_in_iff : ∀ (x : Ordinal) (a : x.ordTransitiveClosureType) (ha : Acc x.ordR a)
+  (b : x.ordTransitiveClosureType) (hb : Acc x.ordR b), mkWfOrd x.ordR b hb ∈ mkWfOrd x.ordR a ha ↔ x.ordR b a
+```
+
+### `wf_ord_bisimilar`
+
+Rocq:
+```
+@Aczel.wf_ord_bisimilar
+     : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HR : well_founded R)
+         (HS : well_founded S),
+       Aczel.ext_eq (WellFounded.wf_ord R HR) (WellFounded.wf_ord S HS) <-> Aczel.bisimilar R S
+```
+Lean:
+```
+@wf_ord_bisimilar : ∀ {A B : Type u_1} {R : A → A → Prop} {S : B → B → Prop} (HR : WellFounded R) (HS : WellFounded S),
+  wfOrd R HR ≐ wfOrd S HS ↔ Bisimilar R S
+```
+
+### `vn_collapse_bisimilar`
+
+Rocq:
+```
+Aczel.vn_collapse_bisimilar
+     : forall x y : Defs.Ord,
+       Aczel.ext_eq (WellFounded.vn_collapse x) (WellFounded.vn_collapse y) <->
+       Aczel.bisimilar (WellFounded.ord_R x) (WellFounded.ord_R y)
+```
+Lean:
+```
+vn_collapse_bisimilar : ∀ (x y : Ordinal), x.vnCollapse ≐ y.vnCollapse ↔ Bisimilar x.ordR y.ordR
+```
+
+### `ord_R_bisimilar_iff_EM`
+
+Rocq:
+```
+Aczel.ord_R_bisimilar_iff_EM
+     : (forall x y : Defs.Ord,
+        Defs.ord_eq x y -> Aczel.bisimilar (WellFounded.ord_R x) (WellFounded.ord_R y)) <->
+       ClassicalFacts.excluded_middle
+```
+Lean:
+```
+ord_R_bisimilar_iff_EM : (∀ (x y : Ordinal), x ≈ y → Bisimilar x.ordR y.ordR) ↔ ExcludedMiddle
+```
+
+### `two_vn_two_ord_R_bisimilar`
+
+Rocq:
+```
+Aczel.two_vn_two_ord_R_bisimilar
+     : Aczel.bisimilar
+         (WellFounded.ord_R (Operators.succOrd (Operators.succOrd Operators.zeroOrd)))
+         (WellFounded.ord_R Aczel.vn_two)
+```
+Lean:
+```
+two_vn_two_ord_R_bisimilar : Bisimilar (ordR 2) vnTwo.ordR
+```
+
+### `ord_R_bisimilar_not_ext_eq`
+
+Rocq:
+```
+Aczel.ord_R_bisimilar_not_ext_eq
+     : exists x y : Defs.Ord,
+         Aczel.bisimilar (WellFounded.ord_R x) (WellFounded.ord_R y) /\ ~ Aczel.ext_eq x y
+```
+Lean:
+```
+ord_R_bisimilar_not_ext_eq : ∃ x y, Bisimilar x.ordR y.ordR ∧ ¬x ≐ y
+```
+
+### `wf_ord_elt_pbisimilar`
+
+Rocq:
+```
+@Aczel.wf_ord_elt_pbisimilar
+     : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HR : well_founded R)
+         (HS : well_founded S) (a0 : A) (b0 : B),
+       Aczel.ext_eq (WellFounded.wf_ord_elt A R HR a0) (WellFounded.wf_ord_elt B S HS b0) <->
+       Aczel.pbisimilar R S a0 b0
+```
+Lean:
+```
+@wf_ord_elt_pbisimilar : ∀ {A B : Type u_1} {R : A → A → Prop} {S : B → B → Prop} (HR : WellFounded R)
+  (HS : WellFounded S) (a₀ : A) (b₀ : B), wfOrdElt R HR a₀ ≐ wfOrdElt S HS b₀ ↔ PBisimilar R S a₀ b₀
+```
+
+### `ext_eq_pbisimilar`
+
+Rocq:
+```
+Aczel.ext_eq_pbisimilar
+     : forall x y : Defs.Ord,
+       Aczel.ext_eq x y <->
+       Aczel.pbisimilar (Aczel.tree_child x) (Aczel.tree_child y) (Aczel.tree_root x)
+         (Aczel.tree_root y)
+```
+Lean:
+```
+ext_eq_pbisimilar : ∀ (x y : Ordinal), x ≐ y ↔ PBisimilar x.TreeChild y.TreeChild x.treeRoot y.treeRoot
+```
+
+### `two_vn_two_not_pbisimilar`
+
+Rocq:
+```
+Aczel.two_vn_two_not_pbisimilar
+     : ~
+       Aczel.pbisimilar
+         (Aczel.tree_child (Operators.succOrd (Operators.succOrd Operators.zeroOrd)))
+         (Aczel.tree_child Aczel.vn_two)
+         (Aczel.tree_root (Operators.succOrd (Operators.succOrd Operators.zeroOrd)))
+         (Aczel.tree_root Aczel.vn_two)
+```
+Lean:
+```
+two_vn_two_not_pbisimilar : ¬PBisimilar (TreeChild 2) vnTwo.TreeChild (treeRoot 2) vnTwo.treeRoot
 ```
 
 ## Plump

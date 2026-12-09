@@ -55,6 +55,6 @@ Notation.BachmannCollapse,Klt_mono,ConstructiveOrdinals.BachmannNotation.Klt_mon
 Analysis.HowardLowerKit,typing_roapp,ConstructiveOrdinals.SystemTO.typing_roapp,merged,same lemma as Analysis.SystemTO.typing_roapp (Lean version is for any context)
 Plump,ThF_cong,,merged,only needed in Rocq to avoid functional extensionality; Lean uses WellFounded.fix_eq
 Plump,Th_irrel,,merged,only needed in Rocq; Lean proof irrelevance and WellFounded.fix_eq make Th independent of the accessibility proof
-WellFounded,N,,merged,section-local abbreviation (Let) for ordTransitiveClosureType x; written out in Lean
-WellFounded,tc,,merged,section-local abbreviation (Let) for ordTransitiveClosureOrd x; written out in Lean
-WellFounded,eqv,,merged,section-local abbreviation (Let); the equivalence is passed explicitly in Lean
+Aczel,N,,merged,section-local abbreviation (Let) for ordTransitiveClosureType x; written out in Lean
+Aczel,tc,,merged,section-local abbreviation (Let) for ordTransitiveClosureOrd x; written out in Lean
+Aczel,eqv,,merged,section-local abbreviation (Let); the equivalence is passed explicitly in Lean

@@ -3,6 +3,7 @@ From Stdlib Require Import ClassicalFacts.
 From Ordinal Require Import Defs.
 From Ordinal Require Import Operators.
 From Ordinal Require Import WellFounded.
+From Ordinal Require Import Aczel.
 
 Open Scope ord_scope.
 

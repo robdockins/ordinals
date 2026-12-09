@@ -82,6 +82,7 @@ repository root) and `coqc` on the path. CI
 | `NaturalProduct.v` | `NaturalProduct.lean` | done |
 | `NaturalExp.v` | `NaturalExp.lean` | done |
 | `WellFounded.v` | `WellFounded.lean` | done |
+| `Aczel.v` | `Aczel.lean` | done |
 | `Plump.v` | `Plump.lean` | done |
 | `NatProdRelWF.v` | `NatProdRelWF.lean` | done |
 | `NatProdRel.v` | `NatProdRel.lean` | done |

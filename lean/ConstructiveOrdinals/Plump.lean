@@ -1,5 +1,6 @@
 import ConstructiveOrdinals.Defs
 import ConstructiveOrdinals.WellFounded
+import ConstructiveOrdinals.Aczel
 
 /-!
 # Plumpness: lower subsets of ordinals are representable
