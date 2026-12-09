@@ -1983,7 +1983,7 @@ WellFounded.vn_collapse_ext_reflects
 ```
 Lean:
 ```
-@vn_collapse_ext_reflects : ∀ {x y : Ordinal}, x.vnCollapse.ExtEq y.vnCollapse → x ≈ y
+@vn_collapse_ext_reflects : ∀ {x y : Ordinal}, x.vnCollapse ≐ y.vnCollapse → x ≈ y
 ```
 
 ### `vn_collapse_ext_EM`
@@ -1998,7 +1998,7 @@ WellFounded.vn_collapse_ext_EM
 ```
 Lean:
 ```
-vn_collapse_ext_EM : (∀ (x y : Ordinal), x ≈ y → x.vnCollapse.ExtEq y.vnCollapse) → ExcludedMiddle
+vn_collapse_ext_EM : (∀ (x y : Ordinal), x ≈ y → x.vnCollapse ≐ y.vnCollapse) → ExcludedMiddle
 ```
 
 ### `vn_collapse_ext_classical`
@@ -2013,7 +2013,7 @@ WellFounded.vn_collapse_ext_classical
 ```
 Lean:
 ```
-vn_collapse_ext_classical : ExcludedMiddle → ∀ {x y : Ordinal}, x ≈ y → x.vnCollapse.ExtEq y.vnCollapse
+vn_collapse_ext_classical : ExcludedMiddle → ∀ {x y : Ordinal}, x ≈ y → x.vnCollapse ≐ y.vnCollapse
 ```
 
 ### `tc_realizes_EM`
@@ -2060,7 +2060,7 @@ WellFounded.vn_collapse_ext_iff_EM
 ```
 Lean:
 ```
-vn_collapse_ext_iff_EM : (∀ (x y : Ordinal), x ≈ y → x.vnCollapse.ExtEq y.vnCollapse) ↔ ExcludedMiddle
+vn_collapse_ext_iff_EM : (∀ (x y : Ordinal), x ≈ y → x.vnCollapse ≐ y.vnCollapse) ↔ ExcludedMiddle
 ```
 
 ### `wf_ord_czf_ordinal`
@@ -2098,7 +2098,7 @@ Lean:
 ```
 tc_collapse_injective : ∀ (x : Ordinal) (a : x.ordTransitiveClosureType) (ha : Acc x.ordR a)
   (b : x.ordTransitiveClosureType) (hb : Acc x.ordR b),
-  (mkWfOrd x.ordR a ha).ExtEq (mkWfOrd x.ordR b hb) → x.ordTransitiveClosureOrd a ≈ x.ordTransitiveClosureOrd b
+  mkWfOrd x.ordR a ha ≐ mkWfOrd x.ordR b hb → x.ordTransitiveClosureOrd a ≈ x.ordTransitiveClosureOrd b
 ```
 
 ### `tc_collapse_in_iff`
@@ -2145,7 +2145,7 @@ WellFounded.vn_collapse_czf_fixed
 ```
 Lean:
 ```
-vn_collapse_czf_fixed : ExcludedMiddle → ∀ (z : Ordinal), z.CzfOrdinal → z.vnCollapse.ExtEq z
+vn_collapse_czf_fixed : ExcludedMiddle → ∀ (z : Ordinal), z.CzfOrdinal → z.vnCollapse ≐ z
 ```
 
 ### `vn_collapse_quotient_classical`
@@ -2164,8 +2164,7 @@ WellFounded.vn_collapse_quotient_classical
 Lean:
 ```
 vn_collapse_quotient_classical : ExcludedMiddle →
-  (∀ (x y : Ordinal), x ≈ y ↔ x.vnCollapse.ExtEq y.vnCollapse) ∧
-    ∀ (z : Ordinal), z.CzfOrdinal ↔ ∃ x, z.ExtEq x.vnCollapse
+  (∀ (x y : Ordinal), x ≈ y ↔ x.vnCollapse ≐ y.vnCollapse) ∧ ∀ (z : Ordinal), z.CzfOrdinal ↔ ∃ x, z ≐ x.vnCollapse
 ```
 
 ### `vn_collapse_czf_fixed_EM`
@@ -2179,7 +2178,7 @@ WellFounded.vn_collapse_czf_fixed_EM
 ```
 Lean:
 ```
-vn_collapse_czf_fixed_EM : (∀ (z : Ordinal), z.CzfOrdinal → z.vnCollapse.ExtEq z) → ExcludedMiddle
+vn_collapse_czf_fixed_EM : (∀ (z : Ordinal), z.CzfOrdinal → z.vnCollapse ≐ z) → ExcludedMiddle
 ```
 
 ### `ord_transitive_closure_complete`

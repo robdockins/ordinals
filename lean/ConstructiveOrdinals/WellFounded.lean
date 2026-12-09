@@ -638,18 +638,21 @@ Rocq: `WellFounded.ext_eq`. -/
 def ExtEq : Ordinal.{u} → Ordinal.{u} → Prop
   | mk A f, mk B g => (∀ a : A, ∃ b : B, ExtEq (f a) (g b)) ∧ (∀ b : B, ∃ a : A, ExtEq (f a) (g b))
 
+/-- Extensional (Aczel) equality of trees. Rocq: `WellFounded` notation `x ≐ y`. -/
+infix:50 " ≐ " => ExtEq
+
 theorem ExtEq.intro {A B : Type u} {f : A → Ordinal.{u}} {g : B → Ordinal.{u}}
-    (h₁ : ∀ a, ∃ b, ExtEq (f a) (g b)) (h₂ : ∀ b, ∃ a, ExtEq (f a) (g b)) :
-    ExtEq (mk A f) (mk B g) :=
-  show (∀ a, ∃ b, ExtEq (f a) (g b)) ∧ (∀ b, ∃ a, ExtEq (f a) (g b)) from ⟨h₁, h₂⟩
+    (h₁ : ∀ a, ∃ b, f a ≐ g b) (h₂ : ∀ b, ∃ a, f a ≐ g b) :
+    mk A f ≐ mk B g :=
+  show (∀ a, ∃ b, f a ≐ g b) ∧ (∀ b, ∃ a, f a ≐ g b) from ⟨h₁, h₂⟩
 
 theorem ExtEq.elim {A B : Type u} {f : A → Ordinal.{u}} {g : B → Ordinal.{u}}
-    (h : ExtEq (mk A f) (mk B g)) :
-    (∀ a, ∃ b, ExtEq (f a) (g b)) ∧ (∀ b, ∃ a, ExtEq (f a) (g b)) :=
+    (h : mk A f ≐ mk B g) :
+    (∀ a, ∃ b, f a ≐ g b) ∧ (∀ b, ∃ a, f a ≐ g b) :=
   h
 
 /-- Rocq: `WellFounded.ext_eq_ord_eq`. -/
-theorem ext_eq_ord_eq : ∀ x y : Ordinal.{u}, ExtEq x y → x ≈ y
+theorem ext_eq_ord_eq : ∀ x y : Ordinal.{u}, x ≐ y → x ≈ y
   | mk A f, mk B g, h =>
     equiv_intro
       (le_intro fun a =>
@@ -681,7 +684,7 @@ theorem ord_R_elt_eq (x : Ordinal.{u}) (a : ordTransitiveClosureType x) :
       exact lt_of_le_of_lt hk.ge (lt_of_le_of_lt (ih k hka) (wf_ord_lt _ a k hka))
 
 /-- Rocq: `WellFounded.vn_collapse_ext_reflects`. -/
-theorem vn_collapse_ext_reflects {x y : Ordinal.{u}} (h : ExtEq (vnCollapse x) (vnCollapse y)) :
+theorem vn_collapse_ext_reflects {x y : Ordinal.{u}} (h : vnCollapse x ≐ vnCollapse y) :
     x ≈ y :=
   equiv_trans (equiv_symm (ord_R_round_trip x))
     (equiv_trans (ext_eq_ord_eq _ _ h) (ord_R_round_trip y))
@@ -697,7 +700,7 @@ private theorem tc_two_cases (b : ordTransitiveClosureType (2 : Ordinal.{u})) :
 /-- The collapse respects `≈` only if the excluded middle holds.
 Rocq: `WellFounded.vn_collapse_ext_EM`. -/
 theorem vn_collapse_ext_EM
-    (h : ∀ x y : Ordinal.{u}, x ≈ y → ExtEq (vnCollapse x) (vnCollapse y)) : ExcludedMiddle :=
+    (h : ∀ x y : Ordinal.{u}, x ≈ y → vnCollapse x ≐ vnCollapse y) : ExcludedMiddle :=
   fun P => by
     let s : Ordinal.{u} := mk (ULift.{u} (PLift P)) fun _ => 0
     let y : Ordinal.{u} := mk (ULift.{u} Bool) fun b => cond b.down 1 s
@@ -708,8 +711,7 @@ theorem vn_collapse_ext_EM
         | true => exact succ_lt 1
         | false => exact lt_of_le_of_lt hs1 (succ_lt 1))
       (le_intro fun _ => lt_intro (show y.Carrier from ⟨true⟩) (le_refl _))
-    have hc : ExtEq (mk _ (wfOrdElt (ordR y) (ord_R_well_founded y)))
-        (mk _ (wfOrdElt (ordR 2) (ord_R_well_founded 2))) := h y 2 hy
+    have hc : mk _ (wfOrdElt (ordR y) (ord_R_well_founded y)) ≐ mk _ (wfOrdElt (ordR 2) (ord_R_well_founded 2)) := h y 2 hy
     obtain ⟨b, hb⟩ := (ExtEq.elim hc).1 (.inl ⟨false⟩)
     have hb' : s ≈ ordTransitiveClosureOrd 2 b :=
       equiv_trans (equiv_symm (ord_R_elt_eq y (.inl ⟨false⟩)))
@@ -750,7 +752,7 @@ theorem mk_wf_ord_ord_R_ext (em : ExcludedMiddle) (x y : Ordinal.{u}) :
     ∀ (a : ordTransitiveClosureType x) (b : ordTransitiveClosureType y)
       (ha : Acc (ordR x) a) (hb : Acc (ordR y) b),
       ordTransitiveClosureOrd x a ≈ ordTransitiveClosureOrd y b →
-      ExtEq (mkWfOrd (ordR x) a ha) (mkWfOrd (ordR y) b hb) := by
+      mkWfOrd (ordR x) a ha ≐ mkWfOrd (ordR y) b hb := by
   intro a
   induction a using (ord_R_well_founded x).induction with
   | h a ih =>
@@ -769,9 +771,8 @@ theorem mk_wf_ord_ord_R_ext (em : ExcludedMiddle) (x y : Ordinal.{u}) :
 /-- Classically, the collapse maps `≈`-equivalent trees to extensionally equal
 sets. Rocq: `WellFounded.vn_collapse_ext_classical`. -/
 theorem vn_collapse_ext_classical (em : ExcludedMiddle) {x y : Ordinal.{u}} (h : x ≈ y) :
-    ExtEq (vnCollapse x) (vnCollapse y) := by
-  show ExtEq (mk _ (wfOrdElt (ordR x) (ord_R_well_founded x)))
-    (mk _ (wfOrdElt (ordR y) (ord_R_well_founded y)))
+    vnCollapse x ≐ vnCollapse y := by
+  show mk _ (wfOrdElt (ordR x) (ord_R_well_founded x)) ≐ mk _ (wfOrdElt (ordR y) (ord_R_well_founded y))
   refine ExtEq.intro (fun a => ?_) (fun b => ?_)
   · obtain ⟨k, hk⟩ := tc_realizes em y (ordTransitiveClosureOrd x a)
       (lt_of_lt_of_le (lt_of_lt_of_le (index_lt (ordTransitiveClosure x) a)
@@ -808,7 +809,7 @@ theorem tc_realizes_iff_EM :
 /-- The collapse respects `≈` exactly when the excluded middle holds.
 Rocq: `WellFounded.vn_collapse_ext_iff_EM`. -/
 theorem vn_collapse_ext_iff_EM :
-    (∀ x y : Ordinal.{u}, x ≈ y → ExtEq (vnCollapse x) (vnCollapse y)) ↔ ExcludedMiddle :=
+    (∀ x y : Ordinal.{u}, x ≈ y → vnCollapse x ≐ vnCollapse y) ↔ ExcludedMiddle :=
   ⟨vn_collapse_ext_EM, fun em _ _ h => vn_collapse_ext_classical em h⟩
 
 /-! ## Aczel sets and the Mostowski collapse
@@ -833,17 +834,17 @@ In Lean, `mkWfOrd` does not depend on the accessibility proof, by definitional
 proof irrelevance, so `mk_wf_ord_ext_irrelevant` is reflexivity. -/
 
 /-- Rocq: `WellFounded.ext_eq_refl`. -/
-theorem ext_eq_refl : ∀ x : Ordinal.{u}, ExtEq x x
+theorem ext_eq_refl : ∀ x : Ordinal.{u}, x ≐ x
   | mk _ f => ExtEq.intro (fun a => ⟨a, ext_eq_refl (f a)⟩) (fun a => ⟨a, ext_eq_refl (f a)⟩)
 
 /-- Rocq: `WellFounded.ext_eq_sym`. -/
-theorem ext_eq_symm : ∀ x y : Ordinal.{u}, ExtEq x y → ExtEq y x
+theorem ext_eq_symm : ∀ x y : Ordinal.{u}, x ≐ y → y ≐ x
   | mk _ _, mk _ _, h => ExtEq.intro
     (fun b => let ⟨a, ha⟩ := (ExtEq.elim h).2 b; ⟨a, ext_eq_symm _ _ ha⟩)
     (fun a => let ⟨b, hb⟩ := (ExtEq.elim h).1 a; ⟨b, ext_eq_symm _ _ hb⟩)
 
 /-- Rocq: `WellFounded.ext_eq_trans`. -/
-theorem ext_eq_trans : ∀ x y z : Ordinal.{u}, ExtEq x y → ExtEq y z → ExtEq x z
+theorem ext_eq_trans : ∀ x y z : Ordinal.{u}, x ≐ y → y ≐ z → x ≐ z
   | mk _ _, mk _ _, mk _ _, h₁, h₂ => ExtEq.intro
     (fun a =>
       let ⟨b, hb⟩ := (ExtEq.elim h₁).1 a
@@ -856,27 +857,27 @@ theorem ext_eq_trans : ∀ x y z : Ordinal.{u}, ExtEq x y → ExtEq y z → ExtE
 
 /-- Rocq: `WellFounded.ext_eq_intro`. -/
 theorem ext_eq_intro : ∀ x y : Ordinal.{u},
-    (∀ i : x.Carrier, ∃ j : y.Carrier, ExtEq (x i) (y j)) →
-    (∀ j : y.Carrier, ∃ i : x.Carrier, ExtEq (x i) (y j)) → ExtEq x y
+    (∀ i : x.Carrier, ∃ j : y.Carrier, x i ≐ y j) →
+    (∀ j : y.Carrier, ∃ i : x.Carrier, x i ≐ y j) → x ≐ y
   | mk _ _, mk _ _, h₁, h₂ => ExtEq.intro h₁ h₂
 
 /-- Membership up to extensional equality. Rocq's definition matches on `x`.
 Rocq: `WellFounded.ext_in`. -/
-def ExtIn (y x : Ordinal.{u}) : Prop := ∃ i : x.Carrier, ExtEq y (x i)
+def ExtIn (y x : Ordinal.{u}) : Prop := ∃ i : x.Carrier, y ≐ x i
 
 /-- Rocq: `WellFounded.ext_in_inv`. -/
-theorem ext_in_inv {y x : Ordinal.{u}} (h : ExtIn y x) : ∃ i : x.Carrier, ExtEq y (x i) := h
+theorem ext_in_inv {y x : Ordinal.{u}} (h : ExtIn y x) : ∃ i : x.Carrier, y ≐ x i := h
 
 /-- Rocq: `WellFounded.ext_in_child`. -/
 theorem ext_in_child (x : Ordinal.{u}) (i : x.Carrier) : ExtIn (x i) x := ⟨i, ext_eq_refl _⟩
 
 /-- Rocq: `WellFounded.ext_in_eq_l`. -/
-theorem ext_in_eq_l {y y' x : Ordinal.{u}} (h : ExtEq y y') (hy : ExtIn y x) : ExtIn y' x :=
+theorem ext_in_eq_l {y y' x : Ordinal.{u}} (h : y ≐ y') (hy : ExtIn y x) : ExtIn y' x :=
   let ⟨a, ha⟩ := hy
   ⟨a, ext_eq_trans _ _ _ (ext_eq_symm _ _ h) ha⟩
 
 /-- Rocq: `WellFounded.ext_in_eq_r`. -/
-theorem ext_in_eq_r {y : Ordinal.{u}} : ∀ {x x' : Ordinal.{u}}, ExtEq x x' → ExtIn y x → ExtIn y x'
+theorem ext_in_eq_r {y : Ordinal.{u}} : ∀ {x x' : Ordinal.{u}}, x ≐ x' → ExtIn y x → ExtIn y x'
   | mk _ _, mk _ _, h, ⟨a, ha⟩ =>
     let ⟨b, hb⟩ := (ExtEq.elim h).1 a
     ⟨b, ext_eq_trans _ _ _ ha hb⟩
@@ -896,7 +897,7 @@ def CzfOrdinal (x : Ordinal.{u}) : Prop :=
   TransitiveSet x ∧ ∀ y, ExtIn y x → TransitiveSet y
 
 /-- Rocq: `WellFounded.transitive_set_eq`. -/
-theorem transitive_set_eq {x x' : Ordinal.{u}} (h : ExtEq x x') (T : TransitiveSet x) :
+theorem transitive_set_eq {x x' : Ordinal.{u}} (h : x ≐ x') (T : TransitiveSet x) :
     TransitiveSet x' := fun y hy v hv =>
   ext_in_eq_r h (T y (ext_in_eq_r (ext_eq_symm _ _ h) hy) v hv)
 
@@ -908,7 +909,7 @@ theorem transitive_set_intro (x : Ordinal.{u})
     ext_in_eq_l (ext_eq_symm _ _ hj) (h i j)
 
 /-- Rocq: `WellFounded.czf_ordinal_eq`. -/
-theorem czf_ordinal_eq {x x' : Ordinal.{u}} (h : ExtEq x x') (hx : CzfOrdinal x) :
+theorem czf_ordinal_eq {x x' : Ordinal.{u}} (h : x ≐ x') (hx : CzfOrdinal x) :
     CzfOrdinal x' :=
   ⟨transitive_set_eq h hx.1, fun y hy => hx.2 y (ext_in_eq_r (ext_eq_symm _ _ h) hy)⟩
 
@@ -948,14 +949,14 @@ variable {A : Type u} {R : A → A → Prop}
 
 /-- By definitional proof irrelevance. Rocq: `WellFounded.mk_wf_ord_ext_irrelevant`. -/
 theorem mk_wf_ord_ext_irrelevant (a : A) (h₁ h₂ : Acc R a) :
-    ExtEq (mkWfOrd R a h₁) (mkWfOrd R a h₂) :=
+    mkWfOrd R a h₁ ≐ mkWfOrd R a h₂ :=
   ext_eq_refl _
 
 /-- The collapse is the unique solution of its defining equation.
 Rocq: `WellFounded.mostowski_unique`. -/
 theorem mostowski_unique (g : A → Ordinal.{u})
-    (hg : ∀ a, ExtEq (g a) (mk { b // R b a } fun b => g b.1)) :
-    ∀ a (h : Acc R a), ExtEq (g a) (mkWfOrd R a h) := by
+    (hg : ∀ a, g a ≐ (mk { b // R b a } fun b => g b.1)) :
+    ∀ a (h : Acc R a), g a ≐ mkWfOrd R a h := by
   intro a h
   induction h with
   | intro a _ ih =>
@@ -966,7 +967,7 @@ theorem mostowski_unique (g : A → Ordinal.{u})
 /-- On an extensional relation, the collapse is injective.
 Rocq: `WellFounded.mostowski_injective`. -/
 theorem mostowski_injective (hext : ∀ a b, (∀ c, R c a ↔ R c b) → a = b) :
-    ∀ a (ha : Acc R a) b (hb : Acc R b), ExtEq (mkWfOrd R a ha) (mkWfOrd R b hb) → a = b := by
+    ∀ a (ha : Acc R a) b (hb : Acc R b), mkWfOrd R a ha ≐ mkWfOrd R b hb → a = b := by
   intro a ha
   induction ha with
   | intro a _ ih =>
@@ -983,7 +984,7 @@ theorem mostowski_injective (hext : ∀ a b, (∀ c, R c a ↔ R c b) → a = b)
 Rocq: `WellFounded.mostowski_injective_extensional`. -/
 theorem mostowski_injective_extensional
     (hinj : ∀ a (ha : Acc R a) b (hb : Acc R b),
-      ExtEq (mkWfOrd R a ha) (mkWfOrd R b hb) → a = b) :
+      mkWfOrd R a ha ≐ mkWfOrd R b hb → a = b) :
     ∀ a b, Acc R a → Acc R b → (∀ c, R c a ↔ R c b) → a = b := by
   intro a b ha hb hab
   refine hinj a ha b hb ?_
@@ -1014,7 +1015,7 @@ theorem mostowski_injective_eqv (eqv : A → A → Prop) (hsym : ∀ a b, eqv a 
     (hleft : ∀ a b c, eqv a b → R a c → R b c)
     (hext : ∀ a b, (∀ c, R c a ↔ R c b) → eqv a b) :
     ∀ a (ha : Acc R a) b (hb : Acc R b),
-      ExtEq (mkWfOrd R a ha) (mkWfOrd R b hb) → eqv a b := by
+      mkWfOrd R a ha ≐ mkWfOrd R b hb → eqv a b := by
   intro a ha
   induction ha with
   | intro a _ ih =>
@@ -1117,7 +1118,7 @@ theorem tc_R_ext (a b : ordTransitiveClosureType x)
 Rocq: `WellFounded.tc_collapse_injective`. -/
 theorem tc_collapse_injective :
     ∀ a (ha : Acc (ordR x) a) b (hb : Acc (ordR x) b),
-      ExtEq (mkWfOrd (ordR x) a ha) (mkWfOrd (ordR x) b hb) →
+      mkWfOrd (ordR x) a ha ≐ mkWfOrd (ordR x) b hb →
       ordTransitiveClosureOrd x a ≈ ordTransitiveClosureOrd x b :=
   mostowski_injective_eqv (R := ordR x)
     (fun a b => ordTransitiveClosureOrd x a ≈ ordTransitiveClosureOrd x b)
@@ -1143,8 +1144,8 @@ theorem vn_collapse_czf_ordinal (x : Ordinal.{u}) : CzfOrdinal (vnCollapse x) :=
 /-- The inner induction of `czf_trichotomy`, on `t`, for fixed `s`. -/
 theorem czf_trichotomy_aux (em : ExcludedMiddle) (s : Ordinal.{u})
     (IHs : ∀ i : s.Carrier, ∀ t, CzfOrdinal (s i) → CzfOrdinal t →
-      ExtIn (s i) t ∨ ExtEq (s i) t ∨ ExtIn t (s i)) :
-    ∀ t : Ordinal.{u}, CzfOrdinal s → CzfOrdinal t → ExtIn s t ∨ ExtEq s t ∨ ExtIn t s
+      ExtIn (s i) t ∨ s i ≐ t ∨ ExtIn t (s i)) :
+    ∀ t : Ordinal.{u}, CzfOrdinal s → CzfOrdinal t → ExtIn s t ∨ s ≐ t ∨ ExtIn t s
   | mk B g, hs, ht => by
     rcases em (ExtIn s (mk B g)) with h₁ | n₁
     · exact .inl h₁
@@ -1165,7 +1166,7 @@ theorem czf_trichotomy_aux (em : ExcludedMiddle) (s : Ordinal.{u})
 /-- Classically, membership is trichotomous on von Neumann ordinals.
 Rocq: `WellFounded.czf_trichotomy`. -/
 theorem czf_trichotomy (em : ExcludedMiddle) : ∀ s t : Ordinal.{u},
-    CzfOrdinal s → CzfOrdinal t → ExtIn s t ∨ ExtEq s t ∨ ExtIn t s
+    CzfOrdinal s → CzfOrdinal t → ExtIn s t ∨ s ≐ t ∨ ExtIn t s
   | mk _ f, t => czf_trichotomy_aux em (mk _ f) (fun i => czf_trichotomy em (f i)) t
 
 /-- Rocq: `WellFounded.czf_lt_in`. -/
@@ -1179,21 +1180,21 @@ theorem czf_lt_in (em : ExcludedMiddle) {s t : Ordinal.{u}} (hs : CzfOrdinal s)
 /-- Classically, every von Neumann ordinal is its own collapse.
 Rocq: `WellFounded.vn_collapse_czf_fixed`. -/
 theorem vn_collapse_czf_fixed (em : ExcludedMiddle) (z : Ordinal.{u}) (hz : CzfOrdinal z) :
-    ExtEq (vnCollapse z) z := by
+    vnCollapse z ≐ z := by
   have hnode : ∀ a, CzfOrdinal (ordTransitiveClosureOrd z a) := fun a =>
     czf_member hz (tc_node_in z hz.1 a)
   have hpi : ∀ a (h : Acc (ordR z) a),
-      ExtEq (ordTransitiveClosureOrd z a) (mkWfOrd (ordR z) a h) := by
+      ordTransitiveClosureOrd z a ≐ mkWfOrd (ordR z) a h := by
     refine mostowski_unique _ fun a => ext_eq_intro _ _ (fun j => ?_) (fun ⟨b, hb⟩ => ?_)
     · have hr : ordR z (transitiveClosureCollapse z a j) a := by
         show ordTransitiveClosureOrd z _ < _
         rw [tc_collapse_eq]; exact index_lt _ j
       refine ⟨⟨transitiveClosureCollapse z a j, hr⟩, ?_⟩
-      show ExtEq _ (ordTransitiveClosureOrd z (transitiveClosureCollapse z a j))
+      show _ ≐ ordTransitiveClosureOrd z (transitiveClosureCollapse z a j)
       rw [tc_collapse_eq]; exact ext_eq_refl _
     · obtain ⟨j, hj⟩ := czf_lt_in em (hnode b) (hnode a) hb
       exact ⟨j, ext_eq_symm _ _ hj⟩
-  show ExtEq (mk _ (wfOrdElt (ordR z) (ord_R_well_founded z))) z
+  show mk _ (wfOrdElt (ordR z) (ord_R_well_founded z)) ≐ z
   refine ext_eq_intro _ _ (fun a => ?_) (fun i => ?_)
   · obtain ⟨i, hi⟩ := tc_node_in z hz.1 a
     exact ⟨i, ext_eq_trans _ _ _ (ext_eq_symm _ _ (hpi a _)) hi⟩
@@ -1206,8 +1207,8 @@ theorem vn_collapse_czf_fixed (em : ExcludedMiddle) (z : Ordinal.{u}) (hz : CzfO
 ordinals up to extensional equality.
 Rocq: `WellFounded.vn_collapse_quotient_classical`. -/
 theorem vn_collapse_quotient_classical (em : ExcludedMiddle) :
-    (∀ x y : Ordinal.{u}, x ≈ y ↔ ExtEq (vnCollapse x) (vnCollapse y)) ∧
-    (∀ z : Ordinal.{u}, CzfOrdinal z ↔ ∃ x, ExtEq z (vnCollapse x)) :=
+    (∀ x y : Ordinal.{u}, x ≈ y ↔ vnCollapse x ≐ vnCollapse y) ∧
+    (∀ z : Ordinal.{u}, CzfOrdinal z ↔ ∃ x, z ≐ vnCollapse x) :=
   ⟨fun _ _ => ⟨vn_collapse_ext_classical em, vn_collapse_ext_reflects⟩,
     fun z => ⟨fun hz => ⟨z, ext_eq_symm _ _ (vn_collapse_czf_fixed em z hz)⟩,
       fun ⟨x, hx⟩ => czf_ordinal_eq (ext_eq_symm _ _ hx) (vn_collapse_czf_ordinal x)⟩⟩
@@ -1249,7 +1250,7 @@ middle: `{0, 1, 2, {0 | P}}` is a von Neumann ordinal, and in its collapse the
 image of `{0 | P}` is a member of the image of `2`.
 Rocq: `WellFounded.vn_collapse_czf_fixed_EM`. -/
 theorem vn_collapse_czf_fixed_EM
-    (H : ∀ z : Ordinal.{u}, CzfOrdinal z → ExtEq (vnCollapse z) z) : ExcludedMiddle := by
+    (H : ∀ z : Ordinal.{u}, CzfOrdinal z → vnCollapse z ≐ z) : ExcludedMiddle := by
   intro P
   have hv01 : vn0.{u} < vn1.{u} := lt_intro (show vn1.Carrier from PUnit.unit) (le_refl _)
   have hv12 : vn1.{u} < vn2.{u} := lt_intro (show vn2.Carrier from ⟨true⟩) (le_refl _)
@@ -1257,12 +1258,12 @@ theorem vn_collapse_czf_fixed_EM
   let n2 : ordTransitiveClosureType (vnZ.{u} P) := .inl ⟨some (some true)⟩
   let na : ordTransitiveClosureType (vnZ.{u} P) := .inl ⟨some (some false)⟩
   have hrel : ordR (vnZ P) na n2 := lt_of_le_of_lt haP1 hv12
-  have hz : ExtEq (mk _ (wfOrdElt (ordR (vnZ P)) (ord_R_well_founded (vnZ P)))) (vnZ P) :=
+  have hz : mk _ (wfOrdElt (ordR (vnZ P)) (ord_R_well_founded (vnZ P))) ≐ vnZ P :=
     H (vnZ P) (vnZ_czf P)
   obtain ⟨⟨m⟩, hm⟩ := (ExtEq.elim hz).1 n2
   have hn2 : wfOrdElt (ordR (vnZ P)) (ord_R_well_founded (vnZ P)) n2 ≈ vn2 :=
     ord_R_elt_eq (vnZ P) n2
-  have hm2 : ExtEq (wfOrdElt (ordR (vnZ P)) (ord_R_well_founded (vnZ P)) n2) vn2 := by
+  have hm2 : wfOrdElt (ordR (vnZ P)) (ord_R_well_founded (vnZ P)) n2 ≐ vn2 := by
     match m, hm with
     | some (some true), hm => exact hm
     | none, hm =>
@@ -1276,7 +1277,7 @@ theorem vn_collapse_czf_fixed_EM
   have ha : wfOrdElt (ordR (vnZ P)) (ord_R_well_founded (vnZ P)) na ≈ vnP P :=
     ord_R_elt_eq (vnZ P) na
   revert hm2
-  show ExtEq (mkWfOrd (ordR (vnZ P)) n2 ((ord_R_well_founded (vnZ P)).apply n2)) vn2 → _
+  show mkWfOrd (ordR (vnZ P)) n2 ((ord_R_well_founded (vnZ P)).apply n2) ≐ vn2 → _
   rw [mkWfOrd_unfold]
   intro hm2
   obtain ⟨⟨b⟩, hb⟩ := (ExtEq.elim hm2).1 ⟨na, hrel⟩

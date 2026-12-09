@@ -1024,7 +1024,10 @@ Fixpoint ext_eq (x y:Ord) : Prop :=
       (forall b:B, exists a:A, ext_eq (f a) (g b))
   end.
 
-Lemma ext_eq_ord_eq : forall x y, ext_eq x y -> x ≈ y.
+(** Extensional (Aczel) equality of trees, hereditary bisimilarity. *)
+Notation "x ≐ y" := (ext_eq x y) (at level 70, no associativity) : ord_scope.
+
+Lemma ext_eq_ord_eq : forall x y, x ≐ y -> x ≈ y.
 Proof.
   induction x as [A f Hx]. intros [B g] [H1 H2]. split.
   - rewrite ord_le_unfold; intro a. simpl.
@@ -1063,14 +1066,14 @@ Proof.
 Qed.
 
 Lemma vn_collapse_ext_reflects x y :
-  ext_eq (vn_collapse x) (vn_collapse y) -> x ≈ y.
+  vn_collapse x ≐ vn_collapse y -> x ≈ y.
 Proof.
   intro H. apply ext_eq_ord_eq in H. unfold vn_collapse in H.
   rewrite (ord_R_round_trip x), (ord_R_round_trip y) in H. exact H.
 Qed.
 
 Theorem vn_collapse_ext_EM :
-  (forall x y, x ≈ y -> ext_eq (vn_collapse x) (vn_collapse y)) ->
+  (forall x y, x ≈ y -> vn_collapse x ≐ vn_collapse y) ->
   excluded_middle.
 Proof.
   intros H P.
@@ -1149,7 +1152,7 @@ Section vn_collapse_classical.
   Lemma mk_wf_ord_ord_R_ext x y :
     forall a b Ha Hb,
       ord_transitive_closure_ord x a ≈ ord_transitive_closure_ord y b ->
-      ext_eq (mk_wf_ord _ (ord_R x) a Ha) (mk_wf_ord _ (ord_R y) b Hb).
+      mk_wf_ord _ (ord_R x) a Ha ≐ mk_wf_ord _ (ord_R y) b Hb.
   Proof.
     intro a.
     induction a as [a Hinda] using (well_founded_induction (ord_R_well_founded x)).
@@ -1171,7 +1174,7 @@ Section vn_collapse_classical.
   Qed.
 
   Theorem vn_collapse_ext_classical x y :
-    x ≈ y -> ext_eq (vn_collapse x) (vn_collapse y).
+    x ≈ y -> vn_collapse x ≐ vn_collapse y.
   Proof.
     intro Hxy. unfold vn_collapse, wf_ord, strictSupOrd. simpl ext_eq. split.
     - intro a.
@@ -1237,7 +1240,7 @@ Qed.
 
 (** The collapse respects [≈] exactly when excluded middle holds. *)
 Theorem vn_collapse_ext_iff_EM :
-  (forall x y, x ≈ y -> ext_eq (vn_collapse x) (vn_collapse y)) <-> excluded_middle.
+  (forall x y, x ≈ y -> vn_collapse x ≐ vn_collapse y) <-> excluded_middle.
 Proof.
   split; [ apply vn_collapse_ext_EM
          | intros EM x y Hxy; exact (vn_collapse_ext_classical EM x y Hxy) ].
@@ -1262,17 +1265,17 @@ Qed.
     ([vn_collapse_quotient_classical]).  That every von Neumann ordinal is
     a fixed point implies excluded middle ([vn_collapse_czf_fixed_EM]). *)
 
-Lemma ext_eq_refl : forall x, ext_eq x x.
+Lemma ext_eq_refl : forall x, x ≐ x.
 Proof. induction x as [A f IH]; simpl; split; intro a; exists a; auto. Qed.
 
-Lemma ext_eq_sym : forall x y, ext_eq x y -> ext_eq y x.
+Lemma ext_eq_sym : forall x y, x ≐ y -> y ≐ x.
 Proof.
   induction x as [A f IH]. intros [B g] [H1 H2]; simpl; split.
   - intro b. destruct (H2 b) as [a Ha]. exists a. apply IH; auto.
   - intro a. destruct (H1 a) as [b Hb]. exists b. apply IH; auto.
 Qed.
 
-Lemma ext_eq_trans : forall x y z, ext_eq x y -> ext_eq y z -> ext_eq x z.
+Lemma ext_eq_trans : forall x y z, x ≐ y -> y ≐ z -> x ≐ z.
 Proof.
   induction x as [A f IH]. intros [B g] [C h] [H1 H2] [H3 H4]; simpl; split.
   - intro a. destruct (H1 a) as [b Hb]. destruct (H3 b) as [c Hc].
@@ -1282,28 +1285,28 @@ Proof.
 Qed.
 
 Lemma ext_eq_intro (x y:Ord) :
-  (forall i:x, exists j:y, ext_eq (x i) (y j)) ->
-  (forall j:y, exists i:x, ext_eq (x i) (y j)) ->
-  ext_eq x y.
+  (forall i:x, exists j:y, x i ≐ y j) ->
+  (forall j:y, exists i:x, x i ≐ y j) ->
+  x ≐ y.
 Proof. destruct x, y; simpl; auto. Qed.
 
 (** Membership up to extensional equality. *)
 Definition ext_in (y x:Ord) : Prop :=
-  match x with ord A f => exists a, ext_eq y (f a) end.
+  match x with ord A f => exists a, y ≐ f a end.
 
-Lemma ext_in_inv y (x:Ord) : ext_in y x -> exists i:x, ext_eq y (x i).
+Lemma ext_in_inv y (x:Ord) : ext_in y x -> exists i:x, y ≐ x i.
 Proof. destruct x; simpl; auto. Qed.
 
 Lemma ext_in_child (x:Ord) (i:x) : ext_in (x i) x.
 Proof. destruct x; simpl. exists i. apply ext_eq_refl. Qed.
 
-Lemma ext_in_eq_l y y' x : ext_eq y y' -> ext_in y x -> ext_in y' x.
+Lemma ext_in_eq_l y y' x : y ≐ y' -> ext_in y x -> ext_in y' x.
 Proof.
   destruct x as [A f]. intros H [a Ha]. exists a.
   apply ext_eq_trans with y; auto. apply ext_eq_sym; auto.
 Qed.
 
-Lemma ext_in_eq_r y x x' : ext_eq x x' -> ext_in y x -> ext_in y x'.
+Lemma ext_in_eq_r y x x' : x ≐ x' -> ext_in y x -> ext_in y x'.
 Proof.
   destruct x as [A f]; destruct x' as [B g]. intros [H1 _] [a Ha].
   destruct (H1 a) as [b Hb]. exists b. apply ext_eq_trans with (f a); auto.
@@ -1323,7 +1326,7 @@ Definition transitive_set (x:Ord) : Prop :=
 Definition czf_ordinal (x:Ord) : Prop :=
   transitive_set x /\ forall y, ext_in y x -> transitive_set y.
 
-Lemma transitive_set_eq x x' : ext_eq x x' -> transitive_set x -> transitive_set x'.
+Lemma transitive_set_eq x x' : x ≐ x' -> transitive_set x -> transitive_set x'.
 Proof.
   intros H T y Hy v Hv.
   apply ext_in_eq_r with x; auto.
@@ -1341,7 +1344,7 @@ Proof.
   apply ext_in_eq_l with (x i j); [apply ext_eq_sym; auto | apply H].
 Qed.
 
-Lemma czf_ordinal_eq x x' : ext_eq x x' -> czf_ordinal x -> czf_ordinal x'.
+Lemma czf_ordinal_eq x x' : x ≐ x' -> czf_ordinal x -> czf_ordinal x'.
 Proof.
   intros H [T Tm]. split.
   - apply transitive_set_eq with x; auto.
@@ -1391,7 +1394,7 @@ Section mostowski.
   Variable R : A -> A -> Prop.
 
   Lemma mk_wf_ord_ext_irrelevant :
-    forall a H1 H2, ext_eq (mk_wf_ord A R a H1) (mk_wf_ord A R a H2).
+    forall a H1 H2, mk_wf_ord A R a H1 ≐ mk_wf_ord A R a H2.
   Proof.
     intros a Hacc. generalize Hacc. induction Hacc as [a _ IH].
     intros [H1] [H2]; simpl; split; intros [b Hb]; exists (exist _ b Hb); simpl; apply IH; auto.
@@ -1399,8 +1402,8 @@ Section mostowski.
 
   (** The collapse is the unique solution of its defining equation. *)
   Lemma mostowski_unique (g:A -> Ord) :
-    (forall a, ext_eq (g a) (ord { b:A | R b a } (fun b => g (proj1_sig b)))) ->
-    forall a H, ext_eq (g a) (mk_wf_ord A R a H).
+    (forall a, g a ≐ (ord { b:A | R b a } (fun b => g (proj1_sig b)))) ->
+    forall a H, g a ≐ mk_wf_ord A R a H.
   Proof.
     intros Hg a Hacc. generalize Hacc. induction Hacc as [a _ IH].
     intros [H]. apply ext_eq_trans with (ord { b:A | R b a } (fun b => g (proj1_sig b))); auto.
@@ -1410,7 +1413,7 @@ Section mostowski.
   (** On an extensional relation, the collapse is injective. *)
   Lemma mostowski_injective :
     (forall a b, (forall c, R c a <-> R c b) -> a = b) ->
-    forall a Ha b Hb, ext_eq (mk_wf_ord A R a Ha) (mk_wf_ord A R b Hb) -> a = b.
+    forall a Ha b Hb, mk_wf_ord A R a Ha ≐ mk_wf_ord A R b Hb -> a = b.
   Proof.
     intros Hext a Hacc. generalize Hacc. induction Hacc as [a _ IH].
     intros [Ha] b [Hb] [H1 H2]. apply Hext. intro c. split; intro Hc.
@@ -1424,7 +1427,7 @@ Section mostowski.
       extensional.  So the collapse is injective exactly when the relation
       is extensional.  *)
   Lemma mostowski_injective_extensional :
-    (forall a Ha b Hb, ext_eq (mk_wf_ord A R a Ha) (mk_wf_ord A R b Hb) -> a = b) ->
+    (forall a Ha b Hb, mk_wf_ord A R a Ha ≐ mk_wf_ord A R b Hb -> a = b) ->
     forall a b, Acc R a -> Acc R b -> (forall c, R c a <-> R c b) -> a = b.
   Proof.
     intros Hinj a b Ha Hb Hab. apply (Hinj a Ha b Hb).
@@ -1464,7 +1467,7 @@ Section mostowski.
 
     Lemma mostowski_injective_eqv :
       forall a Ha b Hb,
-        ext_eq (mk_wf_ord A R a Ha) (mk_wf_ord A R b Hb) -> eqv a b.
+        mk_wf_ord A R a Ha ≐ mk_wf_ord A R b Hb -> eqv a b.
     Proof.
       intros a Hacc. generalize Hacc. induction Hacc as [a _ IH].
       intros [Ha] b [Hb] [H1 H2]. apply R_ext. intro c. split; intro Hc.
@@ -1563,7 +1566,7 @@ Section tc_collapse.
   (** The collapse identifies nodes only when their values are [≈]. *)
   Theorem tc_collapse_injective :
     forall a Ha b Hb,
-      ext_eq (mk_wf_ord N (ord_R x) a Ha) (mk_wf_ord N (ord_R x) b Hb) -> tc a ≈ tc b.
+      mk_wf_ord N (ord_R x) a Ha ≐ mk_wf_ord N (ord_R x) b Hb -> tc a ≈ tc b.
   Proof.
     exact (mostowski_injective_eqv N (ord_R x) eqv tc_eqv_sym tc_R_left tc_R_ext).
   Qed.
@@ -1588,7 +1591,7 @@ Section vn_ordinals_classical.
 
   (** Classically, membership is trichotomous on von Neumann ordinals. *)
   Lemma czf_trichotomy :
-    forall u v, czf_ordinal u -> czf_ordinal v -> ext_in u v \/ ext_eq u v \/ ext_in v u.
+    forall u v, czf_ordinal u -> czf_ordinal v -> ext_in u v \/ u ≐ v \/ ext_in v u.
   Proof.
     induction u as [A f IHu]. intros v Hu. induction v as [B g IHv]. intro Hv.
     destruct (EM (ext_in (ord A f) (ord B g))) as [H|Hn1]; auto.
@@ -1615,13 +1618,12 @@ Section vn_ordinals_classical.
   Qed.
 
   (** Classically, every von Neumann ordinal is its own collapse. *)
-  Theorem vn_collapse_czf_fixed z : czf_ordinal z -> ext_eq (vn_collapse z) z.
+  Theorem vn_collapse_czf_fixed z : czf_ordinal z -> vn_collapse z ≐ z.
   Proof.
     intro Hz.
     assert (Hnode : forall a, czf_ordinal (ord_transitive_closure_ord z a)).
     { intro a. exact (czf_member z _ Hz (tc_node_in z (proj1 Hz) a)). }
-    assert (Hpi : forall a H, ext_eq (ord_transitive_closure_ord z a)
-                                     (mk_wf_ord _ (ord_R z) a H)).
+    assert (Hpi : forall a H, ord_transitive_closure_ord z a ≐ mk_wf_ord _ (ord_R z) a H).
     { apply mostowski_unique. intro a. apply ext_eq_intro.
       - intro j.
         assert (Hr : ord_R z (transitive_closure_collapse z a j) a).
@@ -1643,8 +1645,8 @@ Section vn_ordinals_classical.
   (** Classically, [vn_collapse] identifies trees up to [≈] with von Neumann
       ordinals up to extensional equality. *)
   Theorem vn_collapse_quotient_classical :
-    (forall x y, x ≈ y <-> ext_eq (vn_collapse x) (vn_collapse y)) /\
-    (forall z, czf_ordinal z <-> exists x, ext_eq z (vn_collapse x)).
+    (forall x y, x ≈ y <-> vn_collapse x ≐ vn_collapse y) /\
+    (forall z, czf_ordinal z <-> exists x, z ≐ vn_collapse x).
   Proof.
     split.
     - intros x y. split.
@@ -1662,7 +1664,7 @@ End vn_ordinals_classical.
     middle: [{0, 1, 2, {0 | P}}] is a von Neumann ordinal, and in its
     collapse the image of [{0 | P}] is a member of the image of [2]. *)
 Theorem vn_collapse_czf_fixed_EM :
-  (forall z, czf_ordinal z -> ext_eq (vn_collapse z) z) -> excluded_middle.
+  (forall z, czf_ordinal z -> vn_collapse z ≐ z) -> excluded_middle.
 Proof.
   intros H P.
   pose (v0 := ord False (fun e => match e with end)).
@@ -1704,7 +1706,7 @@ Proof.
   destruct (H1 n2) as [m Hm].
   assert (Hn2 : wf_ord_elt _ (ord_R z) (ord_R_well_founded z) n2 ≈ v2).
   { rewrite ord_R_elt_eq. simpl. reflexivity. }
-  assert (Hm' : ext_eq (wf_ord_elt _ (ord_R z) (ord_R_well_founded z) n2) v2).
+  assert (Hm' : wf_ord_elt _ (ord_R z) (ord_R_well_founded z) n2 ≐ v2).
   { destruct m as [[[|]|]|]; cbv beta iota in Hm.
     - exact Hm.
     - apply ext_eq_ord_eq in Hm. rewrite Hn2 in Hm.
