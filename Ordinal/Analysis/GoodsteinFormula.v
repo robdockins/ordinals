@@ -360,7 +360,12 @@ Proof.
   unfold Tf, Tok. cbn [sat]. rewrite sat_flook, sat_ball. cbn [sat].
   setoid_rewrite sat_fle.
   do 3 (setoid_rewrite sat_bex; [|reflexivity]).
-  repeat setoid_rewrite sat_flet. cbn [sat]. repeat setoid_rewrite sat_flt. repeat setoid_rewrite sat_fle.
+  (** Normalize [teval] after each [flet].  Each rewrite repeats the current
+      environment several times, and the next [flet] wraps it in another [scons],
+      so leaving the evaluation to the end makes the terms, and the proofs of the
+      following rewrites, grow exponentially in the nesting depth. *)
+  repeat (setoid_rewrite sat_flet; cbn [sat teval scons num nth]).
+  repeat setoid_rewrite sat_flt. repeat setoid_rewrite sat_fle.
   repeat setoid_rewrite sat_flook. cbn [teval scons num]. reflexivity.
 Qed.
 
