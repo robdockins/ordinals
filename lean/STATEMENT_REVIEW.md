@@ -99,7 +99,7 @@ are presentational:
   Rocq record `cclub` is the structure `CClub`, with its fields renamed
   without the `c` prefix.
 
-693 statements.
+701 statements.
 
 ## Defs
 
@@ -2063,6 +2063,126 @@ Lean:
 vn_collapse_ext_iff_EM : (∀ (x y : Ordinal), x ≈ y → x.vnCollapse ≐ y.vnCollapse) ↔ ExcludedMiddle
 ```
 
+### `wf_ord_bisimilar`
+
+Rocq:
+```
+@WellFounded.wf_ord_bisimilar
+     : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HR : well_founded R)
+         (HS : well_founded S),
+       WellFounded.ext_eq (WellFounded.wf_ord R HR) (WellFounded.wf_ord S HS) <->
+       WellFounded.bisimilar R S
+```
+Lean:
+```
+@wf_ord_bisimilar : ∀ {A B : Type u_1} {R : A → A → Prop} {S : B → B → Prop} (HR : WellFounded R) (HS : WellFounded S),
+  wfOrd R HR ≐ wfOrd S HS ↔ Bisimilar R S
+```
+
+### `vn_collapse_bisimilar`
+
+Rocq:
+```
+WellFounded.vn_collapse_bisimilar
+     : forall x y : Defs.Ord,
+       WellFounded.ext_eq (WellFounded.vn_collapse x) (WellFounded.vn_collapse y) <->
+       WellFounded.bisimilar (WellFounded.ord_R x) (WellFounded.ord_R y)
+```
+Lean:
+```
+vn_collapse_bisimilar : ∀ (x y : Ordinal), x.vnCollapse ≐ y.vnCollapse ↔ Bisimilar x.ordR y.ordR
+```
+
+### `ord_R_bisimilar_iff_EM`
+
+Rocq:
+```
+WellFounded.ord_R_bisimilar_iff_EM
+     : (forall x y : Defs.Ord,
+        Defs.ord_eq x y -> WellFounded.bisimilar (WellFounded.ord_R x) (WellFounded.ord_R y)) <->
+       ClassicalFacts.excluded_middle
+```
+Lean:
+```
+ord_R_bisimilar_iff_EM : (∀ (x y : Ordinal), x ≈ y → Bisimilar x.ordR y.ordR) ↔ ExcludedMiddle
+```
+
+### `two_vn_two_ord_R_bisimilar`
+
+Rocq:
+```
+WellFounded.two_vn_two_ord_R_bisimilar
+     : WellFounded.bisimilar
+         (WellFounded.ord_R (Operators.succOrd (Operators.succOrd Operators.zeroOrd)))
+         (WellFounded.ord_R WellFounded.vn_two)
+```
+Lean:
+```
+two_vn_two_ord_R_bisimilar : Bisimilar (ordR 2) vnTwo.ordR
+```
+
+### `ord_R_bisimilar_not_ext_eq`
+
+Rocq:
+```
+WellFounded.ord_R_bisimilar_not_ext_eq
+     : exists x y : Defs.Ord,
+         WellFounded.bisimilar (WellFounded.ord_R x) (WellFounded.ord_R y) /\
+         ~ WellFounded.ext_eq x y
+```
+Lean:
+```
+ord_R_bisimilar_not_ext_eq : ∃ x y, Bisimilar x.ordR y.ordR ∧ ¬x ≐ y
+```
+
+### `wf_ord_elt_pbisimilar`
+
+Rocq:
+```
+@WellFounded.wf_ord_elt_pbisimilar
+     : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HR : well_founded R)
+         (HS : well_founded S) (a0 : A) (b0 : B),
+       WellFounded.ext_eq (WellFounded.wf_ord_elt A R HR a0) (WellFounded.wf_ord_elt B S HS b0) <->
+       WellFounded.pbisimilar R S a0 b0
+```
+Lean:
+```
+@wf_ord_elt_pbisimilar : ∀ {A B : Type u_1} {R : A → A → Prop} {S : B → B → Prop} (HR : WellFounded R)
+  (HS : WellFounded S) (a₀ : A) (b₀ : B), wfOrdElt R HR a₀ ≐ wfOrdElt S HS b₀ ↔ PBisimilar R S a₀ b₀
+```
+
+### `ext_eq_pbisimilar`
+
+Rocq:
+```
+WellFounded.ext_eq_pbisimilar
+     : forall x y : Defs.Ord,
+       WellFounded.ext_eq x y <->
+       WellFounded.pbisimilar (WellFounded.tree_child x) (WellFounded.tree_child y)
+         (WellFounded.tree_root x) (WellFounded.tree_root y)
+```
+Lean:
+```
+ext_eq_pbisimilar : ∀ (x y : Ordinal), x ≐ y ↔ PBisimilar x.TreeChild y.TreeChild x.treeRoot y.treeRoot
+```
+
+### `two_vn_two_not_pbisimilar`
+
+Rocq:
+```
+WellFounded.two_vn_two_not_pbisimilar
+     : ~
+       WellFounded.pbisimilar
+         (WellFounded.tree_child (Operators.succOrd (Operators.succOrd Operators.zeroOrd)))
+         (WellFounded.tree_child WellFounded.vn_two)
+         (WellFounded.tree_root (Operators.succOrd (Operators.succOrd Operators.zeroOrd)))
+         (WellFounded.tree_root WellFounded.vn_two)
+```
+Lean:
+```
+two_vn_two_not_pbisimilar : ¬PBisimilar (TreeChild 2) vnTwo.TreeChild (treeRoot 2) vnTwo.treeRoot
+```
+
 ### `wf_ord_czf_ordinal`
 
 Rocq:
@@ -2119,7 +2239,7 @@ WellFounded.tc_collapse_in_iff
 Lean:
 ```
 tc_collapse_in_iff : ∀ (x : Ordinal) (a : x.ordTransitiveClosureType) (ha : Acc x.ordR a)
-  (b : x.ordTransitiveClosureType) (hb : Acc x.ordR b), (mkWfOrd x.ordR b hb).ExtIn (mkWfOrd x.ordR a ha) ↔ x.ordR b a
+  (b : x.ordTransitiveClosureType) (hb : Acc x.ordR b), mkWfOrd x.ordR b hb ∈ mkWfOrd x.ordR a ha ↔ x.ordR b a
 ```
 
 ### `vn_collapse_czf_ordinal`

@@ -1027,6 +1027,31 @@ Fixpoint ext_eq (x y:Ord) : Prop :=
 (** Extensional (Aczel) equality of trees, hereditary bisimilarity. *)
 Notation "x ≐ y" := (ext_eq x y) (at level 70, no associativity) : ord_scope.
 
+Lemma ext_eq_refl : forall x, x ≐ x.
+Proof. induction x as [A f IH]; simpl; split; intro a; exists a; auto. Qed.
+
+Lemma ext_eq_sym : forall x y, x ≐ y -> y ≐ x.
+Proof.
+  induction x as [A f IH]. intros [B g] [H1 H2]; simpl; split.
+  - intro b. destruct (H2 b) as [a Ha]. exists a. apply IH; auto.
+  - intro a. destruct (H1 a) as [b Hb]. exists b. apply IH; auto.
+Qed.
+
+Lemma ext_eq_trans : forall x y z, x ≐ y -> y ≐ z -> x ≐ z.
+Proof.
+  induction x as [A f IH]. intros [B g] [C h] [H1 H2] [H3 H4]; simpl; split.
+  - intro a. destruct (H1 a) as [b Hb]. destruct (H3 b) as [c Hc].
+    exists c. apply IH with (g b); auto.
+  - intro c. destruct (H4 c) as [b Hb]. destruct (H2 b) as [a Ha].
+    exists a. apply IH with (g b); auto.
+Qed.
+
+Lemma ext_eq_intro (x y:Ord) :
+  (forall i:x, exists j:y, x i ≐ y j) ->
+  (forall j:y, exists i:x, x i ≐ y j) ->
+  x ≐ y.
+Proof. destruct x, y; simpl; auto. Qed.
+
 Lemma ext_eq_ord_eq : forall x y, x ≐ y -> x ≈ y.
 Proof.
   induction x as [A f Hx]. intros [B g] [H1 H2]. split.
@@ -1038,6 +1063,37 @@ Proof.
     destruct (H2 b) as [a Ha].
     rewrite ord_lt_unfold. exists a.
     destruct (Hx a (g b) Ha); auto.
+Qed.
+
+(** Membership up to extensional equality. *)
+Definition ext_in (y x:Ord) : Prop :=
+  match x with ord A f => exists a, y ≐ f a end.
+
+(** Aczel membership of trees, up to extensional equality. *)
+Notation "y ∈ x" := (ext_in y x) (at level 70, no associativity) : ord_scope.
+
+Lemma ext_in_inv y (x:Ord) : y ∈ x -> exists i:x, y ≐ x i.
+Proof. destruct x; simpl; auto. Qed.
+
+Lemma ext_in_child (x:Ord) (i:x) : x i ∈ x.
+Proof. destruct x; simpl. exists i. apply ext_eq_refl. Qed.
+
+Lemma ext_in_eq_l y y' x : y ≐ y' -> y ∈ x -> y' ∈ x.
+Proof.
+  destruct x as [A f]. intros H [a Ha]. exists a.
+  apply ext_eq_trans with y; auto. apply ext_eq_sym; auto.
+Qed.
+
+Lemma ext_in_eq_r y x x' : x ≐ x' -> y ∈ x -> y ∈ x'.
+Proof.
+  destruct x as [A f]; destruct x' as [B g]. intros [H1 _] [a Ha].
+  destruct (H1 a) as [b Hb]. exists b. apply ext_eq_trans with (f a); auto.
+Qed.
+
+Lemma ext_in_lt y x : y ∈ x -> y < x.
+Proof.
+  intro H. destruct (ext_in_inv y x H) as [i Hi].
+  apply ext_eq_ord_eq in Hi. rewrite Hi. apply index_lt.
 Qed.
 
 Definition vn_collapse (x:Ord) : Ord := wf_ord (ord_R x) (ord_R_well_founded x).
@@ -1246,6 +1302,368 @@ Proof.
          | intros EM x y Hxy; exact (vn_collapse_ext_classical EM x y Hxy) ].
 Qed.
 
+(** * Bisimulation of relations
+
+    Simulation of well-founded relations plays the role of [≤] between
+    ordinals: [wf_ord_simulates] relates [≤] on the ordinals of two relations to
+    simulation of the relations, and [ord_R_simulates] relates [≤] on ordinals to
+    simulation of their relations [ord_R].  Bisimulation plays the same role
+    for extensional equality [≐].  A relation [F] is a bisimulation when it is a
+    simulation in both directions.  Two relations are bisimilar when there is a
+    bisimulation that is total and onto, so that it relates every element of each
+    relation to some element of the other.
+
+    - [wf_ord_bisimilar]: [wf_ord R ≐ wf_ord S] iff [R] and [S] are bisimilar.
+    - [vn_collapse_bisimilar]: [vn_collapse x ≐ vn_collapse y] iff [ord_R x] and
+      [ord_R y] are bisimilar.
+
+    The second is where the analogy with [≤] is not literal.  [ord_R_round_trip]
+    gives [wf_ord (ord_R x) ≈ x], so [x ≤ y] is simulation of [ord_R x] by
+    [ord_R y].  But [wf_ord (ord_R x)] is [vn_collapse x], which is [x] only up to
+    [≈], not [≐].  So bisimilarity of [ord_R x] and [ord_R y] is equality of the
+    von Neumann collapses, which implies [x ≈ y] but is implied by it only given
+    excluded middle ([ord_R_bisimilar_iff_EM]).  For example, the thin [2 = {{0}}]
+    and the von Neumann [2 = {0, {0}}] have bisimilar [ord_R] relations but are
+    not [≐] ([ord_R_bisimilar_not_ext_eq]). *)
+
+Definition bisimulation {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop)
+  (F:A -> B -> Prop) : Prop :=
+  simulation R S F /\ simulation S R (fun b a => F a b).
+
+Definition bisimilar {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop) : Prop :=
+  exists F, bisimulation R S F /\ total F /\ total (fun b a => F a b).
+
+(** Bisimilar relations simulate each other, so they have equivalent ordinals. *)
+Lemma bisimilar_simulates {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop) :
+  bisimilar R S -> simulates R S /\ simulates S R.
+Proof.
+  intros [F [[H1 H2] [H3 H4]]]. split.
+  - exists F; split; auto.
+  - exists (fun b a => F a b); split; auto.
+Qed.
+
+(** A bisimulation relates elements with extensionally equal collapses. *)
+Lemma bisimulation_collapse {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop)
+  (F:A -> B -> Prop) :
+  bisimulation R S F ->
+  forall a Ha b Hb, F a b -> mk_wf_ord A R a Ha ≐ mk_wf_ord B S b Hb.
+Proof.
+  intros [Hf Hbk] a Hacc. generalize Hacc. induction Hacc as [a _ IH].
+  intros [Ha] b [Hb] Hab. simpl. split.
+  - intros [a' Ha']. destruct (Hf a a' b Ha' Hab) as [b' [Hb' Fab']].
+    exists (exist _ b' Hb'). simpl. eapply IH; eauto.
+  - intros [b' Hb']. destruct (Hbk b b' a Hb' Hab) as [a' [Ha' Fab']].
+    exists (exist _ a' Ha'). simpl. eapply IH; eauto.
+Qed.
+
+Lemma wf_ord_bisimilar1 {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop)
+  (HR:well_founded R) (HS:well_founded S) :
+  bisimilar R S -> wf_ord R HR ≐ wf_ord S HS.
+Proof.
+  intros [F [HF [Htot Honto]]].
+  unfold wf_ord, strictSupOrd. simpl. split.
+  - intro a. destruct (Htot a) as [b Hab]. exists b. unfold wf_ord_elt.
+    eapply bisimulation_collapse; eauto.
+  - intro b. destruct (Honto b) as [a Hab]. exists a. unfold wf_ord_elt.
+    eapply bisimulation_collapse; eauto.
+Qed.
+
+(** Extensionally equal collapses form a bisimulation. *)
+Lemma collapse_bisimulation {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop) :
+  bisimulation R S (fun a b => exists Ha Hb, mk_wf_ord A R a Ha ≐ mk_wf_ord B S b Hb).
+Proof.
+  split.
+  - intros a a' b Ha' [[Ha] [[Hb] Hab]]. simpl in Hab. destruct Hab as [Hf _].
+    destruct (Hf (exist _ a' Ha')) as [[b' Hb'] Hcd]. simpl in Hcd.
+    exists b'. split; [exact Hb' | ].
+    exists (Ha a' Ha'), (Hb b' Hb'). exact Hcd.
+  - intros b b' a Hb' [[Ha] [[Hb] Hab]]. simpl in Hab. destruct Hab as [_ Hg].
+    destruct (Hg (exist _ b' Hb')) as [[a' Ha'] Hcd]. simpl in Hcd.
+    exists a'. split; [exact Ha' | ].
+    exists (Ha a' Ha'), (Hb b' Hb'). exact Hcd.
+Qed.
+
+Lemma wf_ord_bisimilar2 {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop)
+  (HR:well_founded R) (HS:well_founded S) :
+  wf_ord R HR ≐ wf_ord S HS -> bisimilar R S.
+Proof.
+  intro H. unfold wf_ord, strictSupOrd in H. simpl in H. destruct H as [H1 H2].
+  exists (fun a b => exists Ha Hb, mk_wf_ord A R a Ha ≐ mk_wf_ord B S b Hb).
+  split; [ apply collapse_bisimulation | split ].
+  - intro a. destruct (H1 a) as [b Hb]. exists b. exists (HR a), (HS b). exact Hb.
+  - intro b. destruct (H2 b) as [a Ha]. exists a. exists (HR a), (HS b). exact Ha.
+Qed.
+
+(** Bisimilarity of well-founded relations is extensional equality of their
+    ordinals, as simulation is [≤] ([wf_ord_simulates]). *)
+Theorem wf_ord_bisimilar {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop)
+  (HR:well_founded R) (HS:well_founded S) :
+  wf_ord R HR ≐ wf_ord S HS <-> bisimilar R S.
+Proof.
+  split; [ apply wf_ord_bisimilar2 | apply wf_ord_bisimilar1 ].
+Qed.
+
+(** The counterpart of [ord_R_simulates], with the von Neumann collapse
+    [vn_collapse x = wf_ord (ord_R x)] in place of [x]. *)
+Theorem vn_collapse_bisimilar x y :
+  vn_collapse x ≐ vn_collapse y <-> bisimilar (ord_R x) (ord_R y).
+Proof. unfold vn_collapse. apply wf_ord_bisimilar. Qed.
+
+(** Bisimilar [ord_R] relations give equivalent ordinals. *)
+Corollary bisimilar_ord_R_eq x y : bisimilar (ord_R x) (ord_R y) -> x ≈ y.
+Proof.
+  intro H. apply vn_collapse_ext_reflects, vn_collapse_bisimilar. exact H.
+Qed.
+
+(** The converse holds exactly when excluded middle does. *)
+Theorem ord_R_bisimilar_iff_EM :
+  (forall x y, x ≈ y -> bisimilar (ord_R x) (ord_R y)) <-> excluded_middle.
+Proof.
+  rewrite <- vn_collapse_ext_iff_EM. split; intros H x y Hxy.
+  - apply vn_collapse_bisimilar. apply H. exact Hxy.
+  - apply vn_collapse_bisimilar. apply H. exact Hxy.
+Qed.
+
+(** An example showing that bisimilarity of [ord_R] is strictly weaker than
+    [≐].  The thin [2], which is [{{0}}], and the von Neumann [2], which is
+    [{0, {0}}], have bisimilar [ord_R] relations: each node is [≈ 0] or [≈ 1],
+    and the nodes of value [0] and of value [1] match.  But they are not [≐]. *)
+
+Definition vn_two : Ord := ord bool (fun b => if b then 1 else 0).
+
+Lemma two_not_ext_eq_vn_two : ~ 2 ≐ vn_two.
+Proof.
+  intros [_ H]. destruct (H false) as [a Ha]. simpl in Ha.
+  destruct Ha as [Ha _]. destruct (Ha tt) as [b _]. destruct b.
+Qed.
+
+Lemma two_nodes_01 n :
+  ord_transitive_closure_ord 2 n ≈ 0 \/ ord_transitive_closure_ord 2 n ≈ 1.
+Proof.
+  destruct n as [u|[u q]].
+  - right. simpl. reflexivity.
+  - simpl in q. destruct q as [u'|[u' r]].
+    + left. simpl. reflexivity.
+    + simpl in r. destruct r as [[]|[[] _]].
+Qed.
+
+Lemma vn_two_nodes_01 n :
+  ord_transitive_closure_ord vn_two n ≈ 0 \/ ord_transitive_closure_ord vn_two n ≈ 1.
+Proof.
+  destruct n as [b|[b q]].
+  - destruct b; [right|left]; simpl; reflexivity.
+  - destruct b; simpl in q.
+    + destruct q as [u|[u r]].
+      * left. simpl. reflexivity.
+      * simpl in r. destruct r as [[]|[[] _]].
+    + destruct q as [[]|[[] _]].
+Qed.
+
+(** Among ordinals that are [≈ 0] or [≈ 1], [p < q] forces [p ≈ 0] and [q ≈ 1]. *)
+Lemma lt_01 (p q:Ord) :
+  (p ≈ 0 \/ p ≈ 1) -> (q ≈ 0 \/ q ≈ 1) -> p < q -> p ≈ 0 /\ q ≈ 1.
+Proof.
+  intros [Hp|Hp] [Hq|Hq] H.
+  - exfalso. rewrite Hq in H. exact (zero_lt _ H).
+  - split; assumption.
+  - exfalso. rewrite Hq in H. exact (zero_lt _ H).
+  - exfalso. rewrite Hp in H at 1. rewrite Hq in H. exact (ord_lt_irreflexive _ H).
+Qed.
+
+Theorem two_vn_two_ord_R_bisimilar : bisimilar (ord_R 2) (ord_R vn_two).
+Proof.
+  set (n0 := inr (existT _ tt (inl tt)) : ord_transitive_closure_type 2).
+  set (m0 := inl false : ord_transitive_closure_type vn_two).
+  assert (Hn0 : ord_transitive_closure_ord 2 n0 ≈ 0) by (subst n0; simpl; reflexivity).
+  assert (Hm0 : ord_transitive_closure_ord vn_two m0 ≈ 0) by (subst m0; simpl; reflexivity).
+  exists (fun a b => ord_transitive_closure_ord 2 a ≈ ord_transitive_closure_ord vn_two b).
+  split; [split|split].
+  - intros a a' b Ha' Hab. unfold ord_R in Ha'.
+    destruct (lt_01 _ _ (two_nodes_01 a') (two_nodes_01 a) Ha') as [Ha'0 Ha1].
+    exists m0. split.
+    + unfold ord_R. rewrite Hm0. rewrite <- Hab. rewrite Ha1. apply succ_lt.
+    + rewrite Hm0. exact Ha'0.
+  - intros b b' a Hb' Hab. unfold ord_R in Hb'.
+    destruct (lt_01 _ _ (vn_two_nodes_01 b') (vn_two_nodes_01 b) Hb') as [Hb'0 Hb1].
+    exists n0. split.
+    + unfold ord_R. rewrite Hn0. rewrite Hab. rewrite Hb1. apply succ_lt.
+    + rewrite Hn0. symmetry. exact Hb'0.
+  - intro a. destruct (two_nodes_01 a) as [H|H].
+    + exists m0. rewrite Hm0. exact H.
+    + exists (inl true : ord_transitive_closure_type vn_two). simpl. exact H.
+  - intro b. destruct (vn_two_nodes_01 b) as [H|H].
+    + exists n0. rewrite Hn0. symmetry. exact H.
+    + exists (inl tt : ord_transitive_closure_type 2). simpl. symmetry. exact H.
+Qed.
+
+Theorem ord_R_bisimilar_not_ext_eq :
+  exists x y, bisimilar (ord_R x) (ord_R y) /\ ~ x ≐ y.
+Proof.
+  exists 2, vn_two. split;
+    [ exact two_vn_two_ord_R_bisimilar | exact two_not_ext_eq_vn_two ].
+Qed.
+
+(** ** The child graph of a tree, with its root as the point
+
+    [ord_R x] presents the tree [x] by the order [<] between the values of its
+    subtrees.  Aczel's presentation of a set is instead an accessible pointed graph:
+    a graph with a point from which every node is reachable, where an edge means
+    membership.  For a tree [x] this is the graph of positions in [x], with an edge
+    from a position to each of its immediate children, and the root as the point.
+
+    The two presentations have almost the same nodes, the positions of [x] being
+    the nodes of [ord_R x] together with the root.  They differ in the relation.
+    [ord_R x] relates [a] to [b] when [val a < val b], and since [<] is the plump
+    order this holds whenever [val a] is [≤] a child of [val b], so it contains
+    grandchildren and is transitive.  The child graph has only the child edges.
+
+    - [≤] corresponds to simulation of the order presentation:
+      [ord_R_simulates].
+    - [≐] corresponds to bisimulation of the child graph, with the roots related:
+      [ext_eq_pbisimilar].
+
+    Bisimulation of the order presentation does not give [≐], because it cannot
+    distinguish trees with the same transitive closure ([vn_collapse_bisimilar],
+    [ord_R_bisimilar_not_ext_eq]).  The thin [2] and the von Neumann [2] are the
+    example: [two_vn_two_ord_R_bisimilar] but [two_vn_two_not_pbisimilar]. *)
+
+(** Positions in a tree: the root, or a position inside one of the children. *)
+Fixpoint tree_pos (x:Ord) : Type :=
+  match x with ord A f => (unit + {a:A & tree_pos (f a)})%type end.
+
+Definition tree_root (x:Ord) : tree_pos x :=
+  match x return tree_pos x with ord A f => inl tt end.
+
+Fixpoint tree_val (x:Ord) : tree_pos x -> Ord :=
+  match x as x' return tree_pos x' -> Ord with
+  | ord A f => fun p =>
+      match p with
+      | inl _ => ord A f
+      | inr (existT _ a p') => tree_val (f a) p'
+      end
+  end.
+
+(** [tree_child x q p]: [q] is an immediate child of [p]. *)
+Fixpoint tree_child (x:Ord) : tree_pos x -> tree_pos x -> Prop :=
+  match x as x' return tree_pos x' -> tree_pos x' -> Prop with
+  | ord A f => fun q p =>
+      match p with
+      | inl _ => exists a, q = inr (existT _ a (tree_root (f a)))
+      | inr (existT _ a p') => exists q', q = inr (existT _ a q') /\ tree_child (f a) q' p'
+      end
+  end.
+
+Lemma tree_val_root x : tree_val x (tree_root x) = x.
+Proof. destruct x; reflexivity. Qed.
+
+Lemma tree_child_wf x : well_founded (tree_child x).
+Proof.
+  induction x as [A f IH].
+  assert (Hshift : forall a q', Acc (tree_child (f a)) q' ->
+            Acc (tree_child (ord A f)) (inr (existT _ a q'))).
+  { intros a q' Hq. induction Hq as [q' _ IHq]. constructor.
+    intros r Hr. simpl in Hr. destruct Hr as [r' [-> Hc]]. apply IHq. exact Hc. }
+  intro p. destruct p as [u|[a p']].
+  - constructor. intros q Hq. simpl in Hq. destruct Hq as [a Hq]. subst q.
+    apply Hshift. apply IH.
+  - apply Hshift. apply IH.
+Qed.
+
+(** The collapse at a position inside child [a] agrees with the collapse in that child. *)
+Lemma tree_shift A f a : forall p' H H',
+  mk_wf_ord _ (tree_child (ord A f)) (inr (existT _ a p')) H
+  ≐ mk_wf_ord _ (tree_child (f a)) p' H'.
+Proof.
+  intros p' H H'. revert H. generalize H'. induction H' as [p' H'acc IH].
+  intros H'' H. destruct H'' as [H''acc]. destruct H as [Hacc]. simpl. split.
+  - intros [q Hq]. simpl in Hq. destruct Hq as [q' [-> Hc]].
+    exists (exist _ q' Hc). simpl. exact (IH q' Hc _ _).
+  - intros [q' Hc].
+    exists (exist _ (inr (existT _ a q')) (ex_intro _ q' (conj eq_refl Hc))). simpl. exact (IH q' Hc _ _).
+Qed.
+
+(** The collapse of the child graph at any position is the value there. *)
+Lemma tree_collapse x : forall p H, mk_wf_ord _ (tree_child x) p H ≐ tree_val x p.
+Proof.
+  induction x as [A f IH]. intros p H. destruct p as [u|[a p']].
+  - destruct H as [H]. simpl. split.
+    + intros [q Hq]. simpl in Hq. destruct Hq as [a Hq]. subst q. exists a. simpl.
+      apply ext_eq_trans with
+        (mk_wf_ord _ (tree_child (f a)) (tree_root (f a)) (tree_child_wf (f a) _)).
+      * apply tree_shift.
+      * generalize (IH a (tree_root (f a)) (tree_child_wf (f a) _)). rewrite tree_val_root. auto.
+    + intro a.
+      exists (exist _ (inr (existT _ a (tree_root (f a)))) (ex_intro _ a eq_refl)). simpl.
+      apply ext_eq_trans with
+        (mk_wf_ord _ (tree_child (f a)) (tree_root (f a)) (tree_child_wf (f a) _)).
+      * apply tree_shift.
+      * generalize (IH a (tree_root (f a)) (tree_child_wf (f a) _)). rewrite tree_val_root. auto.
+  - simpl. apply ext_eq_trans with
+      (mk_wf_ord _ (tree_child (f a)) p' (tree_child_wf (f a) _)).
+    + apply tree_shift.
+    + apply IH.
+Qed.
+
+Lemma tree_collapse_root x :
+  mk_wf_ord _ (tree_child x) (tree_root x) (tree_child_wf x _) ≐ x.
+Proof.
+  generalize (tree_collapse x (tree_root x) (tree_child_wf x _)). rewrite tree_val_root. auto.
+Qed.
+
+(** Pointed bisimilarity: a bisimulation that relates the two points. *)
+Definition pbisimilar {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop) (a0:A) (b0:B) : Prop :=
+  exists F, bisimulation R S F /\ F a0 b0.
+
+Lemma pbisimilar_collapse {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop) a0 b0 :
+  pbisimilar R S a0 b0 -> forall Ha Hb, mk_wf_ord A R a0 Ha ≐ mk_wf_ord B S b0 Hb.
+Proof.
+  intros [F [HF Hab]] Ha Hb. eapply bisimulation_collapse; eauto.
+Qed.
+
+Lemma collapse_pbisimilar {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop) a0 b0 Ha Hb :
+  mk_wf_ord A R a0 Ha ≐ mk_wf_ord B S b0 Hb -> pbisimilar R S a0 b0.
+Proof.
+  intro H. exists (fun a b => exists Ha Hb, mk_wf_ord A R a Ha ≐ mk_wf_ord B S b Hb).
+  split; [ apply collapse_bisimulation | exists Ha, Hb; exact H ].
+Qed.
+
+(** The pointed counterpart of [wf_ord_bisimilar]. *)
+Theorem wf_ord_elt_pbisimilar {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop)
+  (HR:well_founded R) (HS:well_founded S) a0 b0 :
+  wf_ord_elt A R HR a0 ≐ wf_ord_elt B S HS b0 <-> pbisimilar R S a0 b0.
+Proof.
+  split.
+  - intro H. exact (collapse_pbisimilar R S a0 b0 (HR a0) (HS b0) H).
+  - intro H. exact (pbisimilar_collapse R S a0 b0 H (HR a0) (HS b0)).
+Qed.
+
+(** Extensional equality of trees is bisimilarity of their child graphs, with the
+    roots as points. *)
+Theorem ext_eq_pbisimilar x y :
+  x ≐ y <-> pbisimilar (tree_child x) (tree_child y) (tree_root x) (tree_root y).
+Proof.
+  split.
+  - intro H. apply (collapse_pbisimilar _ _ _ _ (tree_child_wf x _) (tree_child_wf y _)).
+    apply ext_eq_trans with x; [apply tree_collapse_root|].
+    apply ext_eq_trans with y; [exact H | apply ext_eq_sym; apply tree_collapse_root].
+  - intro H.
+    apply ext_eq_trans with (mk_wf_ord _ (tree_child x) (tree_root x) (tree_child_wf x _)).
+    + apply ext_eq_sym. apply tree_collapse_root.
+    + apply ext_eq_trans with (mk_wf_ord _ (tree_child y) (tree_root y) (tree_child_wf y _)).
+      * apply pbisimilar_collapse. exact H.
+      * apply tree_collapse_root.
+Qed.
+
+(** The thin and the von Neumann [2] have bisimilar [ord_R] relations
+    ([two_vn_two_ord_R_bisimilar]) but their child graphs are not pointed
+    bisimilar. *)
+Theorem two_vn_two_not_pbisimilar :
+  ~ pbisimilar (tree_child 2) (tree_child vn_two) (tree_root 2) (tree_root vn_two).
+Proof.
+  intro H. apply two_not_ext_eq_vn_two. apply ext_eq_pbisimilar. exact H.
+Qed.
+
+
 (** * Aczel sets and the Mostowski collapse
 
     Reading trees as Aczel sets, with [ext_eq] as equality and [ext_in] as
@@ -1265,66 +1683,13 @@ Qed.
     ([vn_collapse_quotient_classical]).  That every von Neumann ordinal is
     a fixed point implies excluded middle ([vn_collapse_czf_fixed_EM]). *)
 
-Lemma ext_eq_refl : forall x, x ≐ x.
-Proof. induction x as [A f IH]; simpl; split; intro a; exists a; auto. Qed.
-
-Lemma ext_eq_sym : forall x y, x ≐ y -> y ≐ x.
-Proof.
-  induction x as [A f IH]. intros [B g] [H1 H2]; simpl; split.
-  - intro b. destruct (H2 b) as [a Ha]. exists a. apply IH; auto.
-  - intro a. destruct (H1 a) as [b Hb]. exists b. apply IH; auto.
-Qed.
-
-Lemma ext_eq_trans : forall x y z, x ≐ y -> y ≐ z -> x ≐ z.
-Proof.
-  induction x as [A f IH]. intros [B g] [C h] [H1 H2] [H3 H4]; simpl; split.
-  - intro a. destruct (H1 a) as [b Hb]. destruct (H3 b) as [c Hc].
-    exists c. apply IH with (g b); auto.
-  - intro c. destruct (H4 c) as [b Hb]. destruct (H2 b) as [a Ha].
-    exists a. apply IH with (g b); auto.
-Qed.
-
-Lemma ext_eq_intro (x y:Ord) :
-  (forall i:x, exists j:y, x i ≐ y j) ->
-  (forall j:y, exists i:x, x i ≐ y j) ->
-  x ≐ y.
-Proof. destruct x, y; simpl; auto. Qed.
-
-(** Membership up to extensional equality. *)
-Definition ext_in (y x:Ord) : Prop :=
-  match x with ord A f => exists a, y ≐ f a end.
-
-Lemma ext_in_inv y (x:Ord) : ext_in y x -> exists i:x, y ≐ x i.
-Proof. destruct x; simpl; auto. Qed.
-
-Lemma ext_in_child (x:Ord) (i:x) : ext_in (x i) x.
-Proof. destruct x; simpl. exists i. apply ext_eq_refl. Qed.
-
-Lemma ext_in_eq_l y y' x : y ≐ y' -> ext_in y x -> ext_in y' x.
-Proof.
-  destruct x as [A f]. intros H [a Ha]. exists a.
-  apply ext_eq_trans with y; auto. apply ext_eq_sym; auto.
-Qed.
-
-Lemma ext_in_eq_r y x x' : x ≐ x' -> ext_in y x -> ext_in y x'.
-Proof.
-  destruct x as [A f]; destruct x' as [B g]. intros [H1 _] [a Ha].
-  destruct (H1 a) as [b Hb]. exists b. apply ext_eq_trans with (f a); auto.
-Qed.
-
-Lemma ext_in_lt y x : ext_in y x -> y < x.
-Proof.
-  intro H. destruct (ext_in_inv y x H) as [i Hi].
-  apply ext_eq_ord_eq in Hi. rewrite Hi. apply index_lt.
-Qed.
-
 (** Transitive sets, and the constructive (CZF) notion of ordinal: a
     transitive set of transitive sets. *)
 Definition transitive_set (x:Ord) : Prop :=
-  forall y, ext_in y x -> forall v, ext_in v y -> ext_in v x.
+  forall y, y ∈ x -> forall v, v ∈ y -> v ∈ x.
 
 Definition czf_ordinal (x:Ord) : Prop :=
-  transitive_set x /\ forall y, ext_in y x -> transitive_set y.
+  transitive_set x /\ forall y, y ∈ x -> transitive_set y.
 
 Lemma transitive_set_eq x x' : x ≐ x' -> transitive_set x -> transitive_set x'.
 Proof.
@@ -1335,7 +1700,7 @@ Proof.
 Qed.
 
 Lemma transitive_set_intro (x:Ord) :
-  (forall (i:x) (j:x i), ext_in (x i j) x) -> transitive_set x.
+  (forall (i:x) (j:x i), x i j ∈ x) -> transitive_set x.
 Proof.
   intros H y Hy v Hv.
   destruct (ext_in_inv y x Hy) as [i Hi].
@@ -1351,7 +1716,7 @@ Proof.
   - intros y Hy. apply Tm. apply ext_in_eq_r with x'; auto. apply ext_eq_sym; auto.
 Qed.
 
-Lemma czf_member x y : czf_ordinal x -> ext_in y x -> czf_ordinal y.
+Lemma czf_member x y : czf_ordinal x -> y ∈ x -> czf_ordinal y.
 Proof.
   intros [T Tm] Hy. split.
   - apply Tm; auto.
@@ -1362,7 +1727,7 @@ Qed.
 Lemma tc_node_closed (P:Ord -> Prop) :
   forall x:Ord,
     (forall i:x, P (x i)) ->
-    (forall w v, P w -> ext_in v w -> P v) ->
+    (forall w v, P w -> v ∈ w -> P v) ->
     forall q, P (ord_transitive_closure_ord x q).
 Proof.
   induction x as [A f IH]. intros Hch Hcl [i|[i q]]; simpl.
@@ -1370,9 +1735,9 @@ Proof.
   - apply IH; auto. intro j. apply Hcl with (f i); [apply (Hch i)|apply ext_in_child].
 Qed.
 
-Lemma tc_node_in x : transitive_set x -> forall q, ext_in (ord_transitive_closure_ord x q) x.
+Lemma tc_node_in x : transitive_set x -> forall q, ord_transitive_closure_ord x q ∈ x.
 Proof.
-  intro T. apply (tc_node_closed (fun w => ext_in w x) x).
+  intro T. apply (tc_node_closed (fun w => w ∈ x) x).
   - apply ext_in_child.
   - intros w v Hw Hv. apply T with w; auto.
 Qed.
@@ -1444,7 +1809,7 @@ Section mostowski.
   Lemma mostowski_ext_in_iff :
     (forall a b, (forall c, R c a <-> R c b) -> a = b) ->
     forall a Ha b Hb,
-      ext_in (mk_wf_ord A R b Hb) (mk_wf_ord A R a Ha) <-> R b a.
+      mk_wf_ord A R b Hb ∈ mk_wf_ord A R a Ha <-> R b a.
   Proof.
     intros Hext a Ha b Hb. split.
     - destruct Ha as [Ha]. simpl. intros [[c Hc] Hbc]. simpl in Hbc.
@@ -1479,7 +1844,7 @@ Section mostowski.
 
     Lemma mostowski_ext_in_iff_eqv :
       forall a Ha b Hb,
-        ext_in (mk_wf_ord A R b Hb) (mk_wf_ord A R a Ha) <-> R b a.
+        mk_wf_ord A R b Hb ∈ mk_wf_ord A R a Ha <-> R b a.
     Proof.
       intros a Ha b Hb. split.
       - destruct Ha as [Ha]. simpl. intros [[c Hc] Hbc]. simpl in Hbc.
@@ -1574,7 +1939,7 @@ Section tc_collapse.
   (** Membership between collapsed nodes reflects [ord_R]. *)
   Theorem tc_collapse_in_iff :
     forall a Ha b Hb,
-      ext_in (mk_wf_ord N (ord_R x) b Hb) (mk_wf_ord N (ord_R x) a Ha) <-> ord_R x b a.
+      mk_wf_ord N (ord_R x) b Hb ∈ mk_wf_ord N (ord_R x) a Ha <-> ord_R x b a.
   Proof.
     exact (mostowski_ext_in_iff_eqv N (ord_R x) eqv tc_eqv_sym tc_R_left tc_R_ext).
   Qed.
@@ -1591,11 +1956,11 @@ Section vn_ordinals_classical.
 
   (** Classically, membership is trichotomous on von Neumann ordinals. *)
   Lemma czf_trichotomy :
-    forall u v, czf_ordinal u -> czf_ordinal v -> ext_in u v \/ u ≐ v \/ ext_in v u.
+    forall u v, czf_ordinal u -> czf_ordinal v -> u ∈ v \/ u ≐ v \/ v ∈ u.
   Proof.
     induction u as [A f IHu]. intros v Hu. induction v as [B g IHv]. intro Hv.
-    destruct (EM (ext_in (ord A f) (ord B g))) as [H|Hn1]; auto.
-    destruct (EM (ext_in (ord B g) (ord A f))) as [H|Hn2]; auto.
+    destruct (EM (ord A f ∈ ord B g)) as [H|Hn1]; auto.
+    destruct (EM (ord B g ∈ ord A f)) as [H|Hn2]; auto.
     right; left. simpl; split.
     - intro a.
       destruct (IHu a (ord B g) (czf_member _ _ Hu (ext_in_child (ord A f) a)) Hv) as [H|[H|H]].
@@ -1609,7 +1974,7 @@ Section vn_ordinals_classical.
       + destruct H as [a Ha]. exists a. apply ext_eq_sym; auto.
   Qed.
 
-  Lemma czf_lt_in u v : czf_ordinal u -> czf_ordinal v -> u < v -> ext_in u v.
+  Lemma czf_lt_in u v : czf_ordinal u -> czf_ordinal v -> u < v -> u ∈ v.
   Proof.
     intros Hu Hv Hlt.
     destruct (czf_trichotomy u v Hu Hv) as [H|[H|H]]; auto.
