@@ -10,7 +10,7 @@ named in the porting plan:
   `VF_LVO`);
 - the reverse-mathematics lemmas of `Classical.v` (`*_EM`, `*_WEM`);
 - `cantor_decomposition_is_classical*`, `KnuthUp_epsilon`, `Γ₀_least`,
-  `Γ_enumerates`, `wf_ord_lt_nat_omega`;
+  `Γ_enumerates`, `wf_order_type_lt_nat_omega`;
 - the Goodstein theorems;
 - the closure, regularity and club-intersection results of `Countable.v`.
 
@@ -54,8 +54,8 @@ are presentational:
 - **Abbreviations.** In the Ackermann notations, `veblen (T n)` abbreviates
   `veblen (ackermann_tower_fin (addOrd 1) n)` (`ATowerFin`) and
   `veblen (ackermann_tower (addOrd 1) n)` (`ATower`); `T` is an `abbrev`.
-- **Proof arguments.** Well-foundedness proofs inside `wf_ord` are elided as
-  `⋯`. The choice of proof is irrelevant (`wf_ord_proof_irr`); for example,
+- **Proof arguments.** Well-foundedness proofs inside `wf_order_type` are elided as
+  `⋯`. The choice of proof is irrelevant (`wf_order_type_proof_irr`); for example,
   Rocq's `Wf_nat.lt_wf` is Lean's `nat_lt_wf`.
 - **Standard-library relations.** Rocq's `inclusion`, `clos_refl_trans`,
   `clos_trans`, `le_AsB`, `symprod`, `slexprod`, `lexprod`, `lex_exp` and

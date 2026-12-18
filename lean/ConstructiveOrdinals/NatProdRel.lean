@@ -9,12 +9,12 @@ Port of `Ordinal/NatProdRel.v`.
 
 Given well-founded relations `R` on `A` and `S` on `B`, the well-founded
 relation `GStepP R S` of `NatProdRelWF.lean` has order type the natural
-product `wfOrd R ⊗ wfOrd S` (`game_is_nmul`). The relation and its
+product `wfOrderType R ⊗ wfOrderType S` (`game_is_nmul`). The relation and its
 well-foundedness proof live in `NatProdRelWF.lean`, which uses no ordinals;
 this module only computes its order type.
 
 We read a side `[a₁, …, aₙ]` as the formal meet `wf a₁ ⊓ … ⊓ wf aₙ ⊓ top`,
-with `top = wfOrd R`. We cannot decide which bound is least, so the meet stays
+with `top = wfOrderType R`. We cannot decide which bound is least, so the meet stays
 formal, just as `NaturalProduct.cut` keeps glbs formal. Under this reading the
 moves of the relational game are exactly the moves of the ordinal game of
 `NaturalProduct`.
@@ -36,30 +36,29 @@ variable {X : Type u} (Rx : X → X → Prop) (hx : WellFounded Rx)
 
 /-- One bound, with an explicit index type, so that its children are
 definitionally the `Rx`-predecessors of `a`. Rocq: `NatProdRel.bnd`. -/
-def bnd (a : X) : Ordinal.{u} := mk { c // Rx c a } fun c => wfOrdElt Rx hx c.1
+def bnd (a : X) : Ordinal.{u} := mk { c // Rx c a } fun c => (wfRank Rx c.1 (hx.apply c.1))
 
 /-- Rocq: `NatProdRel.meet`. -/
 def meet : List X → Ordinal.{u}
-  | [] => wfOrd Rx hx
+  | [] => wfOrderType Rx hx
   | a :: l => bnd Rx hx a ⊓ meet l
 
 /-- Rocq: `NatProdRel.bnd_eq`. -/
-theorem bnd_eq (a : X) : bnd Rx hx a ≈ wfOrdElt Rx hx a := by
-  unfold wfOrdElt
-  rw [mkWfOrd_unfold]
+theorem bnd_eq (a : X) : bnd Rx hx a ≈ (wfRank Rx a (hx.apply a)) := by
+  rw [wfRank_unfold]
   exact equiv_refl _
 
 /-- Rocq: `NatProdRel.bnd_lt_top`. -/
-theorem bnd_lt_top (a : X) : bnd Rx hx a < wfOrd Rx hx :=
-  lt_of_le_of_lt (bnd_eq Rx hx a).le (strict_sup_lt (wfOrdElt Rx hx) a)
+theorem bnd_lt_top (a : X) : bnd Rx hx a < wfOrderType Rx hx :=
+  lt_of_le_of_lt (bnd_eq Rx hx a).le (strict_sup_lt ((fun w => wfRank Rx w (hx.apply w))) a)
 
 /-- Rocq: `NatProdRel.meet_le_top`. -/
-theorem meet_le_top : ∀ l : List X, meet Rx hx l ≤ wfOrd Rx hx
+theorem meet_le_top : ∀ l : List X, meet Rx hx l ≤ wfOrderType Rx hx
   | [] => le_refl _
   | a :: _ => le_trans (glb_le1 _ _) (le_of_lt (bnd_lt_top Rx hx a))
 
 /-- Rocq: `NatProdRel.glb_top_l`. -/
-theorem glb_top_l (y : Ordinal.{u}) (h : y ≤ wfOrd Rx hx) : wfOrd Rx hx ⊓ y ≈ y :=
+theorem glb_top_l (y : Ordinal.{u}) (h : y ≤ wfOrderType Rx hx) : wfOrderType Rx hx ⊓ y ≈ y :=
   equiv_intro (glb_le2 _ _) (glb_greatest _ _ _ h (le_refl _))
 
 end meets
@@ -81,8 +80,8 @@ theorem meet_app : ∀ l l' : List X, meet Rx hx (l ++ l') ≈ meet Rx hx l ⊓ 
   | [], l' => (glb_top_l Rx hx _ (meet_le_top Rx hx l')).symm
   | a :: l, l' => (glb_congr (equiv_refl (bnd Rx hx a)) (meet_app l l')).trans (glb_assoc _ _ _).symm
 
-theorem top_child (u : X) : wfOrdElt Rx hx u ≈ bnd Rx hx u ⊓ wfOrd Rx hx :=
-  equiv_intro (glb_greatest _ _ _ (bnd_eq Rx hx u).ge (le_of_lt (strict_sup_lt (wfOrdElt Rx hx) u)))
+theorem top_child (u : X) : (wfRank Rx u (hx.apply u)) ≈ bnd Rx hx u ⊓ wfOrderType Rx hx :=
+  equiv_intro (glb_greatest _ _ _ (bnd_eq Rx hx u).ge (le_of_lt (strict_sup_lt ((fun w => wfRank Rx w (hx.apply w))) u)))
     (le_trans (glb_le1 _ _) (bnd_eq Rx hx u).le)
 
 /-- The children of a meet are exactly the side moves.
@@ -231,11 +230,11 @@ Rocq: `NatProdRel.rank_transfer`. -/
 theorem rank_transfer {P : Type u} (T : P → P → Prop) (f : P → RRegion A B)
     (hstep : ∀ x y, T y x → GStep R S (f y) (f x))
     (hmoves : ∀ x (m : RMv R S (f x)), ∃ y, T y x ∧ f y = rcut (rmvpt R S (f x) m) (f x)) :
-    ∀ x (h : Acc T x), mkWfOrd T x h ≈ rk (denote R S hR hS (f x)) := by
+    ∀ x (h : Acc T x), wfRank T x h ≈ rk (denote R S hR hS (f x)) := by
   intro x h
   induction h with
   | intro x hx ih =>
-    rw [mkWfOrd_unfold]
+    rw [wfRank_unfold]
     refine equiv_intro (le_intro fun y => ?_) (le_of_forall_lt fun i hi => ?_)
     · exact lt_of_le_of_lt (ih y.1 y.2).le (gstep_rk R S hR hS _ _ (hstep _ _ y.2))
     · obtain ⟨m, hm⟩ := rk_lt_move R S hR hS (f x) i hi
@@ -246,21 +245,21 @@ theorem rank_transfer {P : Type u} (T : P → P → Prop) (f : P → RRegion A B
 
 /-- Rocq: `NatProdRel.game_rank_denote`. -/
 theorem game_rank_denote (D : RRegion A B) :
-    mkWfOrd (GStep R S) D (gstep_Acc R S hR hS D) ≈ rk (denote R S hR hS D) :=
+    wfRank (GStep R S) D (gstep_Acc R S hR hS D) ≈ rk (denote R S hR hS D) :=
   rank_transfer R S hR hS (GStep R S) (fun D => D) (fun _ _ h => h)
     (fun _ m => ⟨_, ⟨m, rfl⟩, rfl⟩) D _
 
 /-- The rank of the root is the natural product.
 Rocq: `NatProdRel.game_rank_nmul`. -/
 theorem game_rank_nmul :
-    mkWfOrd (GStep R S) groot (gstep_Acc R S hR hS groot) ≈ nmul (wfOrd R hR) (wfOrd S hS) :=
+    wfRank (GStep R S) groot (gstep_Acc R S hR hS groot) ≈ nmul (wfOrderType R hR) (wfOrderType S hS) :=
   (game_rank_denote R S hR hS groot).trans (nmul_rk _ _).symm
 
 /-! ## The relation on positions -/
 
 /-- Rocq: `NatProdRel.gstepP_rank`. -/
 theorem gstepP_rank (x : { D // Posn R S D }) :
-    wfOrdElt (GStepP R S) (gstepP_wf R S hR hS) x ≈ rk (denote R S hR hS x.1) :=
+    (wfRank (GStepP R S) x (((gstepP_wf R S hR hS)).apply x)) ≈ rk (denote R S hR hS x.1) :=
   rank_transfer R S hR hS (GStepP R S) Subtype.val (fun _ _ h => h)
     (fun x m => ⟨⟨_, .trans (.step ⟨m, rfl⟩) x.2⟩, ⟨m, rfl⟩, rfl⟩) x _
 
@@ -278,14 +277,14 @@ theorem posn_rk (D : RRegion A B) (h : Posn R S D) :
 /-- Main theorem: the order type of the game on `R` and `S` is the natural
 product of their order types. Rocq: `NatProdRel.game_is_nmul`. -/
 theorem game_is_nmul :
-    wfOrd (GStepP R S) (gstepP_wf R S hR hS) ≈ nmul (wfOrd R hR) (wfOrd S hS) := by
+    wfOrderType (GStepP R S) (gstepP_wf R S hR hS) ≈ nmul (wfOrderType R hR) (wfOrderType S hS) := by
   refine equiv_trans ?_ (nmul_rk _ _).symm
-  show strictSup (wfOrdElt (GStepP R S) (gstepP_wf R S hR hS)) ≈ rk (denote R S hR hS groot)
+  show strictSup ((fun w => wfRank (GStepP R S) w (((gstepP_wf R S hR hS)).apply w))) ≈ rk (denote R S hR hS groot)
   refine equiv_intro (strict_sup_least fun x => lt_of_le_of_lt (gstepP_rank R S hR hS x).le
     (posn_rk R S hR hS _ x.2)) (le_of_forall_lt fun i hi => ?_)
   obtain ⟨m, hm⟩ := rk_lt_move R S hR hS groot i hi
   exact lt_of_le_of_lt (le_trans hm (gstepP_rank R S hR hS ⟨_, .step ⟨m, rfl⟩⟩).ge)
-    (strict_sup_lt _ _)
+    (strict_sup_lt (fun w => wfRank (GStepP R S) w ((gstepP_wf R S hR hS).apply w)) _)
 
 end game
 

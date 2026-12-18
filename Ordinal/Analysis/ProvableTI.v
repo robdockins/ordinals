@@ -96,8 +96,8 @@ Section Below.
     exfalso. exact (H y Hy Hn).
   Qed.
 
-  Lemma below_wf_ord_EM (EM:excluded_middle) :
-    forall L x (Hx:Acc P x), below L x -> (mk_wf_ord nat P x Hx ≤ L)%ord.
+  Lemma below_wf_rank_EM (EM:excluded_middle) :
+    forall L x (Hx:Acc P x), below L x -> (wf_rank nat P x Hx ≤ L)%ord.
   Proof.
     induction L as [A f IH]. intros x [Hx] H. simpl.
     rewrite ord_le_unfold. intros [y Hy]. simpl.
@@ -605,14 +605,14 @@ Qed.
     proves transfinite induction along [≺], then [≺] is well-founded with
     order type below ε₀. *)
 Theorem PA_TI_wf_EM (EM:excluded_middle) R : isD R = true -> PA [] (TI R) ->
-  exists Hwf : well_founded (prec R), (wf_ord (prec R) Hwf < ε 0)%ord.
+  exists Hwf : well_founded (prec R), (wf_order_type (prec R) Hwf < ε 0)%ord.
 Proof.
   intros HR Hprov. destruct (PA_TI_bound R HR Hprov) as [L [HL Hb]].
   assert (Hwf : well_founded (prec R)) by (intro x; apply (below_Acc_EM _ EM L x (Hb x))).
   exists Hwf.
   apply ord_le_lt_trans with (succOrd L).
-  - unfold wf_ord. rewrite ord_le_unfold. intro x. simpl.
-    apply ord_le_lt_trans with L; [apply below_wf_ord_EM; [exact EM | apply Hb] | apply succ_lt].
+  - unfold wf_order_type. rewrite ord_le_unfold. intro x. simpl.
+    apply ord_le_lt_trans with L; [apply below_wf_rank_EM; [exact EM | apply Hb] | apply succ_lt].
   - rewrite <- addOrd_zero_r with (x := L) at 1. rewrite <- addOrd_succ.
     apply epslion_additively_closed; [apply zero_complete | exact HL |].
     rewrite ε_fixpoint. apply ord_lt_le_trans with (expOrd ω 1)%ord.

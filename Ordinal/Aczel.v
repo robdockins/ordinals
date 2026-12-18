@@ -25,7 +25,7 @@ From Ordinal Require Import WellFounded.
 
     Read as an Aczel set, an ordinal tree has its own extensional equality
     [ext_eq] (hereditary bisimulation), which is finer than [≈]: [≈]
-    identifies trees of equal rank.  The round trip [wf_ord (ord_R x)] is
+    identifies trees of equal rank.  The round trip [wf_order_type (ord_R x)] is
     the Mostowski collapse of the transitive closure of [x].  Classically
     it is the von Neumann ordinal of [x], so it maps [≈]-equivalent trees
     to extensionally equal sets ([vn_collapse_ext_classical]); its
@@ -118,6 +118,86 @@ Proof.
   apply ext_eq_ord_eq in Hi. rewrite Hi. apply index_lt.
 Qed.
 
+Lemma zero_is_empty_set: (forall x, x ∈ 0) <-> False.
+Proof.
+  intuition.
+  simpl in H.
+  destruct (H 0) as [[] _].
+Qed.
+
+Lemma succ_is_singleton y: forall x, x ∈ succOrd y <-> x ≐ y.
+Proof.
+  simpl; intuition.
+  destruct H. auto.
+  exists tt. auto.
+Qed.
+
+Lemma sup_is_union a b: forall x, x ∈ (a ⊔ b) <-> x ∈ a \/ x ∈ b.
+Proof.
+  simpl; intuition.
+  - rewrite lub_unfold in H; simpl in *.
+    destruct H as [[p|q] H].
+    + left. destruct a as [A f]; simpl in *.
+      exists p. auto.
+    + right. destruct b as [B g]; simpl in *.
+      exists q. auto.
+  - rewrite lub_unfold.
+    destruct a as [A f]; simpl in *.
+    destruct H0 as [a H].
+    exists (inl _ a). auto.
+  - rewrite lub_unfold.
+    destruct b as [B g]; simpl in *.
+    destruct H0 as [b H].
+    exists (inr _ b). auto.
+Qed.
+
+Lemma sup_is_Union (X:Ord) :
+  forall x, x ∈ supOrd X <-> (exists a, x ∈ a /\ a ∈ X).
+Proof.
+  intuition.
+  - rewrite sup_unfold in H. simpl in H.
+    destruct H as [[a p] H]. simpl in H.
+    exists (X a). split; auto.
+    destruct (X a) as [Q q]. simpl.
+    exists p. auto.
+    destruct X as [X f]. simpl.
+    exists a. apply ext_eq_refl.
+  - destruct H as [a [H1 H2]].
+    rewrite sup_unfold. simpl.
+    destruct X as [X f]. simpl in *.
+    destruct H2 as [q H2].
+    assert (H3: x ∈ f q).
+    { apply ext_in_eq_r with a; auto. }
+    apply ext_in_inv in H3.
+    destruct H3 as [i H3].
+    exists (existT _ q i); simpl; auto.
+Qed.
+
+Definition thin_two := succOrd (succOrd zeroOrd).
+Definition plump_two := succOrd (succOrd zeroOrd) ⊔ succOrd zeroOrd.
+
+Lemma plump_thin_two_approx: thin_two ≈ plump_two.
+Proof.
+  unfold thin_two, plump_two.
+  split; auto with ord.
+  apply lub_least; auto with ord.
+Qed.
+
+Lemma plump_thin_two_neq: ~(thin_two ≐ plump_two).
+Proof.
+  unfold thin_two, plump_two.
+  intro H.
+  assert (0 ∈ 2).
+  { apply ext_in_eq_r with (2 ⊔ 1); auto.
+    apply ext_eq_sym; auto.
+    apply sup_is_union. right.
+    apply succ_is_singleton.
+    apply ext_eq_refl; auto. }
+  apply succ_is_singleton in H0.
+  destruct H0.
+  destruct (H1 tt) as [[] _].
+Qed.
+
 Lemma vn_collapse_ext_reflects x y :
   vn_collapse x ≐ vn_collapse y -> x ≈ y.
 Proof.
@@ -125,56 +205,10 @@ Proof.
   rewrite (ord_R_round_trip x), (ord_R_round_trip y) in H. exact H.
 Qed.
 
-Theorem vn_collapse_ext_EM :
-  (forall x y, x ≈ y -> vn_collapse x ≐ vn_collapse y) ->
-  excluded_middle.
-Proof.
-  intros H P.
-  pose (s := ord P (fun _ => zeroOrd)).
-  pose (y := ord bool (fun b => if b then 1 else s)).
-  assert (Hy : y ≈ 2).
-  { split.
-    - rewrite ord_le_unfold; intros [|]; simpl.
-      + apply succ_lt.
-      + apply ord_le_lt_trans with 1; [| apply succ_lt].
-        rewrite ord_le_unfold; intro p; simpl. apply succ_lt.
-    - rewrite ord_le_unfold; intros []. simpl.
-      rewrite ord_lt_unfold. exists true. simpl. reflexivity. }
-  generalize (H y 2 Hy). unfold vn_collapse, wf_ord, strictSupOrd. simpl ext_eq.
-  intros [H1 _].
-  destruct (H1 (inl false)) as [b Hb].
-  apply ext_eq_ord_eq in Hb.
-  assert (Hb' : s ≈ ord_transitive_closure_ord 2 b).
-  { transitivity (wf_ord_elt _ (ord_R y) (ord_R_well_founded y) (inl false)).
-    - symmetry. exact (ord_R_elt_eq y (inl false)).
-    - transitivity (wf_ord_elt _ (ord_R 2) (ord_R_well_founded 2) b).
-      + exact Hb.
-      + apply ord_R_elt_eq. }
-  clear Hb.
-  assert (Hcases : ord_transitive_closure_ord 2 b ≈ 0 \/ ord_transitive_closure_ord 2 b ≈ 1).
-  { simpl in b.
-    destruct b as [u|[u q]].
-    - right. simpl. reflexivity.
-    - simpl in q. destruct q as [u'|[u' r]].
-      + left. simpl. reflexivity.
-      + simpl in r. destruct r as [[]|[[] _]]. }
-  destruct Hcases as [H0|H1'].
-  - right. intro p.
-    apply (ord_lt_irreflexive 0).
-    apply ord_lt_le_trans with s.
-    + rewrite ord_lt_unfold. exists p. simpl. reflexivity.
-    + rewrite Hb'. apply H0.
-  - left.
-    assert (Hs : 0 < s).
-    { apply ord_lt_le_trans with 1; [apply succ_lt|].
-      rewrite Hb'. apply H1'. }
-    rewrite ord_lt_unfold in Hs. destruct Hs as [p _]. exact p.
-Qed.
-
 (** * Aczel sets and the Mostowski collapse
 
     Reading trees as Aczel sets, with [ext_eq] as equality and [ext_in] as
-    membership, [mk_wf_ord] is exactly the Mostowski collapse of a
+    membership, [wf_rank] is exactly the Mostowski collapse of a
     well-founded relation: it satisfies the collapse equation
     [π(a) = {π(b) | b R a}] by definition, and is its unique solution
     ([mostowski_unique]); it is injective when the relation is extensional
@@ -234,8 +268,8 @@ Section mostowski.
   Variable A : Type.
   Variable R : A -> A -> Prop.
 
-  Lemma mk_wf_ord_ext_irrelevant :
-    forall a H1 H2, mk_wf_ord A R a H1 ≐ mk_wf_ord A R a H2.
+  Lemma wf_rank_ext_irrelevant :
+    forall a H1 H2, wf_rank A R a H1 ≐ wf_rank A R a H2.
   Proof.
     intros a Hacc. generalize Hacc. induction Hacc as [a _ IH].
     intros [H1] [H2]; simpl; split; intros [b Hb]; exists (exist _ b Hb); simpl; apply IH; auto.
@@ -244,7 +278,7 @@ Section mostowski.
   (** The collapse is the unique solution of its defining equation. *)
   Lemma mostowski_unique (g:A -> Ord) :
     (forall a, g a ≐ (ord { b:A | R b a } (fun b => g (proj1_sig b)))) ->
-    forall a H, g a ≐ mk_wf_ord A R a H.
+    forall a H, g a ≐ wf_rank A R a H.
   Proof.
     intros Hg a Hacc. generalize Hacc. induction Hacc as [a _ IH].
     intros [H]. apply ext_eq_trans with (ord { b:A | R b a } (fun b => g (proj1_sig b))); auto.
@@ -254,7 +288,7 @@ Section mostowski.
   (** On an extensional relation, the collapse is injective. *)
   Lemma mostowski_injective :
     (forall a b, (forall c, R c a <-> R c b) -> a = b) ->
-    forall a Ha b Hb, mk_wf_ord A R a Ha ≐ mk_wf_ord A R b Hb -> a = b.
+    forall a Ha b Hb, wf_rank A R a Ha ≐ wf_rank A R b Hb -> a = b.
   Proof.
     intros Hext a Hacc. generalize Hacc. induction Hacc as [a _ IH].
     intros [Ha] b [Hb] [H1 H2]. apply Hext. intro c. split; intro Hc.
@@ -268,15 +302,15 @@ Section mostowski.
       extensional.  So the collapse is injective exactly when the relation
       is extensional.  *)
   Lemma mostowski_injective_extensional :
-    (forall a Ha b Hb, mk_wf_ord A R a Ha ≐ mk_wf_ord A R b Hb -> a = b) ->
+    (forall a Ha b Hb, wf_rank A R a Ha ≐ wf_rank A R b Hb -> a = b) ->
     forall a b, Acc R a -> Acc R b -> (forall c, R c a <-> R c b) -> a = b.
   Proof.
     intros Hinj a b Ha Hb Hab. apply (Hinj a Ha b Hb).
     destruct Ha as [Ha]; destruct Hb as [Hb]; simpl; split.
     - intros [c Hc]. assert (Hc' : R c b) by (apply Hab; auto).
-      exists (exist _ c Hc'). simpl. apply mk_wf_ord_ext_irrelevant.
+      exists (exist _ c Hc'). simpl. apply wf_rank_ext_irrelevant.
     - intros [c Hc]. assert (Hc' : R c a) by (apply Hab; auto).
-      exists (exist _ c Hc'). simpl. apply mk_wf_ord_ext_irrelevant.
+      exists (exist _ c Hc'). simpl. apply wf_rank_ext_irrelevant.
   Qed.
 
   (** On an extensional relation, membership between collapsed elements
@@ -285,14 +319,14 @@ Section mostowski.
   Lemma mostowski_ext_in_iff :
     (forall a b, (forall c, R c a <-> R c b) -> a = b) ->
     forall a Ha b Hb,
-      mk_wf_ord A R b Hb ∈ mk_wf_ord A R a Ha <-> R b a.
+      wf_rank A R b Hb ∈ wf_rank A R a Ha <-> R b a.
   Proof.
     intros Hext a Ha b Hb. split.
     - destruct Ha as [Ha]. simpl. intros [[c Hc] Hbc]. simpl in Hbc.
       assert (Hbc' : b = c) by (apply (mostowski_injective Hext b Hb c (Ha c Hc)); exact Hbc).
       rewrite Hbc'. exact Hc.
     - intro Hba. destruct Ha as [Ha]. simpl. exists (exist _ b Hba). simpl.
-      apply mk_wf_ord_ext_irrelevant.
+      apply wf_rank_ext_irrelevant.
   Qed.
 
   (** The same results hold with a setoid equivalence [eqv] on the carrier
@@ -308,7 +342,7 @@ Section mostowski.
 
     Lemma mostowski_injective_eqv :
       forall a Ha b Hb,
-        mk_wf_ord A R a Ha ≐ mk_wf_ord A R b Hb -> eqv a b.
+        wf_rank A R a Ha ≐ wf_rank A R b Hb -> eqv a b.
     Proof.
       intros a Hacc. generalize Hacc. induction Hacc as [a _ IH].
       intros [Ha] b [Hb] [H1 H2]. apply R_ext. intro c. split; intro Hc.
@@ -320,43 +354,42 @@ Section mostowski.
 
     Lemma mostowski_ext_in_iff_eqv :
       forall a Ha b Hb,
-        mk_wf_ord A R b Hb ∈ mk_wf_ord A R a Ha <-> R b a.
+        wf_rank A R b Hb ∈ wf_rank A R a Ha <-> R b a.
     Proof.
       intros a Ha b Hb. split.
       - destruct Ha as [Ha]. simpl. intros [[c Hc] Hbc]. simpl in Hbc.
         assert (Hbc' : eqv b c) by (apply (mostowski_injective_eqv b Hb c (Ha c Hc)); exact Hbc).
         apply (R_left c b a); [apply eqv_sym; exact Hbc' | exact Hc].
       - intro Hba. destruct Ha as [Ha]. simpl. exists (exist _ b Hba). simpl.
-        apply mk_wf_ord_ext_irrelevant.
+        apply wf_rank_ext_irrelevant.
     Qed.
   End setoid_collapse.
 
   (** On a transitive relation, the collapse lands in transitive sets. *)
   Lemma mostowski_transitive :
     (forall a b c, R a b -> R b c -> R a c) ->
-    forall a H, transitive_set (mk_wf_ord A R a H).
+    forall a H, transitive_set (wf_rank A R a H).
   Proof.
     intros Htrans a [H]. apply transitive_set_intro.
     intros [b Hb]. simpl. generalize (H b Hb). intros [Hb2] [c Hc]. simpl.
-    exists (exist _ c (Htrans _ _ _ Hc Hb)). simpl. apply mk_wf_ord_ext_irrelevant.
+    exists (exist _ c (Htrans _ _ _ Hc Hb)). simpl. apply wf_rank_ext_irrelevant.
   Qed.
 
   Hypothesis Hwf : well_founded R.
 
   (** The image of the collapse is a transitive set. *)
-  Lemma wf_ord_transitive : transitive_set (wf_ord R Hwf).
+  Lemma wf_order_type_transitive : transitive_set (wf_order_type R Hwf).
   Proof.
-    unfold wf_ord, strictSupOrd, wf_ord_elt. apply transitive_set_intro.
-    intro a. simpl. generalize (Hwf a). intros [H] [b Hb]. simpl.
-    exists b. apply mk_wf_ord_ext_irrelevant.
+    unfold wf_order_type, strictSupOrd. apply transitive_set_intro. intro a. simpl. generalize (Hwf a). intros [H] [b Hb]. simpl.
+    exists b. apply wf_rank_ext_irrelevant.
   Qed.
 
-  Theorem wf_ord_czf_ordinal :
-    (forall a b c, R a b -> R b c -> R a c) -> czf_ordinal (wf_ord R Hwf).
+  Theorem wf_order_type_czf_ordinal :
+    (forall a b c, R a b -> R b c -> R a c) -> czf_ordinal (wf_order_type R Hwf).
   Proof.
-    intro Htrans. split; [apply wf_ord_transitive|].
+    intro Htrans. split; [apply wf_order_type_transitive|].
     intros y Hy. destruct (ext_in_inv _ _ Hy) as [a Ha].
-    apply transitive_set_eq with (wf_ord R Hwf a); [apply ext_eq_sym; auto|].
+    apply transitive_set_eq with (wf_order_type R Hwf a); [apply ext_eq_sym; auto|].
     apply mostowski_transitive; auto.
   Qed.
 End mostowski.
@@ -364,7 +397,7 @@ End mostowski.
 (** [vn_collapse x] is a von Neumann ordinal, constructively. *)
 Theorem vn_collapse_czf_ordinal x : czf_ordinal (vn_collapse x).
 Proof.
-  apply wf_ord_czf_ordinal. unfold ord_R. intros a b c Hab Hbc. transitivity (ord_transitive_closure_ord x b); auto.
+  apply wf_order_type_czf_ordinal. unfold ord_R. intros a b c Hab Hbc. transitivity (ord_transitive_closure_ord x b); auto.
 Qed.
 
 (** Every node of the transitive closure is a hereditary member. *)
@@ -429,10 +462,10 @@ Section vn_collapse_classical.
     - apply (tc_realizes_below x j); auto.
   Qed.
 
-  Lemma mk_wf_ord_ord_R_ext x y :
+  Lemma wf_rank_ord_R_ext x y :
     forall a b Ha Hb,
       ord_transitive_closure_ord x a ≈ ord_transitive_closure_ord y b ->
-      mk_wf_ord _ (ord_R x) a Ha ≐ mk_wf_ord _ (ord_R y) b Hb.
+      wf_rank _ (ord_R x) a Ha ≐ wf_rank _ (ord_R y) b Hb.
   Proof.
     intro a.
     induction a as [a Hinda] using (well_founded_induction (ord_R_well_founded x)).
@@ -456,21 +489,21 @@ Section vn_collapse_classical.
   Theorem vn_collapse_ext_classical x y :
     x ≈ y -> vn_collapse x ≐ vn_collapse y.
   Proof.
-    intro Hxy. unfold vn_collapse, wf_ord, strictSupOrd. simpl ext_eq. split.
+    intro Hxy. unfold vn_collapse, wf_order_type, strictSupOrd. simpl ext_eq. split.
     - intro a.
       destruct (tc_realizes y (ord_transitive_closure_ord x a)) as [k Hk].
       { apply ord_lt_le_trans with x; [| apply Hxy].
         apply ord_lt_le_trans with (ord_transitive_closure x);
           [apply (index_lt (ord_transitive_closure x)) | apply ord_transitive_closure_le2]. }
-      exists k. unfold wf_ord_elt.
-      apply mk_wf_ord_ord_R_ext. symmetry. exact Hk.
+      exists k.
+      apply wf_rank_ord_R_ext. symmetry. exact Hk.
     - intro b.
       destruct (tc_realizes x (ord_transitive_closure_ord y b)) as [k Hk].
       { apply ord_lt_le_trans with y; [| apply Hxy].
         apply ord_lt_le_trans with (ord_transitive_closure y);
           [apply (index_lt (ord_transitive_closure y)) | apply ord_transitive_closure_le2]. }
-      exists k. unfold wf_ord_elt.
-      apply mk_wf_ord_ord_R_ext. exact Hk.
+      exists k.
+      apply wf_rank_ord_R_ext. exact Hk.
   Qed.
 End vn_collapse_classical.
 
@@ -518,12 +551,61 @@ Proof.
   split; [ apply tc_realizes_EM | intros EM x z Hz; exact (tc_realizes EM x z Hz) ].
 Qed.
 
+Theorem vn_collapse_ext_EM :
+  (forall x y, x ≈ y -> vn_collapse x ≐ vn_collapse y) ->
+  excluded_middle.
+Proof.
+  intros H P.
+  pose (s := ord P (fun _ => zeroOrd)).
+  pose (y := ord bool (fun b => if b then 1 else s)).
+  assert (Hy : y ≈ 2).
+  { split.
+    - rewrite ord_le_unfold; intros [|]; simpl.
+      + apply succ_lt.
+      + apply ord_le_lt_trans with 1; [| apply succ_lt].
+        rewrite ord_le_unfold; intro p; simpl. apply succ_lt.
+    - rewrite ord_le_unfold; intros []. simpl.
+      rewrite ord_lt_unfold. exists true. simpl. reflexivity. }
+  generalize (H y 2 Hy). unfold vn_collapse, wf_order_type, strictSupOrd. simpl ext_eq.
+  intros [H1 _].
+  destruct (H1 (inl false)) as [b Hb].
+  apply ext_eq_ord_eq in Hb.
+  assert (Hb' : s ≈ ord_transitive_closure_ord 2 b).
+  { transitivity (wf_rank _ (ord_R y) (inl false) (ord_R_well_founded y (inl false))).
+    - symmetry. exact (ord_R_elt_eq y (inl false)).
+    - transitivity (wf_rank _ (ord_R 2) b (ord_R_well_founded 2 b)).
+      + exact Hb.
+      + apply ord_R_elt_eq. }
+  clear Hb.
+  assert (Hcases : ord_transitive_closure_ord 2 b ≈ 0 \/ ord_transitive_closure_ord 2 b ≈ 1).
+  { simpl in b.
+    destruct b as [u|[u q]].
+    - right. simpl. reflexivity.
+    - simpl in q. destruct q as [u'|[u' r]].
+      + left. simpl. reflexivity.
+      + simpl in r. destruct r as [[]|[[] _]]. }
+  destruct Hcases as [H0|H1'].
+  - right. intro p.
+    apply (ord_lt_irreflexive 0).
+    apply ord_lt_le_trans with s.
+    + rewrite ord_lt_unfold. exists p. simpl. reflexivity.
+    + rewrite Hb'. apply H0.
+  - left.
+    assert (Hs : 0 < s).
+    { apply ord_lt_le_trans with 1; [apply succ_lt|].
+      rewrite Hb'. apply H1'. }
+    rewrite ord_lt_unfold in Hs. destruct Hs as [p _]. exact p.
+Qed.
+
 (** The collapse respects [≈] exactly when excluded middle holds. *)
 Theorem vn_collapse_ext_iff_EM :
-  (forall x y, x ≈ y -> vn_collapse x ≐ vn_collapse y) <-> excluded_middle.
+  (forall x y, x ≈ y <-> vn_collapse x ≐ vn_collapse y) <-> excluded_middle.
 Proof.
-  split; [ apply vn_collapse_ext_EM
-         | intros EM x y Hxy; exact (vn_collapse_ext_classical EM x y Hxy) ].
+  intuition.
+  - apply vn_collapse_ext_EM. intros.
+    apply H; auto.
+  - apply vn_collapse_ext_classical; auto.
+  - apply vn_collapse_ext_reflects; auto.
 Qed.
 
 Section vn_ordinals_classical.
@@ -563,7 +645,7 @@ Section vn_ordinals_classical.
     intro Hz.
     assert (Hnode : forall a, czf_ordinal (ord_transitive_closure_ord z a)).
     { intro a. exact (czf_member z _ Hz (tc_node_in z (proj1 Hz) a)). }
-    assert (Hpi : forall a H, ord_transitive_closure_ord z a ≐ mk_wf_ord _ (ord_R z) a H).
+    assert (Hpi : forall a H, ord_transitive_closure_ord z a ≐ wf_rank _ (ord_R z) a H).
     { apply mostowski_unique. intro a. apply ext_eq_intro.
       - intro j.
         assert (Hr : ord_R z (transitive_closure_collapse z a j) a).
@@ -573,7 +655,7 @@ Section vn_ordinals_classical.
       - intros [b Hb]. simpl. unfold ord_R in Hb.
         destruct (ext_in_inv _ _ (czf_lt_in _ _ (Hnode b) (Hnode a) Hb)) as [j Hj].
         exists j. apply ext_eq_sym; auto. }
-    unfold vn_collapse, wf_ord, strictSupOrd, wf_ord_elt. apply ext_eq_intro.
+    unfold vn_collapse, wf_order_type, strictSupOrd. apply ext_eq_intro.
     - intro a. simpl.
       destruct (ext_in_inv _ _ (tc_node_in z (proj1 Hz) a)) as [i Hi].
       exists i. apply ext_eq_trans with (ord_transitive_closure_ord z a); auto.
@@ -635,7 +717,7 @@ Proof.
       + destruct k.
       + destruct j. }
   specialize (H z Hz).
-  unfold vn_collapse, wf_ord, strictSupOrd in H. destruct H as [H1 _].
+  unfold vn_collapse, wf_order_type, strictSupOrd in H. destruct H as [H1 _].
   pose (n2 := inl (Some (Some true)) : ord_transitive_closure_type z).
   pose (na := inl (Some (Some false)) : ord_transitive_closure_type z).
   assert (Hv01 : v0 < v1) by (rewrite ord_lt_unfold; exists tt; simpl; reflexivity).
@@ -644,9 +726,9 @@ Proof.
   assert (Hrel : ord_R z na n2).
   { unfold ord_R. simpl. apply ord_le_lt_trans with v1; auto. }
   destruct (H1 n2) as [m Hm].
-  assert (Hn2 : wf_ord_elt _ (ord_R z) (ord_R_well_founded z) n2 ≈ v2).
+  assert (Hn2 : (wf_rank _ (ord_R z) n2 (ord_R_well_founded z n2)) ≈ v2).
   { rewrite ord_R_elt_eq. simpl. reflexivity. }
-  assert (Hm' : wf_ord_elt _ (ord_R z) (ord_R_well_founded z) n2 ≐ v2).
+  assert (Hm' : (wf_rank _ (ord_R z) n2 (ord_R_well_founded z n2)) ≐ v2).
   { destruct m as [[[|]|]|]; cbv beta iota in Hm.
     - exact Hm.
     - apply ext_eq_ord_eq in Hm. rewrite Hn2 in Hm.
@@ -656,15 +738,15 @@ Proof.
     - apply ext_eq_ord_eq in Hm. rewrite Hn2 in Hm.
       elim (ord_lt_irreflexive v2). rewrite Hm at 1. transitivity v1; auto. }
   clear H1 m Hm Hn2.
-  assert (Ha : wf_ord_elt _ (ord_R z) (ord_R_well_founded z) na ≈ aP).
+  assert (Ha : (wf_rank _ (ord_R z) na (ord_R_well_founded z na)) ≈ aP).
   { rewrite ord_R_elt_eq. simpl. reflexivity. }
-  unfold wf_ord_elt in Hm', Ha.
+
   revert Hm' Ha. generalize (ord_R_well_founded z na). generalize (ord_R_well_founded z n2).
   intros [Hacc] Hna [H2 _] Ha. simpl in H2.
   destruct (H2 (exist _ na Hrel)) as [b Hb]. simpl in Hb.
   apply ext_eq_ord_eq in Hb.
-  assert (HbaP : mk_wf_ord _ (ord_R z) na (Hacc na Hrel) ≈ aP).
-  { rewrite <- Ha. split; apply wf_ord_Acc_irrelevant. }
+  assert (HbaP : wf_rank _ (ord_R z) na (Hacc na Hrel) ≈ aP).
+  { rewrite <- Ha. split; apply wf_rank_Acc_irrelevant. }
   destruct b; simpl in Hb.
   - left. assert (Hb' : aP ≈ v1) by (rewrite <- HbaP; exact Hb).
     assert (H0 : v0 < aP) by (rewrite Hb'; exact Hv01).
@@ -721,7 +803,7 @@ Section tc_collapse.
   (** The collapse identifies nodes only when their values are [≈]. *)
   Theorem tc_collapse_injective :
     forall a Ha b Hb,
-      mk_wf_ord N (ord_R x) a Ha ≐ mk_wf_ord N (ord_R x) b Hb -> tc a ≈ tc b.
+      wf_rank N (ord_R x) a Ha ≐ wf_rank N (ord_R x) b Hb -> tc a ≈ tc b.
   Proof.
     exact (mostowski_injective_eqv N (ord_R x) eqv tc_eqv_sym tc_R_left tc_R_ext).
   Qed.
@@ -729,7 +811,7 @@ Section tc_collapse.
   (** Membership between collapsed nodes reflects [ord_R]. *)
   Theorem tc_collapse_in_iff :
     forall a Ha b Hb,
-      mk_wf_ord N (ord_R x) b Hb ∈ mk_wf_ord N (ord_R x) a Ha <-> ord_R x b a.
+      wf_rank N (ord_R x) b Hb ∈ wf_rank N (ord_R x) a Ha <-> ord_R x b a.
   Proof.
     exact (mostowski_ext_in_iff_eqv N (ord_R x) eqv tc_eqv_sym tc_R_left tc_R_ext).
   Qed.
@@ -739,7 +821,7 @@ End tc_collapse.
 (** * Bisimulation of relations
 
     Simulation of well-founded relations plays the role of [≤] between
-    ordinals: [wf_ord_simulates] relates [≤] on the ordinals of two relations to
+    ordinals: [wf_order_type_simulates] relates [≤] on the ordinals of two relations to
     simulation of the relations, and [ord_R_simulates] relates [≤] on ordinals to
     simulation of their relations [ord_R].  Bisimulation plays the same role
     for extensional equality [≐].  A relation [F] is a bisimulation when it is a
@@ -747,13 +829,13 @@ End tc_collapse.
     bisimulation that is total and onto, so that it relates every element of each
     relation to some element of the other.
 
-    - [wf_ord_bisimilar]: [wf_ord R ≐ wf_ord S] iff [R] and [S] are bisimilar.
+    - [wf_order_type_bisimilar]: [wf_order_type R ≐ wf_order_type S] iff [R] and [S] are bisimilar.
     - [vn_collapse_bisimilar]: [vn_collapse x ≐ vn_collapse y] iff [ord_R x] and
       [ord_R y] are bisimilar.
 
     The second is where the analogy with [≤] is not literal.  [ord_R_round_trip]
-    gives [wf_ord (ord_R x) ≈ x], so [x ≤ y] is simulation of [ord_R x] by
-    [ord_R y].  But [wf_ord (ord_R x)] is [vn_collapse x], which is [x] only up to
+    gives [wf_order_type (ord_R x) ≈ x], so [x ≤ y] is simulation of [ord_R x] by
+    [ord_R y].  But [wf_order_type (ord_R x)] is [vn_collapse x], which is [x] only up to
     [≈], not [≐].  So bisimilarity of [ord_R x] and [ord_R y] is equality of the
     von Neumann collapses, which implies [x ≈ y] but is implied by it only given
     excluded middle ([ord_R_bisimilar_iff_EM]).  For example, the thin [2 = {{0}}]
@@ -780,7 +862,7 @@ Qed.
 Lemma bisimulation_collapse {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop)
   (F:A -> B -> Prop) :
   bisimulation R S F ->
-  forall a Ha b Hb, F a b -> mk_wf_ord A R a Ha ≐ mk_wf_ord B S b Hb.
+  forall a Ha b Hb, F a b -> wf_rank A R a Ha ≐ wf_rank B S b Hb.
 Proof.
   intros [Hf Hbk] a Hacc. generalize Hacc. induction Hacc as [a _ IH].
   intros [Ha] b [Hb] Hab. simpl. split.
@@ -790,21 +872,21 @@ Proof.
     exists (exist _ a' Ha'). simpl. eapply IH; eauto.
 Qed.
 
-Lemma wf_ord_bisimilar1 {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop)
+Lemma wf_order_type_bisimilar1 {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop)
   (HR:well_founded R) (HS:well_founded S) :
-  bisimilar R S -> wf_ord R HR ≐ wf_ord S HS.
+  bisimilar R S -> wf_order_type R HR ≐ wf_order_type S HS.
 Proof.
   intros [F [HF [Htot Honto]]].
-  unfold wf_ord, strictSupOrd. simpl. split.
-  - intro a. destruct (Htot a) as [b Hab]. exists b. unfold wf_ord_elt.
+  unfold wf_order_type, strictSupOrd. simpl. split.
+  - intro a. destruct (Htot a) as [b Hab]. exists b.
     eapply bisimulation_collapse; eauto.
-  - intro b. destruct (Honto b) as [a Hab]. exists a. unfold wf_ord_elt.
+  - intro b. destruct (Honto b) as [a Hab]. exists a.
     eapply bisimulation_collapse; eauto.
 Qed.
 
 (** Extensionally equal collapses form a bisimulation. *)
 Lemma collapse_bisimulation {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop) :
-  bisimulation R S (fun a b => exists Ha Hb, mk_wf_ord A R a Ha ≐ mk_wf_ord B S b Hb).
+  bisimulation R S (fun a b => exists Ha Hb, wf_rank A R a Ha ≐ wf_rank B S b Hb).
 Proof.
   split.
   - intros a a' b Ha' [[Ha] [[Hb] Hab]]. simpl in Hab. destruct Hab as [Hf _].
@@ -817,31 +899,31 @@ Proof.
     exists (Ha a' Ha'), (Hb b' Hb'). exact Hcd.
 Qed.
 
-Lemma wf_ord_bisimilar2 {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop)
+Lemma wf_order_type_bisimilar2 {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop)
   (HR:well_founded R) (HS:well_founded S) :
-  wf_ord R HR ≐ wf_ord S HS -> bisimilar R S.
+  wf_order_type R HR ≐ wf_order_type S HS -> bisimilar R S.
 Proof.
-  intro H. unfold wf_ord, strictSupOrd in H. simpl in H. destruct H as [H1 H2].
-  exists (fun a b => exists Ha Hb, mk_wf_ord A R a Ha ≐ mk_wf_ord B S b Hb).
+  intro H. unfold wf_order_type, strictSupOrd in H. simpl in H. destruct H as [H1 H2].
+  exists (fun a b => exists Ha Hb, wf_rank A R a Ha ≐ wf_rank B S b Hb).
   split; [ apply collapse_bisimulation | split ].
   - intro a. destruct (H1 a) as [b Hb]. exists b. exists (HR a), (HS b). exact Hb.
   - intro b. destruct (H2 b) as [a Ha]. exists a. exists (HR a), (HS b). exact Ha.
 Qed.
 
 (** Bisimilarity of well-founded relations is extensional equality of their
-    ordinals, as simulation is [≤] ([wf_ord_simulates]). *)
-Theorem wf_ord_bisimilar {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop)
+    ordinals, as simulation is [≤] ([wf_order_type_simulates]). *)
+Theorem wf_order_type_bisimilar {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop)
   (HR:well_founded R) (HS:well_founded S) :
-  wf_ord R HR ≐ wf_ord S HS <-> bisimilar R S.
+  wf_order_type R HR ≐ wf_order_type S HS <-> bisimilar R S.
 Proof.
-  split; [ apply wf_ord_bisimilar2 | apply wf_ord_bisimilar1 ].
+  split; [ apply wf_order_type_bisimilar2 | apply wf_order_type_bisimilar1 ].
 Qed.
 
 (** The counterpart of [ord_R_simulates], with the von Neumann collapse
-    [vn_collapse x = wf_ord (ord_R x)] in place of [x]. *)
+    [vn_collapse x = wf_order_type (ord_R x)] in place of [x]. *)
 Theorem vn_collapse_bisimilar x y :
   vn_collapse x ≐ vn_collapse y <-> bisimilar (ord_R x) (ord_R y).
-Proof. unfold vn_collapse. apply wf_ord_bisimilar. Qed.
+Proof. unfold vn_collapse. apply wf_order_type_bisimilar. Qed.
 
 (** Bisimilar [ord_R] relations give equivalent ordinals. *)
 Corollary bisimilar_ord_R_eq x y : bisimilar (ord_R x) (ord_R y) -> x ≈ y.
@@ -853,9 +935,10 @@ Qed.
 Theorem ord_R_bisimilar_iff_EM :
   (forall x y, x ≈ y -> bisimilar (ord_R x) (ord_R y)) <-> excluded_middle.
 Proof.
-  rewrite <- vn_collapse_ext_iff_EM. split; intros H x y Hxy.
-  - apply vn_collapse_bisimilar. apply H. exact Hxy.
-  - apply vn_collapse_bisimilar. apply H. exact Hxy.
+  rewrite <- vn_collapse_ext_iff_EM. intuition.
+  - apply vn_collapse_bisimilar. auto.
+  - apply vn_collapse_ext_reflects; auto.
+  - apply vn_collapse_bisimilar. apply H; auto.
 Qed.
 
 (** An example showing that bisimilarity of [ord_R] is strictly weaker than
@@ -1005,8 +1088,8 @@ Qed.
 
 (** The collapse at a position inside child [a] agrees with the collapse in that child. *)
 Lemma tree_shift A f a : forall p' H H',
-  mk_wf_ord _ (tree_child (ord A f)) (inr (existT _ a p')) H
-  ≐ mk_wf_ord _ (tree_child (f a)) p' H'.
+  wf_rank _ (tree_child (ord A f)) (inr (existT _ a p')) H
+  ≐ wf_rank _ (tree_child (f a)) p' H'.
 Proof.
   intros p' H H'. revert H. generalize H'. induction H' as [p' H'acc IH].
   intros H'' H. destruct H'' as [H''acc]. destruct H as [Hacc]. simpl. split.
@@ -1017,29 +1100,29 @@ Proof.
 Qed.
 
 (** The collapse of the child graph at any position is the value there. *)
-Lemma tree_collapse x : forall p H, mk_wf_ord _ (tree_child x) p H ≐ tree_val x p.
+Lemma tree_collapse x : forall p H, wf_rank _ (tree_child x) p H ≐ tree_val x p.
 Proof.
   induction x as [A f IH]. intros p H. destruct p as [u|[a p']].
   - destruct H as [H]. simpl. split.
     + intros [q Hq]. simpl in Hq. destruct Hq as [a Hq]. subst q. exists a. simpl.
       apply ext_eq_trans with
-        (mk_wf_ord _ (tree_child (f a)) (tree_root (f a)) (tree_child_wf (f a) _)).
+        (wf_rank _ (tree_child (f a)) (tree_root (f a)) (tree_child_wf (f a) _)).
       * apply tree_shift.
       * generalize (IH a (tree_root (f a)) (tree_child_wf (f a) _)). rewrite tree_val_root. auto.
     + intro a.
       exists (exist _ (inr (existT _ a (tree_root (f a)))) (ex_intro _ a eq_refl)). simpl.
       apply ext_eq_trans with
-        (mk_wf_ord _ (tree_child (f a)) (tree_root (f a)) (tree_child_wf (f a) _)).
+        (wf_rank _ (tree_child (f a)) (tree_root (f a)) (tree_child_wf (f a) _)).
       * apply tree_shift.
       * generalize (IH a (tree_root (f a)) (tree_child_wf (f a) _)). rewrite tree_val_root. auto.
   - simpl. apply ext_eq_trans with
-      (mk_wf_ord _ (tree_child (f a)) p' (tree_child_wf (f a) _)).
+      (wf_rank _ (tree_child (f a)) p' (tree_child_wf (f a) _)).
     + apply tree_shift.
     + apply IH.
 Qed.
 
 Lemma tree_collapse_root x :
-  mk_wf_ord _ (tree_child x) (tree_root x) (tree_child_wf x _) ≐ x.
+  wf_rank _ (tree_child x) (tree_root x) (tree_child_wf x _) ≐ x.
 Proof.
   generalize (tree_collapse x (tree_root x) (tree_child_wf x _)). rewrite tree_val_root. auto.
 Qed.
@@ -1049,22 +1132,22 @@ Definition pbisimilar {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop) (a0:A) (b
   exists F, bisimulation R S F /\ F a0 b0.
 
 Lemma pbisimilar_collapse {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop) a0 b0 :
-  pbisimilar R S a0 b0 -> forall Ha Hb, mk_wf_ord A R a0 Ha ≐ mk_wf_ord B S b0 Hb.
+  pbisimilar R S a0 b0 -> forall Ha Hb, wf_rank A R a0 Ha ≐ wf_rank B S b0 Hb.
 Proof.
   intros [F [HF Hab]] Ha Hb. eapply bisimulation_collapse; eauto.
 Qed.
 
 Lemma collapse_pbisimilar {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop) a0 b0 Ha Hb :
-  mk_wf_ord A R a0 Ha ≐ mk_wf_ord B S b0 Hb -> pbisimilar R S a0 b0.
+  wf_rank A R a0 Ha ≐ wf_rank B S b0 Hb -> pbisimilar R S a0 b0.
 Proof.
-  intro H. exists (fun a b => exists Ha Hb, mk_wf_ord A R a Ha ≐ mk_wf_ord B S b Hb).
+  intro H. exists (fun a b => exists Ha Hb, wf_rank A R a Ha ≐ wf_rank B S b Hb).
   split; [ apply collapse_bisimulation | exists Ha, Hb; exact H ].
 Qed.
 
-(** The pointed counterpart of [wf_ord_bisimilar]. *)
-Theorem wf_ord_elt_pbisimilar {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop)
+(** The pointed counterpart of [wf_order_type_bisimilar]. *)
+Theorem wf_rank_pbisimilar {A B:Type} (R:A -> A -> Prop) (S:B -> B -> Prop)
   (HR:well_founded R) (HS:well_founded S) a0 b0 :
-  wf_ord_elt A R HR a0 ≐ wf_ord_elt B S HS b0 <-> pbisimilar R S a0 b0.
+  (wf_rank A R a0 (HR a0)) ≐ (wf_rank B S b0 (HS b0)) <-> pbisimilar R S a0 b0.
 Proof.
   split.
   - intro H. exact (collapse_pbisimilar R S a0 b0 (HR a0) (HS b0) H).
@@ -1081,9 +1164,9 @@ Proof.
     apply ext_eq_trans with x; [apply tree_collapse_root|].
     apply ext_eq_trans with y; [exact H | apply ext_eq_sym; apply tree_collapse_root].
   - intro H.
-    apply ext_eq_trans with (mk_wf_ord _ (tree_child x) (tree_root x) (tree_child_wf x _)).
+    apply ext_eq_trans with (wf_rank _ (tree_child x) (tree_root x) (tree_child_wf x _)).
     + apply ext_eq_sym. apply tree_collapse_root.
-    + apply ext_eq_trans with (mk_wf_ord _ (tree_child y) (tree_root y) (tree_child_wf y _)).
+    + apply ext_eq_trans with (wf_rank _ (tree_child y) (tree_root y) (tree_child_wf y _)).
       * apply pbisimilar_collapse. exact H.
       * apply tree_collapse_root.
 Qed.

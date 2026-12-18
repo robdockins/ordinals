@@ -10,7 +10,7 @@ named in the porting plan:
   `VF_LVO`);
 - the reverse-mathematics lemmas of `Classical.v` (`*_EM`, `*_WEM`);
 - `cantor_decomposition_is_classical*`, `KnuthUp_epsilon`, `Γ₀_least`,
-  `Γ_enumerates`, `wf_ord_lt_nat_omega`;
+  `Γ_enumerates`, `wf_order_type_lt_nat_omega`;
 - the Goodstein theorems;
 - the closure, regularity and club-intersection results of `Countable.v`.
 
@@ -54,8 +54,8 @@ are presentational:
 - **Abbreviations.** In the Ackermann notations, `veblen (T n)` abbreviates
   `veblen (ackermann_tower_fin (addOrd 1) n)` (`ATowerFin`) and
   `veblen (ackermann_tower (addOrd 1) n)` (`ATower`); `T` is an `abbrev`.
-- **Proof arguments.** Well-foundedness proofs inside `wf_ord` are elided as
-  `⋯`. The choice of proof is irrelevant (`wf_ord_proof_irr`); for example,
+- **Proof arguments.** Well-foundedness proofs inside `wf_order_type` are elided as
+  `⋯`. The choice of proof is irrelevant (`wf_order_type_proof_irr`); for example,
   Rocq's `Wf_nat.lt_wf` is Lean's `nat_lt_wf`.
 - **Standard-library relations.** Rocq's `inclusion`, `clos_refl_trans`,
   `clos_trans`, `le_AsB`, `symprod`, `slexprod`, `lexprod`, `lex_exp` and
@@ -1870,29 +1870,30 @@ Lean:
 
 ## WellFounded
 
-### `wf_ord_proof_irr`
+### `wf_order_type_proof_irr`
 
 Rocq:
 ```
-WellFounded.wf_ord_proof_irr
+WellFounded.wf_order_type_proof_irr
      : forall (A : Type) (R : A -> A -> Prop) (H1 H2 : well_founded R),
-       Defs.ord_eq (WellFounded.wf_ord R H1) (WellFounded.wf_ord R H2)
+       Defs.ord_eq (WellFounded.wf_order_type R H1) (WellFounded.wf_order_type R H2)
 ```
 Lean:
 ```
-wf_ord_proof_irr : ∀ (A : Type u_1) (R : A → A → Prop) (h₁ h₂ : WellFounded R), wfOrd R h₁ ≈ wfOrd R h₂
+wf_order_type_proof_irr : ∀ (A : Type u_1) (R : A → A → Prop) (h₁ h₂ : WellFounded R),
+  wfOrderType R h₁ ≈ wfOrderType R h₂
 ```
 
-### `wf_ord_lt_nat_omega`
+### `wf_order_type_lt_nat_omega`
 
 Rocq:
 ```
-WellFounded.wf_ord_lt_nat_omega
-     : Defs.ord_eq (WellFounded.wf_ord lt Wf_nat.lt_wf) Operators.ω
+WellFounded.wf_order_type_lt_nat_omega
+     : Defs.ord_eq (WellFounded.wf_order_type lt Wf_nat.lt_wf) Operators.ω
 ```
 Lean:
 ```
-wf_ord_lt_nat_omega : wfOrd (fun a b => a < b) nat_lt_wf ≈ ω
+wf_order_type_lt_nat_omega : wfOrderType (fun a b => a < b) nat_lt_wf ≈ ω
 ```
 
 ### `ordinal_simulations`
@@ -1904,14 +1905,14 @@ WellFounded.ordinal_simulations
         Defs.ord_le x y <-> WellFounded.simulates (WellFounded.ord_R x) (WellFounded.ord_R y)) /\
        (forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HR : well_founded R)
           (HS : well_founded S),
-        Defs.ord_le (WellFounded.wf_ord R HR) (WellFounded.wf_ord S HS) <->
+        Defs.ord_le (WellFounded.wf_order_type R HR) (WellFounded.wf_order_type S HS) <->
         WellFounded.simulates R S)
 ```
 Lean:
 ```
 ordinal_simulations : (∀ (x y : Ordinal), x ≤ y ↔ Simulates x.ordR y.ordR) ∧
   ∀ (A B : Type u_1) (R : A → A → Prop) (S : B → B → Prop) (HR : WellFounded R) (HS : WellFounded S),
-    wfOrd R HR ≤ wfOrd S HS ↔ Simulates R S
+    wfOrderType R HR ≤ wfOrderType S HS ↔ Simulates R S
 ```
 
 ### `ordinal_dominations`
@@ -1923,14 +1924,14 @@ WellFounded.ordinal_dominations
         Defs.ord_lt x y <-> WellFounded.dominates (WellFounded.ord_R x) (WellFounded.ord_R y)) /\
        (forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HR : well_founded R)
           (HS : well_founded S),
-        Defs.ord_lt (WellFounded.wf_ord R HR) (WellFounded.wf_ord S HS) <->
+        Defs.ord_lt (WellFounded.wf_order_type R HR) (WellFounded.wf_order_type S HS) <->
         WellFounded.dominates R S)
 ```
 Lean:
 ```
 ordinal_dominations : (∀ (x y : Ordinal), x < y ↔ Dominates x.ordR y.ordR) ∧
   ∀ (A B : Type u_1) (R : A → A → Prop) (S : B → B → Prop) (HR : WellFounded R) (HS : WellFounded S),
-    wfOrd R HR < wfOrd S HS ↔ Dominates R S
+    wfOrderType R HR < wfOrderType S HS ↔ Dominates R S
 ```
 
 ### `ord_R_round_trip`
@@ -1939,11 +1940,12 @@ Rocq:
 ```
 WellFounded.ord_R_round_trip
      : forall x : Defs.Ord,
-       Defs.ord_eq (WellFounded.wf_ord (WellFounded.ord_R x) (WellFounded.ord_R_well_founded x)) x
+       Defs.ord_eq
+         (WellFounded.wf_order_type (WellFounded.ord_R x) (WellFounded.ord_R_well_founded x)) x
 ```
 Lean:
 ```
-ord_R_round_trip : ∀ (x : Ordinal), wfOrd x.ordR ⋯ ≈ x
+ord_R_round_trip : ∀ (x : Ordinal), wfOrderType x.ordR ⋯ ≈ x
 ```
 
 ### `simulates_round_trip1`
@@ -1952,11 +1954,11 @@ Rocq:
 ```
 WellFounded.simulates_round_trip1
      : forall (A : Type) (R : A -> A -> Prop) (HR : well_founded R),
-       WellFounded.simulates R (WellFounded.ord_R (WellFounded.wf_ord R HR))
+       WellFounded.simulates R (WellFounded.ord_R (WellFounded.wf_order_type R HR))
 ```
 Lean:
 ```
-simulates_round_trip1 : ∀ (A : Type u_1) (R : A → A → Prop) (HR : WellFounded R), Simulates R (wfOrd R HR).ordR
+simulates_round_trip1 : ∀ (A : Type u_1) (R : A → A → Prop) (HR : WellFounded R), Simulates R (wfOrderType R HR).ordR
 ```
 
 ### `simulates_round_trip2`
@@ -1965,11 +1967,11 @@ Rocq:
 ```
 WellFounded.simulates_round_trip2
      : forall (A : Type) (R : A -> A -> Prop) (HR : well_founded R),
-       WellFounded.simulates (WellFounded.ord_R (WellFounded.wf_ord R HR)) R
+       WellFounded.simulates (WellFounded.ord_R (WellFounded.wf_order_type R HR)) R
 ```
 Lean:
 ```
-simulates_round_trip2 : ∀ (A : Type u_1) (R : A → A → Prop) (HR : WellFounded R), Simulates (wfOrd R HR).ordR R
+simulates_round_trip2 : ∀ (A : Type u_1) (R : A → A → Prop) (HR : WellFounded R), Simulates (wfOrderType R HR).ordR R
 ```
 
 ### `ord_transitive_closure_complete`
@@ -1992,14 +1994,14 @@ Rocq:
 WellFounded.inverse_image_ord
      : forall (A B : Type) (R : B -> B -> Prop) (f : A -> B) (HwfR : well_founded R),
        Defs.ord_le
-         (WellFounded.wf_ord (fun x y : A => R (f x) (f y))
+         (WellFounded.wf_order_type (fun x y : A => R (f x) (f y))
             (Inverse_Image.wf_inverse_image A B R f HwfR))
-         (WellFounded.wf_ord R HwfR)
+         (WellFounded.wf_order_type R HwfR)
 ```
 Lean:
 ```
 @inverse_image_ord : ∀ {A B : Type u_1} (R : B → B → Prop) (f : A → B) (HwfR : WellFounded R),
-  wfOrd (fun x y => R (f x) (f y)) ⋯ ≤ wfOrd R HwfR
+  wfOrderType (fun x y => R (f x) (f y)) ⋯ ≤ wfOrderType R HwfR
 ```
 
 ### `inclusion_ord`
@@ -2009,13 +2011,13 @@ Rocq:
 WellFounded.inclusion_ord
      : forall (A : Type) (R1 R2 : A -> A -> Prop) (Hincl : Relation_Definitions.inclusion A R1 R2)
          (HwfR2 : well_founded R2),
-       Defs.ord_le (WellFounded.wf_ord R1 (Inclusion.wf_incl A R1 R2 Hincl HwfR2))
-         (WellFounded.wf_ord R2 HwfR2)
+       Defs.ord_le (WellFounded.wf_order_type R1 (Inclusion.wf_incl A R1 R2 Hincl HwfR2))
+         (WellFounded.wf_order_type R2 HwfR2)
 ```
 Lean:
 ```
 @inclusion_ord : ∀ {A : Type u_1} (R₁ R₂ : A → A → Prop) (hincl : ∀ (x y : A), R₁ x y → R₂ x y)
-  (HwfR₂ : WellFounded R₂), wfOrd R₁ ⋯ ≤ wfOrd R₂ HwfR₂
+  (HwfR₂ : WellFounded R₂), wfOrderType R₁ ⋯ ≤ wfOrderType R₂ HwfR₂
 ```
 
 ### `clos_trans_ord_eq`
@@ -2025,13 +2027,14 @@ Rocq:
 WellFounded.clos_trans_ord_eq
      : forall (A : Type) (R : A -> A -> Prop) (HwfR : well_founded R),
        Defs.ord_eq
-         (WellFounded.wf_ord (Relation_Operators.clos_trans A R)
+         (WellFounded.wf_order_type (Relation_Operators.clos_trans A R)
             (Transitive_Closure.wf_clos_trans A R HwfR))
-         (WellFounded.wf_ord R HwfR)
+         (WellFounded.wf_order_type R HwfR)
 ```
 Lean:
 ```
-@clos_trans_ord_eq : ∀ {A : Type u_1} (R : A → A → Prop) (HwfR : WellFounded R), wfOrd (ClosTrans R) ⋯ ≈ wfOrd R HwfR
+@clos_trans_ord_eq : ∀ {A : Type u_1} (R : A → A → Prop) (HwfR : WellFounded R),
+  wfOrderType (ClosTrans R) ⋯ ≈ wfOrderType R HwfR
 ```
 
 ### `zero_relation_is_zero`
@@ -2039,11 +2042,12 @@ Lean:
 Rocq:
 ```
 WellFounded.zero_relation_is_zero
-     : Defs.ord_eq (WellFounded.wf_ord WellFounded.zero_R WellFounded.zero_R_wf) Operators.zeroOrd
+     : Defs.ord_eq (WellFounded.wf_order_type WellFounded.zero_R WellFounded.zero_R_wf)
+         Operators.zeroOrd
 ```
 Lean:
 ```
-zero_relation_is_zero : wfOrd zeroR zero_R_wf ≈ 0
+zero_relation_is_zero : wfOrderType zeroR zero_R_wf ≈ 0
 ```
 
 ### `succ_R_is_succ`
@@ -2053,12 +2057,14 @@ Rocq:
 WellFounded.succ_R_is_succ
      : forall (A : Type) (R : A -> A -> Prop) (HwfR : well_founded R),
        Defs.ord_eq
-         (WellFounded.wf_ord (WellFounded.succ_R A R) (WellFounded.well_founded_succ_R A R HwfR))
-         (Operators.succOrd (WellFounded.wf_ord R HwfR))
+         (WellFounded.wf_order_type (WellFounded.succ_R A R)
+            (WellFounded.well_founded_succ_R A R HwfR))
+         (Operators.succOrd (WellFounded.wf_order_type R HwfR))
 ```
 Lean:
 ```
-@succ_R_is_succ : ∀ {A : Type u_1} {R : A → A → Prop} (HwfR : WellFounded R), wfOrd (SuccR R) ⋯ ≈ (wfOrd R HwfR).succ
+@succ_R_is_succ : ∀ {A : Type u_1} {R : A → A → Prop} (HwfR : WellFounded R),
+  wfOrderType (SuccR R) ⋯ ≈ (wfOrderType R HwfR).succ
 ```
 
 ### `disj_union_add`
@@ -2069,14 +2075,14 @@ WellFounded.disj_union_add
      : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HwfR : well_founded R)
          (HwfS : well_founded S),
        Defs.ord_eq
-         (WellFounded.wf_ord (Relation_Operators.le_AsB A B R S)
+         (WellFounded.wf_order_type (Relation_Operators.le_AsB A B R S)
             (Disjoint_Union.wf_disjoint_sum A B R S HwfR HwfS))
-         (Arith.addOrd (WellFounded.wf_ord R HwfR) (WellFounded.wf_ord S HwfS))
+         (Arith.addOrd (WellFounded.wf_order_type R HwfR) (WellFounded.wf_order_type S HwfS))
 ```
 Lean:
 ```
 @disj_union_add : ∀ {A B : Type u_1} {R : A → A → Prop} {S : B → B → Prop} (HwfR : WellFounded R)
-  (HwfS : WellFounded S), wfOrd (LeAsB R S) ⋯ ≈ wfOrd R HwfR + wfOrd S HwfS
+  (HwfS : WellFounded S), wfOrderType (LeAsB R S) ⋯ ≈ wfOrderType R HwfR + wfOrderType S HwfS
 ```
 
 ### `symprod_is_smash_sum`
@@ -2087,14 +2093,15 @@ WellFounded.symprod_is_smash_sum
      : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HwfR : well_founded R)
          (HwfS : well_founded S),
        Defs.ord_eq
-         (WellFounded.wf_ord (Relation_Operators.symprod A B R S)
+         (WellFounded.wf_order_type (Relation_Operators.symprod A B R S)
             (Lexicographic_Product.wf_symprod A B R S HwfR HwfS))
-         (NaturalArith.smash_sum (WellFounded.wf_ord R HwfR) (WellFounded.wf_ord S HwfS))
+         (NaturalArith.smash_sum (WellFounded.wf_order_type R HwfR)
+            (WellFounded.wf_order_type S HwfS))
 ```
 Lean:
 ```
 @symprod_is_smash_sum : ∀ {A B : Type u_1} {R : A → A → Prop} {S : B → B → Prop} (HwfR : WellFounded R)
-  (HwfS : WellFounded S), wfOrd (Symprod R S) ⋯ ≈ (wfOrd R HwfR).smashSum (wfOrd S HwfS)
+  (HwfS : WellFounded S), wfOrderType (Symprod R S) ⋯ ≈ (wfOrderType R HwfR).smashSum (wfOrderType S HwfS)
 ```
 
 ### `symprod_le_nadd`
@@ -2105,14 +2112,15 @@ WellFounded.symprod_le_nadd
      : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HwfR : well_founded R)
          (HwfS : well_founded S),
        Defs.ord_le
-         (WellFounded.wf_ord (Relation_Operators.symprod A B R S)
+         (WellFounded.wf_order_type (Relation_Operators.symprod A B R S)
             (Lexicographic_Product.wf_symprod A B R S HwfR HwfS))
-         (NaturalArith.naddOrd (WellFounded.wf_ord R HwfR) (WellFounded.wf_ord S HwfS))
+         (NaturalArith.naddOrd (WellFounded.wf_order_type R HwfR)
+            (WellFounded.wf_order_type S HwfS))
 ```
 Lean:
 ```
 @symprod_le_nadd : ∀ {A B : Type u_1} {R : A → A → Prop} {S : B → B → Prop} (HwfR : WellFounded R)
-  (HwfS : WellFounded S), wfOrd (Symprod R S) ⋯ ≤ wfOrd R HwfR ♯ wfOrd S HwfS
+  (HwfS : WellFounded S), wfOrderType (Symprod R S) ⋯ ≤ wfOrderType R HwfR ♯ wfOrderType S HwfS
 ```
 
 ### `symprod'_is_nadd`
@@ -2123,14 +2131,15 @@ WellFounded.symprod'_is_nadd
      : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HwfR : well_founded R)
          (HwfS : well_founded S),
        Defs.ord_eq
-         (WellFounded.wf_ord (WellFounded.symprod' A B R S)
+         (WellFounded.wf_order_type (WellFounded.symprod' A B R S)
             (WellFounded.wf_symprod' A B R S HwfR HwfS))
-         (NaturalArith.naddOrd (WellFounded.wf_ord R HwfR) (WellFounded.wf_ord S HwfS))
+         (NaturalArith.naddOrd (WellFounded.wf_order_type R HwfR)
+            (WellFounded.wf_order_type S HwfS))
 ```
 Lean:
 ```
 @symprod'_is_nadd : ∀ {A B : Type u_1} {R : A → A → Prop} {S : B → B → Prop} (HwfR : WellFounded R)
-  (HwfS : WellFounded S), wfOrd (Symprod' R S) ⋯ ≈ wfOrd R HwfR ♯ wfOrd S HwfS
+  (HwfS : WellFounded S), wfOrderType (Symprod' R S) ⋯ ≈ wfOrderType R HwfR ♯ wfOrderType S HwfS
 ```
 
 ### `slexprod_is_mul`
@@ -2141,14 +2150,14 @@ WellFounded.slexprod_is_mul
      : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HwfR : well_founded R)
          (HwfS : well_founded S),
        Defs.ord_eq
-         (WellFounded.wf_ord (Relation_Operators.slexprod A B R S)
+         (WellFounded.wf_order_type (Relation_Operators.slexprod A B R S)
             (Lexicographic_Product.wf_slexprod A B R S HwfR HwfS))
-         (Arith.mulOrd (WellFounded.wf_ord S HwfS) (WellFounded.wf_ord R HwfR))
+         (Arith.mulOrd (WellFounded.wf_order_type S HwfS) (WellFounded.wf_order_type R HwfR))
 ```
 Lean:
 ```
 @slexprod_is_mul : ∀ {A B : Type u_1} {R : A → A → Prop} {S : B → B → Prop} (HwfR : WellFounded R)
-  (HwfS : WellFounded S), wfOrd (Slexprod R S) ⋯ ≈ wfOrd S HwfS * wfOrd R HwfR
+  (HwfS : WellFounded S), wfOrderType (Slexprod R S) ⋯ ≈ wfOrderType S HwfS * wfOrderType R HwfR
 ```
 
 ### `slexprod_nat_omega2`
@@ -2157,13 +2166,13 @@ Rocq:
 ```
 WellFounded.slexprod_nat_omega2
      : Defs.ord_eq
-         (WellFounded.wf_ord (Relation_Operators.slexprod nat nat lt lt)
+         (WellFounded.wf_order_type (Relation_Operators.slexprod nat nat lt lt)
             (Lexicographic_Product.wf_slexprod nat nat lt lt Wf_nat.lt_wf Wf_nat.lt_wf))
          (Arith.expOrd Operators.ω (Operators.succOrd (Operators.succOrd Operators.zeroOrd)))
 ```
 Lean:
 ```
-slexprod_nat_omega2 : wfOrd (Slexprod (fun a b => a < b) fun a b => a < b) ⋯ ≈ ω ^ 2
+slexprod_nat_omega2 : wfOrderType (Slexprod (fun a b => a < b) fun a b => a < b) ⋯ ≈ ω ^ 2
 ```
 
 ### `lexprod_le_mul`
@@ -2175,16 +2184,16 @@ WellFounded.lexprod_le_mul
          (S : forall x : A, B x -> B x -> Prop) (HwfR : well_founded R)
          (HwfS : forall i : A, well_founded (S i)),
        Defs.ord_le
-         (WellFounded.wf_ord (Relation_Operators.lexprod A B R S)
+         (WellFounded.wf_order_type (Relation_Operators.lexprod A B R S)
             (Lexicographic_Product.wf_lexprod A B R S HwfR HwfS))
-         (Arith.mulOrd (Operators.supOrd (fun i : A => WellFounded.wf_ord (S i) (HwfS i)))
-            (WellFounded.wf_ord R HwfR))
+         (Arith.mulOrd (Operators.supOrd (fun i : A => WellFounded.wf_order_type (S i) (HwfS i)))
+            (WellFounded.wf_order_type R HwfR))
 ```
 Lean:
 ```
 @lexprod_le_mul : ∀ {A : Type u_1} {B : A → Type u_1} {R : A → A → Prop} {S : (x : A) → B x → B x → Prop}
   (HwfR : WellFounded R) (HwfS : ∀ (i : A), WellFounded (S i)),
-  wfOrd (Lexprod R S) ⋯ ≤ (sup fun i => wfOrd (S i) ⋯) * wfOrd R HwfR
+  wfOrderType (Lexprod R S) ⋯ ≤ (sup fun i => wfOrderType (S i) ⋯) * wfOrderType R HwfR
 ```
 
 ### `lex_exp_eq`
@@ -2195,14 +2204,14 @@ WellFounded.lex_exp_eq
      : forall (A : Set) (R : A -> A -> Prop) (HwfR : well_founded R),
        (forall x y z : A, R x y -> R y z -> R x z) ->
        Defs.ord_eq
-         (WellFounded.wf_ord (Relation_Operators.lex_exp A R)
+         (WellFounded.wf_order_type (Relation_Operators.lex_exp A R)
             (Lexicographic_Exponentiation.wf_lex_exp A R HwfR))
-         (Arith.expOrd Operators.ω (WellFounded.wf_ord R HwfR))
+         (Arith.expOrd Operators.ω (WellFounded.wf_order_type R HwfR))
 ```
 Lean:
 ```
 @lex_exp_eq : ∀ {A : Type u_1} {R : A → A → Prop} (HwfR : WellFounded R),
-  (∀ (x y z : A), R x y → R y z → R x z) → wfOrd (lexExp R) ⋯ ≈ ω ^ wfOrd R HwfR
+  (∀ (x y z : A), R x y → R y z → R x z) → wfOrderType (lexExp R) ⋯ ≈ ω ^ wfOrderType R HwfR
 ```
 
 ### `list_ext_is_tree_selection`
@@ -2212,13 +2221,14 @@ Rocq:
 WellFounded.list_ext_is_tree_selection
      : forall (A : Type) (R : A -> A -> Prop) (HwfR : well_founded R),
        Defs.ord_eq
-         (WellFounded.wf_ord (List_Extension.list_ext A R) (List_Extension.wf_list_ext A R HwfR))
-         (NaturalArith.tree_selection (WellFounded.wf_ord R HwfR))
+         (WellFounded.wf_order_type (List_Extension.list_ext A R)
+            (List_Extension.wf_list_ext A R HwfR))
+         (NaturalArith.tree_selection (WellFounded.wf_order_type R HwfR))
 ```
 Lean:
 ```
 @list_ext_is_tree_selection : ∀ {A : Type u_1} {R : A → A → Prop} (HwfR : WellFounded R),
-  wfOrd (ListExt R) ⋯ ≈ (wfOrd R HwfR).treeSelection
+  wfOrderType (ListExt R) ⋯ ≈ (wfOrderType R HwfR).treeSelection
 ```
 
 ## Aczel
@@ -2236,32 +2246,19 @@ Lean:
 @vn_collapse_ext_reflects : ∀ {x y : Ordinal}, x.vnCollapse ≐ y.vnCollapse → x ≈ y
 ```
 
-### `vn_collapse_ext_EM`
+### `wf_order_type_czf_ordinal`
 
 Rocq:
 ```
-Aczel.vn_collapse_ext_EM
-     : (forall x y : Defs.Ord,
-        Defs.ord_eq x y -> Aczel.ext_eq (WellFounded.vn_collapse x) (WellFounded.vn_collapse y)) ->
-       ClassicalFacts.excluded_middle
-```
-Lean:
-```
-vn_collapse_ext_EM : (∀ (x y : Ordinal), x ≈ y → x.vnCollapse ≐ y.vnCollapse) → ExcludedMiddle
-```
-
-### `wf_ord_czf_ordinal`
-
-Rocq:
-```
-Aczel.wf_ord_czf_ordinal
+Aczel.wf_order_type_czf_ordinal
      : forall (A : Type) (R : A -> A -> Prop) (Hwf : well_founded R),
-       (forall a b c : A, R a b -> R b c -> R a c) -> Aczel.czf_ordinal (WellFounded.wf_ord R Hwf)
+       (forall a b c : A, R a b -> R b c -> R a c) ->
+       Aczel.czf_ordinal (WellFounded.wf_order_type R Hwf)
 ```
 Lean:
 ```
-@wf_ord_czf_ordinal : ∀ {A : Type u_1} {R : A → A → Prop} (hwf : WellFounded R),
-  (∀ (a b c : A), R a b → R b c → R a c) → (wfOrd R hwf).CzfOrdinal
+@wf_order_type_czf_ordinal : ∀ {A : Type u_1} {R : A → A → Prop} (hwf : WellFounded R),
+  (∀ (a b c : A), R a b → R b c → R a c) → (wfOrderType R hwf).CzfOrdinal
 ```
 
 ### `vn_collapse_czf_ordinal`
@@ -2322,18 +2319,32 @@ Lean:
 tc_realizes_iff_EM : (∀ (x z : Ordinal), z < x → ∃ k, x.ordTransitiveClosureOrd k ≈ z) ↔ ExcludedMiddle
 ```
 
+### `vn_collapse_ext_EM`
+
+Rocq:
+```
+Aczel.vn_collapse_ext_EM
+     : (forall x y : Defs.Ord,
+        Defs.ord_eq x y -> Aczel.ext_eq (WellFounded.vn_collapse x) (WellFounded.vn_collapse y)) ->
+       ClassicalFacts.excluded_middle
+```
+Lean:
+```
+vn_collapse_ext_EM : (∀ (x y : Ordinal), x ≈ y → x.vnCollapse ≐ y.vnCollapse) → ExcludedMiddle
+```
+
 ### `vn_collapse_ext_iff_EM`
 
 Rocq:
 ```
 Aczel.vn_collapse_ext_iff_EM
      : (forall x y : Defs.Ord,
-        Defs.ord_eq x y -> Aczel.ext_eq (WellFounded.vn_collapse x) (WellFounded.vn_collapse y)) <->
+        Defs.ord_eq x y <-> Aczel.ext_eq (WellFounded.vn_collapse x) (WellFounded.vn_collapse y)) <->
        ClassicalFacts.excluded_middle
 ```
 Lean:
 ```
-vn_collapse_ext_iff_EM : (∀ (x y : Ordinal), x ≈ y → x.vnCollapse ≐ y.vnCollapse) ↔ ExcludedMiddle
+vn_collapse_ext_iff_EM : (∀ (x y : Ordinal), x ≈ y ↔ x.vnCollapse ≐ y.vnCollapse) ↔ ExcludedMiddle
 ```
 
 ### `vn_collapse_czf_fixed`
@@ -2388,9 +2399,9 @@ Aczel.tc_collapse_injective
          (Ha : Acc (WellFounded.ord_R x) a) (b : WellFounded.ord_transitive_closure_type x)
          (Hb : Acc (WellFounded.ord_R x) b),
        Aczel.ext_eq
-         (WellFounded.mk_wf_ord (WellFounded.ord_transitive_closure_type x) 
+         (WellFounded.wf_rank (WellFounded.ord_transitive_closure_type x) 
             (WellFounded.ord_R x) a Ha)
-         (WellFounded.mk_wf_ord (WellFounded.ord_transitive_closure_type x) 
+         (WellFounded.wf_rank (WellFounded.ord_transitive_closure_type x) 
             (WellFounded.ord_R x) b Hb) ->
        Defs.ord_eq (WellFounded.ord_transitive_closure_ord x a)
          (WellFounded.ord_transitive_closure_ord x b)
@@ -2399,7 +2410,7 @@ Lean:
 ```
 tc_collapse_injective : ∀ (x : Ordinal) (a : x.ordTransitiveClosureType) (ha : Acc x.ordR a)
   (b : x.ordTransitiveClosureType) (hb : Acc x.ordR b),
-  mkWfOrd x.ordR a ha ≐ mkWfOrd x.ordR b hb → x.ordTransitiveClosureOrd a ≈ x.ordTransitiveClosureOrd b
+  wfRank x.ordR a ha ≐ wfRank x.ordR b hb → x.ordTransitiveClosureOrd a ≈ x.ordTransitiveClosureOrd b
 ```
 
 ### `tc_collapse_in_iff`
@@ -2411,31 +2422,32 @@ Aczel.tc_collapse_in_iff
          (Ha : Acc (WellFounded.ord_R x) a) (b : WellFounded.ord_transitive_closure_type x)
          (Hb : Acc (WellFounded.ord_R x) b),
        Aczel.ext_in
-         (WellFounded.mk_wf_ord (WellFounded.ord_transitive_closure_type x) 
+         (WellFounded.wf_rank (WellFounded.ord_transitive_closure_type x) 
             (WellFounded.ord_R x) b Hb)
-         (WellFounded.mk_wf_ord (WellFounded.ord_transitive_closure_type x) 
+         (WellFounded.wf_rank (WellFounded.ord_transitive_closure_type x) 
             (WellFounded.ord_R x) a Ha) <->
        WellFounded.ord_R x b a
 ```
 Lean:
 ```
 tc_collapse_in_iff : ∀ (x : Ordinal) (a : x.ordTransitiveClosureType) (ha : Acc x.ordR a)
-  (b : x.ordTransitiveClosureType) (hb : Acc x.ordR b), mkWfOrd x.ordR b hb ∈ mkWfOrd x.ordR a ha ↔ x.ordR b a
+  (b : x.ordTransitiveClosureType) (hb : Acc x.ordR b), wfRank x.ordR b hb ∈ wfRank x.ordR a ha ↔ x.ordR b a
 ```
 
-### `wf_ord_bisimilar`
+### `wf_order_type_bisimilar`
 
 Rocq:
 ```
-@Aczel.wf_ord_bisimilar
+@Aczel.wf_order_type_bisimilar
      : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HR : well_founded R)
          (HS : well_founded S),
-       Aczel.ext_eq (WellFounded.wf_ord R HR) (WellFounded.wf_ord S HS) <-> Aczel.bisimilar R S
+       Aczel.ext_eq (WellFounded.wf_order_type R HR) (WellFounded.wf_order_type S HS) <->
+       Aczel.bisimilar R S
 ```
 Lean:
 ```
-@wf_ord_bisimilar : ∀ {A B : Type u_1} {R : A → A → Prop} {S : B → B → Prop} (HR : WellFounded R) (HS : WellFounded S),
-  wfOrd R HR ≐ wfOrd S HS ↔ Bisimilar R S
+@wf_order_type_bisimilar : ∀ {A B : Type u_1} {R : A → A → Prop} {S : B → B → Prop} (HR : WellFounded R)
+  (HS : WellFounded S), wfOrderType R HR ≐ wfOrderType S HS ↔ Bisimilar R S
 ```
 
 ### `vn_collapse_bisimilar`
@@ -2493,20 +2505,20 @@ Lean:
 ord_R_bisimilar_not_ext_eq : ∃ x y, Bisimilar x.ordR y.ordR ∧ ¬x ≐ y
 ```
 
-### `wf_ord_elt_pbisimilar`
+### `wf_rank_pbisimilar`
 
 Rocq:
 ```
-@Aczel.wf_ord_elt_pbisimilar
+@Aczel.wf_rank_pbisimilar
      : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HR : well_founded R)
          (HS : well_founded S) (a0 : A) (b0 : B),
-       Aczel.ext_eq (WellFounded.wf_ord_elt A R HR a0) (WellFounded.wf_ord_elt B S HS b0) <->
+       Aczel.ext_eq (WellFounded.wf_rank A R a0 (HR a0)) (WellFounded.wf_rank B S b0 (HS b0)) <->
        Aczel.pbisimilar R S a0 b0
 ```
 Lean:
 ```
-@wf_ord_elt_pbisimilar : ∀ {A B : Type u_1} {R : A → A → Prop} {S : B → B → Prop} (HR : WellFounded R)
-  (HS : WellFounded S) (a₀ : A) (b₀ : B), wfOrdElt R HR a₀ ≐ wfOrdElt S HS b₀ ↔ PBisimilar R S a₀ b₀
+@wf_rank_pbisimilar : ∀ {A B : Type u_1} {R : A → A → Prop} {S : B → B → Prop} (HR : WellFounded R) (HS : WellFounded S)
+  (a₀ : A) (b₀ : B), wfRank R a₀ ⋯ ≐ wfRank S b₀ ⋯ ↔ PBisimilar R S a₀ b₀
 ```
 
 ### `ext_eq_pbisimilar`
@@ -2690,7 +2702,7 @@ Rocq:
      : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HR : well_founded R)
          (HS : well_founded S) (D : NatProdRelWF.rregion A B),
        Defs.ord_eq
-         (WellFounded.mk_wf_ord (NatProdRelWF.rregion A B) (NatProdRelWF.gstep R S) D
+         (WellFounded.wf_rank (NatProdRelWF.rregion A B) (NatProdRelWF.gstep R S) D
             (NatProdRel.gstep_Acc R S HR HS D))
          (NaturalProduct.rk (NatProdRel.denote R S HR HS D))
 ```
@@ -2698,7 +2710,7 @@ Lean:
 ```
 @NatProdRel.game_rank_denote : ∀ {A B : Type u_1} (R : A → A → Prop) (S : B → B → Prop) (hR : WellFounded R)
   (hS : WellFounded S) (D : NatProdRel.RRegion A B),
-  mkWfOrd (NatProdRel.GStep R S) D ⋯ ≈ NaturalProduct.rk (NatProdRel.denote R S hR hS D)
+  wfRank (NatProdRel.GStep R S) D ⋯ ≈ NaturalProduct.rk (NatProdRel.denote R S hR hS D)
 ```
 
 ### `game_rank_nmul`
@@ -2709,15 +2721,15 @@ Rocq:
      : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HR : well_founded R)
          (HS : well_founded S),
        Defs.ord_eq
-         (WellFounded.mk_wf_ord (NatProdRelWF.rregion A B) (NatProdRelWF.gstep R S)
+         (WellFounded.wf_rank (NatProdRelWF.rregion A B) (NatProdRelWF.gstep R S)
             NatProdRelWF.groot (NatProdRel.gstep_Acc R S HR HS NatProdRelWF.groot))
-         (NaturalProduct.nmulOrd (WellFounded.wf_ord R HR) (WellFounded.wf_ord S HS))
+         (NaturalProduct.nmulOrd (WellFounded.wf_order_type R HR) (WellFounded.wf_order_type S HS))
 ```
 Lean:
 ```
 @NatProdRel.game_rank_nmul : ∀ {A B : Type u_1} (R : A → A → Prop) (S : B → B → Prop) (hR : WellFounded R)
   (hS : WellFounded S),
-  mkWfOrd (NatProdRel.GStep R S) NatProdRel.groot ⋯ ≈ NaturalProduct.nmul (wfOrd R hR) (wfOrd S hS)
+  wfRank (NatProdRel.GStep R S) NatProdRel.groot ⋯ ≈ NaturalProduct.nmul (wfOrderType R hR) (wfOrderType S hS)
 ```
 
 ### `game_is_nmul`
@@ -2728,13 +2740,14 @@ Rocq:
      : forall (A B : Type) (R : A -> A -> Prop) (S : B -> B -> Prop) (HR : well_founded R)
          (HS : well_founded S),
        Defs.ord_eq
-         (WellFounded.wf_ord (NatProdRelWF.gstepP R S) (NatProdRelWF.gstepP_wf R S HR HS))
-         (NaturalProduct.nmulOrd (WellFounded.wf_ord R HR) (WellFounded.wf_ord S HS))
+         (WellFounded.wf_order_type (NatProdRelWF.gstepP R S) (NatProdRelWF.gstepP_wf R S HR HS))
+         (NaturalProduct.nmulOrd (WellFounded.wf_order_type R HR) (WellFounded.wf_order_type S HS))
 ```
 Lean:
 ```
 @NatProdRel.game_is_nmul : ∀ {A B : Type u_1} (R : A → A → Prop) (S : B → B → Prop) (hR : WellFounded R)
-  (hS : WellFounded S), wfOrd (NatProdRel.GStepP R S) ⋯ ≈ NaturalProduct.nmul (wfOrd R hR) (wfOrd S hS)
+  (hS : WellFounded S),
+  wfOrderType (NatProdRel.GStepP R S) ⋯ ≈ NaturalProduct.nmul (wfOrderType R hR) (wfOrderType S hS)
 ```
 
 ## Examples
@@ -12289,20 +12302,20 @@ ProvableTI.below_Acc_EM : ∀ (P : Nat → Nat → Prop),
   ExcludedMiddle → ∀ (L : Ordinal) (x : Nat), ProvableTI.below P L x → Acc P x
 ```
 
-### `below_wf_ord_EM`
+### `below_wf_rank_EM`
 
 Rocq:
 ```
-ProvableTI.below_wf_ord_EM
+ProvableTI.below_wf_rank_EM
      : forall P : nat -> nat -> Prop,
        ClassicalFacts.excluded_middle ->
        forall (L : Defs.Ord) (x : nat) (Hx : Acc P x),
-       ProvableTI.below P L x -> Defs.ord_le (WellFounded.mk_wf_ord nat P x Hx) L
+       ProvableTI.below P L x -> Defs.ord_le (WellFounded.wf_rank nat P x Hx) L
 ```
 Lean:
 ```
-ProvableTI.below_wf_ord_EM : ∀ (P : Nat → Nat → Prop),
-  ExcludedMiddle → ∀ (L : Ordinal) (x : Nat) (hx : Acc P x), ProvableTI.below P L x → mkWfOrd P x hx ≤ L
+ProvableTI.below_wf_rank_EM : ∀ (P : Nat → Nat → Prop),
+  ExcludedMiddle → ∀ (L : Ordinal) (x : Nat) (hx : Acc P x), ProvableTI.below P L x → wfRank P x hx ≤ L
 ```
 
 ### `od_TI_bound`
@@ -12369,11 +12382,12 @@ ProvableTI.PA_TI_wf_EM
        OmegaLogic.isD R = true ->
        PeanoArith.prov true nil (ProvableTI.TI R) ->
        exists Hwf : well_founded (ProvableTI.prec R),
-         Defs.ord_lt (WellFounded.wf_ord (ProvableTI.prec R) Hwf) (Fixpoints.ε Operators.zeroOrd)
+         Defs.ord_lt (WellFounded.wf_order_type (ProvableTI.prec R) Hwf)
+           (Fixpoints.ε Operators.zeroOrd)
 ```
 Lean:
 ```
 ProvableTI.PA_TI_wf_EM : ExcludedMiddle →
   ∀ (R : PeanoArith.Form),
-    OmegaLogic.isD R = true → PeanoArith.PA [] (ProvableTI.TI R) → ∃ Hwf, wfOrd (ProvableTI.prec R) Hwf < ε 0
+    OmegaLogic.isD R = true → PeanoArith.PA [] (ProvableTI.TI R) → ∃ Hwf, wfOrderType (ProvableTI.prec R) Hwf < ε 0
 ```

@@ -13,12 +13,12 @@ Open Scope ord_scope.
 
   Given well-founded relations [R] on [A] and [S] on [B], the
   well-founded relation [gstepP] of NatProdRelWF.v has order type the
-  natural product [wf_ord R ⊗ wf_ord S] ([game_is_nmul]).  The relation
+  natural product [wf_order_type R ⊗ wf_order_type S] ([game_is_nmul]).  The relation
   and its well-foundedness proof live in NatProdRelWF.v, which uses no
   ordinals; this file only computes its order type.
 
   We read a side [[a1;..;an]] as the formal meet
-  [wf a1 ⊓ .. ⊓ wf an ⊓ top], with [top = wf_ord R].  We cannot decide
+  [wf a1 ⊓ .. ⊓ wf an ⊓ top], with [top = wf_order_type R].  We cannot decide
   which bound is least, so the meet stays formal, just as [cut] keeps
   glbs formal.  Under this reading the moves of the relational game
   are exactly the moves of the ordinal game of NaturalProduct.v.
@@ -42,13 +42,13 @@ Section relational_game.
   (** ** Interpretation as ordinals *)
 
   (** One bound.  Defined with an explicit index type, rather than as
-      [wf_ord_elt a], so that its children are definitionally the
+      [wf_rank a], so that its children are definitionally the
       [R]-predecessors of [a]. *)
   Definition bnd {X:Type} (Rx:X->X->Prop) (Hx:well_founded Rx) (a:X) : Ord :=
-    ord {c:X | Rx c a} (fun c => wf_ord_elt X Rx Hx (proj1_sig c)).
+    ord {c:X | Rx c a} (fun c => (wf_rank X Rx (proj1_sig c) (Hx (proj1_sig c)))).
 
   Definition meet {X:Type} (Rx:X->X->Prop) (Hx:well_founded Rx) (l:list X) : Ord :=
-    fold_right (fun a acc => bnd Rx Hx a ⊓ acc) (wf_ord Rx Hx) l.
+    fold_right (fun a acc => bnd Rx Hx a ⊓ acc) (wf_order_type Rx Hx) l.
 
   Definition denote (D:rregion) : region :=
     map (fun r => (meet R HR (fst r), meet S HS (snd r))) D.
@@ -58,27 +58,27 @@ Section relational_game.
   Section meets.
     Context {X:Type} (Rx:X->X->Prop) (Hx:well_founded Rx).
 
-    Lemma bnd_eq a : bnd Rx Hx a ≈ wf_ord_elt X Rx Hx a.
+    Lemma bnd_eq a : bnd Rx Hx a ≈ (wf_rank X Rx a (Hx a)).
     Proof.
-      unfold bnd, wf_ord_elt. destruct (Hx a) as [H] eqn:E. simpl.
+      unfold bnd. destruct (Hx a) as [H] eqn:E. simpl.
       split; rewrite ord_le_unfold; intros [c Hc]; simpl;
         rewrite ord_lt_unfold; exists (exist _ c Hc); simpl;
-        unfold wf_ord_elt; apply wf_ord_Acc_irrelevant.
+        apply wf_rank_Acc_irrelevant.
     Qed.
 
-    Lemma bnd_lt_top a : bnd Rx Hx a < wf_ord Rx Hx.
+    Lemma bnd_lt_top a : bnd Rx Hx a < wf_order_type Rx Hx.
     Proof.
-      rewrite bnd_eq. unfold wf_ord. apply (strict_sup_lt _ (wf_ord_elt X Rx Hx)).
+      rewrite bnd_eq. unfold wf_order_type. apply (strict_sup_lt _ (fun a => wf_rank X Rx a (Hx a))).
     Qed.
 
-    Lemma meet_le_top l : meet Rx Hx l ≤ wf_ord Rx Hx.
+    Lemma meet_le_top l : meet Rx Hx l ≤ wf_order_type Rx Hx.
     Proof.
       destruct l as [|a l]; simpl.
       - reflexivity.
       - rewrite glb_le1. apply ord_lt_le. apply bnd_lt_top.
     Qed.
 
-    Lemma glb_top_l y : y ≤ wf_ord Rx Hx -> wf_ord Rx Hx ⊓ y ≈ y.
+    Lemma glb_top_l y : y ≤ wf_order_type Rx Hx -> wf_order_type Rx Hx ⊓ y ≈ y.
     Proof.
       intro H. split.
       - apply glb_le2.
@@ -112,7 +112,7 @@ Section relational_game.
         rewrite bnd_eq. split.
         + apply glb_le1.
         + apply glb_greatest; [reflexivity|].
-          apply ord_lt_le. apply (strict_sup_lt _ (wf_ord_elt X Rx Hx)).
+          apply ord_lt_le. apply (strict_sup_lt _ (fun a => wf_rank X Rx a (Hx a))).
       - destruct u as [c u]. destruct (IH u) as [j Hj].
         revert j Hj. generalize (meet Rx Hx l) as y. intros [Y g] j Hj.
         rewrite glb_unfold. exists (c, j). simpl in *. rewrite Hj. rewrite bnd_eq. reflexivity.
@@ -125,7 +125,7 @@ Section relational_game.
       - exists i. simpl.
         rewrite bnd_eq. split.
         + apply glb_greatest; [reflexivity|].
-          apply ord_lt_le. apply (strict_sup_lt _ (wf_ord_elt X Rx Hx)).
+          apply ord_lt_le. apply (strict_sup_lt _ (fun a => wf_rank X Rx a (Hx a))).
         + apply glb_le1.
       - revert i IH. generalize (meet Rx Hx l) as y. intros [Y g] i IH. revert i. rewrite glb_unfold. intros [c j].
         destruct (IH j) as [u Hu].
@@ -241,7 +241,7 @@ Section relational_game.
     Hypothesis Tmoves : forall x (m:rmv (f x)),
         exists y, T y x /\ f y = rcut (rmvpt (f x) m) (f x).
 
-    Lemma rank_transfer : forall x (H:Acc T x), mk_wf_ord P T x H ≈ rk (denote (f x)).
+    Lemma rank_transfer : forall x (H:Acc T x), wf_rank P T x H ≈ rk (denote (f x)).
     Proof.
       intros x H. revert x H.
       fix IH 2. intros x [H]. simpl. split.
@@ -256,7 +256,7 @@ Section relational_game.
   End rank_transfer.
 
   Theorem game_rank_denote D :
-    mk_wf_ord rregion gstep D (gstep_Acc D) ≈ rk (denote D).
+    wf_rank rregion gstep D (gstep_Acc D) ≈ rk (denote D).
   Proof.
     apply (rank_transfer gstep (fun D => D)); auto.
     intros x m. exists (rcut (rmvpt x m) x). split; auto. exists m. auto.
@@ -264,15 +264,15 @@ Section relational_game.
 
   (** The rank of the root is the natural product. *)
   Theorem game_rank_nmul :
-    mk_wf_ord rregion gstep groot (gstep_Acc groot)
-      ≈ nmulOrd (wf_ord R HR) (wf_ord S HS).
+    wf_rank rregion gstep groot (gstep_Acc groot)
+      ≈ nmulOrd (wf_order_type R HR) (wf_order_type S HS).
   Proof.
     rewrite game_rank_denote. rewrite nmul_rk. reflexivity.
   Qed.
 
   (** ** The relation on positions *)
 
-  Lemma gstepP_rank x : wf_ord_elt _ gstepP gstepP_wf x ≈ rk (denote (proj1_sig x)).
+  Lemma gstepP_rank x : (wf_rank _ gstepP x (gstepP_wf x)) ≈ rk (denote (proj1_sig x)).
   Proof.
     apply (rank_transfer gstepP (@proj1_sig _ posn)); auto.
     intros [D HD] m.
@@ -290,17 +290,17 @@ Section relational_game.
   (** Main theorem: the order type of the game on [R] and [S] is the
       natural product of their order types. *)
   Theorem game_is_nmul :
-    wf_ord gstepP gstepP_wf ≈ nmulOrd (wf_ord R HR) (wf_ord S HS).
+    wf_order_type gstepP gstepP_wf ≈ nmulOrd (wf_order_type R HR) (wf_order_type S HS).
   Proof.
-    rewrite nmul_rk. change [(wf_ord R HR, wf_ord S HS)] with (denote groot).
-    unfold wf_ord. split.
+    rewrite nmul_rk. change [(wf_order_type R HR, wf_order_type S HS)] with (denote groot).
+    unfold wf_order_type. split.
     - apply strict_sup_least. intro x. rewrite gstepP_rank.
       apply posn_rk. apply (proj2_sig x).
     - apply ord_le_intro. intros i Hi.
       destruct (rk_lt_move _ _ Hi) as [m Hm].
       set (x := exist posn (rcut (rmvpt groot m) groot) (t_step _ _ _ _ (ex_intro _ m eq_refl))).
-      rewrite Hm. apply ord_le_lt_trans with (wf_ord_elt _ gstepP gstepP_wf x).
+      rewrite Hm. apply ord_le_lt_trans with ((wf_rank _ gstepP x (gstepP_wf x))).
       + rewrite gstepP_rank. reflexivity.
-      + apply (strict_sup_lt _ (wf_ord_elt _ gstepP gstepP_wf)).
+      + apply (strict_sup_lt _ (fun a => wf_rank _ gstepP a (gstepP_wf a))).
   Qed.
 End relational_game.

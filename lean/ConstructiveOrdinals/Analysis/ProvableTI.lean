@@ -95,14 +95,14 @@ theorem below_Acc_EM (EM : ExcludedMiddle) : ∀ (L : Ordinal.{0}) (x : Nat), be
       (EM (∃ a : A, below P (f a) y)).elim (fun ⟨a, ha⟩ => below_Acc_EM EM (f a) y ha)
         (fun hn => (H y hy hn).elim)
 
-/-- Rocq: `Analysis.ProvableTI.below_wf_ord_EM`. -/
-theorem below_wf_ord_EM (EM : ExcludedMiddle) :
-    ∀ (L : Ordinal.{0}) (x : Nat) (hx : Acc P x), below P L x → mkWfOrd P x hx ≤ L
+/-- Rocq: `Analysis.ProvableTI.below_wf_rank_EM`. -/
+theorem below_wf_rank_EM (EM : ExcludedMiddle) :
+    ∀ (L : Ordinal.{0}) (x : Nat) (hx : Acc P x), below P L x → wfRank P x hx ≤ L
   | ⟨A, f⟩, x, hx, H => by
-    rw [mkWfOrd_unfold]
+    rw [wfRank_unfold]
     refine le_intro fun ⟨y, hy⟩ => ?_
     rcases EM (∃ a : A, below P (f a) y) with ⟨a, ha⟩ | hn
-    · exact lt_intro (y := ⟨A, f⟩) a (below_wf_ord_EM EM (f a) y _ ha)
+    · exact lt_intro (y := ⟨A, f⟩) a (below_wf_rank_EM EM (f a) y _ ha)
     · exact (H y hy hn).elim
 
 end Below
@@ -716,11 +716,11 @@ theorem PA_TI_no_descent (R : Form) (HR : isD R = true) (Hprov : PA [] (TI R)) (
 transfinite induction along `≺`, then `≺` is well-founded with order type below
 ε₀. Rocq: `Analysis.ProvableTI.PA_TI_wf_EM`. -/
 theorem PA_TI_wf_EM (EM : ExcludedMiddle) (R : Form) (HR : isD R = true) (Hprov : PA [] (TI R)) :
-    ∃ Hwf : WellFounded (prec R), wfOrd (prec R) Hwf < ε 0 := by
+    ∃ Hwf : WellFounded (prec R), wfOrderType (prec R) Hwf < ε 0 := by
   obtain ⟨L, HL, Hb⟩ := PA_TI_bound R HR Hprov
   have Hwf : WellFounded (prec R) := ⟨fun x => below_Acc_EM _ EM L x (Hb x)⟩
   refine ⟨Hwf, lt_of_le_of_lt (b := Ordinal.succ L) ?_ ?_⟩
-  · exact le_intro fun x => lt_of_le_of_lt (below_wf_ord_EM _ EM L x _ (Hb x)) (succ_lt L)
+  · exact le_intro fun x => lt_of_le_of_lt (below_wf_rank_EM _ EM L x _ (Hb x)) (succ_lt L)
   · have h0 : (0 : Ordinal.{0}) < ε 0 := lt_of_lt_of_le (pow_pos ω (ε 0)) (ε_fixpoint 0).ge
     have h1 : Ordinal.succ 0 < ε 0 :=
       lt_of_lt_of_le omega_gt1 (le_trans (pow_one' omega_gt0).ge

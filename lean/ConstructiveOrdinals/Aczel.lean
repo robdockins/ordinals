@@ -10,7 +10,7 @@ Port of `Ordinal/Aczel.v`.
 
 An ordinal tree read as an Aczel set has its own extensional equality `ExtEq`
 (`≐`, hereditary bisimilarity) and membership `ExtIn` (`∈`). The ordinal of a
-well-founded relation (`wfOrd`) is its Mostowski collapse, and the round trip
+well-founded relation (`wfOrderType`) is its Mostowski collapse, and the round trip
 through the transitive closure (`vnCollapse`) is a von Neumann ordinal. This
 file proves the collapse facts that hold constructively, and shows that the
 classical ones (`≈`-invariance, the fixed-point property, downward closure of
@@ -29,7 +29,7 @@ namespace Ordinal
 
 Read as an Aczel set, an ordinal tree has its own extensional equality
 `ExtEq` (hereditary bisimulation), finer than `≈`, which identifies trees of
-equal rank. The round trip `wfOrd (ordR x)` is the Mostowski collapse of the
+equal rank. The round trip `wfOrderType (ordR x)` is the Mostowski collapse of the
 transitive closure of `x`. Classically it is the von Neumann ordinal of `x`, so
 `≈`-equivalent trees have extensionally equal collapses; constructively the
 collapse determines `x` up to `≈`, but respects `≈` only if the excluded middle
@@ -95,7 +95,7 @@ theorem vn_collapse_ext_EM
         | true => exact succ_lt 1
         | false => exact lt_of_le_of_lt hs1 (succ_lt 1))
       (le_intro fun _ => lt_intro (show y.Carrier from ⟨true⟩) (le_refl _))
-    have hc : mk _ (wfOrdElt (ordR y) (ord_R_well_founded y)) ≐ mk _ (wfOrdElt (ordR 2) (ord_R_well_founded 2)) := h y 2 hy
+    have hc : mk _ ((fun w => wfRank (ordR y) w (((ord_R_well_founded y)).apply w))) ≐ mk _ ((fun w => wfRank (ordR 2) w (((ord_R_well_founded 2)).apply w))) := h y 2 hy
     obtain ⟨b, hb⟩ := (ExtEq.elim hc).1 (.inl ⟨false⟩)
     have hb' : s ≈ ordTransitiveClosureOrd 2 b :=
       equiv_trans (equiv_symm (ord_R_elt_eq y (.inl ⟨false⟩)))
@@ -131,17 +131,17 @@ theorem tc_realizes (em : ExcludedMiddle) (x z : Ordinal.{u}) (hz : z < x) :
   | .inl hjz => exact ⟨j, equiv_intro hjz hj⟩
   | .inr hzj => exact tc_realizes_below em x j z hzj
 
-/-- Rocq: `Aczel.mk_wf_ord_ord_R_ext`. -/
-theorem mk_wf_ord_ord_R_ext (em : ExcludedMiddle) (x y : Ordinal.{u}) :
+/-- Rocq: `Aczel.wf_rank_ord_R_ext`. -/
+theorem wf_rank_ord_R_ext (em : ExcludedMiddle) (x y : Ordinal.{u}) :
     ∀ (a : ordTransitiveClosureType x) (b : ordTransitiveClosureType y)
       (ha : Acc (ordR x) a) (hb : Acc (ordR y) b),
       ordTransitiveClosureOrd x a ≈ ordTransitiveClosureOrd y b →
-      mkWfOrd (ordR x) a ha ≐ mkWfOrd (ordR y) b hb := by
+      wfRank (ordR x) a ha ≐ wfRank (ordR y) b hb := by
   intro a
   induction a using (ord_R_well_founded x).induction with
   | h a ih =>
     intro b ha hb hab
-    rw [mkWfOrd_unfold (ordR x) a ha, mkWfOrd_unfold (ordR y) b hb]
+    rw [wfRank_unfold (ordR x) a ha, wfRank_unfold (ordR y) b hb]
     refine ExtEq.intro (fun ⟨a', ha'⟩ => ?_) (fun ⟨b', hb'⟩ => ?_)
     · obtain ⟨k, hk⟩ := tc_realizes_below em y b (ordTransitiveClosureOrd x a')
         (lt_of_lt_of_le ha' hab.le)
@@ -156,16 +156,16 @@ theorem mk_wf_ord_ord_R_ext (em : ExcludedMiddle) (x y : Ordinal.{u}) :
 sets. Rocq: `Aczel.vn_collapse_ext_classical`. -/
 theorem vn_collapse_ext_classical (em : ExcludedMiddle) {x y : Ordinal.{u}} (h : x ≈ y) :
     vnCollapse x ≐ vnCollapse y := by
-  show mk _ (wfOrdElt (ordR x) (ord_R_well_founded x)) ≐ mk _ (wfOrdElt (ordR y) (ord_R_well_founded y))
+  show mk _ ((fun w => wfRank (ordR x) w (((ord_R_well_founded x)).apply w))) ≐ mk _ ((fun w => wfRank (ordR y) w (((ord_R_well_founded y)).apply w)))
   refine ExtEq.intro (fun a => ?_) (fun b => ?_)
   · obtain ⟨k, hk⟩ := tc_realizes em y (ordTransitiveClosureOrd x a)
       (lt_of_lt_of_le (lt_of_lt_of_le (index_lt (ordTransitiveClosure x) a)
         (ord_transitive_closure_le2 x)) h.le)
-    exact ⟨k, mk_wf_ord_ord_R_ext em x y a k _ _ (equiv_symm hk)⟩
+    exact ⟨k, wf_rank_ord_R_ext em x y a k _ _ (equiv_symm hk)⟩
   · obtain ⟨k, hk⟩ := tc_realizes em x (ordTransitiveClosureOrd y b)
       (lt_of_lt_of_le (lt_of_lt_of_le (index_lt (ordTransitiveClosure y) b)
         (ord_transitive_closure_le2 y)) h.ge)
-    exact ⟨k, mk_wf_ord_ord_R_ext em x y k b _ _ hk⟩
+    exact ⟨k, wf_rank_ord_R_ext em x y k b _ _ hk⟩
 
 /-- Conversely, realizing every ordinal below a tree by a node of its transitive closure implies
 the excluded middle: the truth value `{0 | P}` is below `2`, but a node of the transitive closure
@@ -193,24 +193,25 @@ theorem tc_realizes_iff_EM :
 /-- The collapse respects `≈` exactly when the excluded middle holds.
 Rocq: `Aczel.vn_collapse_ext_iff_EM`. -/
 theorem vn_collapse_ext_iff_EM :
-    (∀ x y : Ordinal.{u}, x ≈ y → vnCollapse x ≐ vnCollapse y) ↔ ExcludedMiddle :=
-  ⟨vn_collapse_ext_EM, fun em _ _ h => vn_collapse_ext_classical em h⟩
+    (∀ x y : Ordinal.{u}, x ≈ y ↔ vnCollapse x ≐ vnCollapse y) ↔ ExcludedMiddle :=
+  ⟨fun h => vn_collapse_ext_EM fun x y hxy => (h x y).1 hxy,
+   fun em _ _ => ⟨fun h => vn_collapse_ext_classical em h, vn_collapse_ext_reflects⟩⟩
 
 /-! ## Bisimulation of relations
 
 Simulation of well-founded relations plays the role of `≤` between ordinals:
-`wf_ord_simulates` relates `≤` on the ordinals of two relations to simulation of the
+`wf_order_type_simulates` relates `≤` on the ordinals of two relations to simulation of the
 relations, and `ord_R_simulates` relates `≤` on ordinals to simulation of their relations
 `ordR`. Bisimulation plays the same role for extensional equality `≐`. A relation `F` is a
 bisimulation when it is a simulation in both directions. Two relations are bisimilar when there
 is a bisimulation that is total and onto, so it relates every element of each relation to some
 element of the other.
 
-* `wf_ord_bisimilar`: `wfOrd R ≐ wfOrd S` iff `R` and `S` are bisimilar.
+* `wf_order_type_bisimilar`: `wfOrderType R ≐ wfOrderType S` iff `R` and `S` are bisimilar.
 * `vn_collapse_bisimilar`: `vnCollapse x ≐ vnCollapse y` iff `ordR x` and `ordR y` are bisimilar.
 
 The second is where the analogy with `≤` is not literal. `ord_R_round_trip` gives
-`wfOrd (ordR x) ≈ x`, so `x ≤ y` is simulation of `ordR x` by `ordR y`. But `wfOrd (ordR x)` is
+`wfOrderType (ordR x) ≈ x`, so `x ≤ y` is simulation of `ordR x` by `ordR y`. But `wfOrderType (ordR x)` is
 `vnCollapse x`, which is `x` only up to `≈`, not `≐`. So bisimilarity of `ordR x` and `ordR y` is
 equality of the von Neumann collapses, which implies `x ≈ y` but is implied by it only given the
 excluded middle (`ord_R_bisimilar_iff_EM`). For example the thin `2 = {{0}}` and the von Neumann
@@ -238,24 +239,24 @@ theorem bisimilar_simulates {R : A → A → Prop} {S : B → B → Prop} (h : B
 Rocq: `Aczel.bisimulation_collapse`. -/
 theorem bisimulation_collapse {R : A → A → Prop} {S : B → B → Prop} {F : A → B → Prop}
     (hF : Bisimulation R S F) :
-    ∀ a (ha : Acc R a) b (hb : Acc S b), F a b → mkWfOrd R a ha ≐ mkWfOrd S b hb := by
+    ∀ a (ha : Acc R a) b (hb : Acc S b), F a b → wfRank R a ha ≐ wfRank S b hb := by
   obtain ⟨hf, hbk⟩ := hF
   intro a ha
   induction ha with
   | intro a _ ih =>
     intro b hb hab
-    rw [mkWfOrd_unfold R a, mkWfOrd_unfold S b]
+    rw [wfRank_unfold R a, wfRank_unfold S b]
     refine ExtEq.intro (fun ⟨a', ha'⟩ => ?_) (fun ⟨b', hb'⟩ => ?_)
     · obtain ⟨b'', hb'', hF'⟩ := hf a a' b ha' hab
       exact ⟨⟨b'', hb''⟩, ih a' ha' b'' (hb.inv hb'') hF'⟩
     · obtain ⟨a'', ha'', hF'⟩ := hbk b b' a hb' hab
       exact ⟨⟨a'', ha''⟩, ih a'' ha'' b' (hb.inv hb') hF'⟩
 
-/-- Rocq: `Aczel.wf_ord_bisimilar1`. -/
-theorem wf_ord_bisimilar1 {R : A → A → Prop} {S : B → B → Prop} (HR : WellFounded R)
-    (HS : WellFounded S) (h : Bisimilar R S) : wfOrd R HR ≐ wfOrd S HS := by
+/-- Rocq: `Aczel.wf_order_type_bisimilar1`. -/
+theorem wf_order_type_bisimilar1 {R : A → A → Prop} {S : B → B → Prop} (HR : WellFounded R)
+    (HS : WellFounded S) (h : Bisimilar R S) : wfOrderType R HR ≐ wfOrderType S HS := by
   obtain ⟨F, hF, htot, honto⟩ := h
-  show ExtEq (mk _ (wfOrdElt R HR)) (mk _ (wfOrdElt S HS))
+  show ExtEq (mk _ ((fun w => wfRank R w (HR.apply w)))) (mk _ ((fun w => wfRank S w (HS.apply w))))
   refine ExtEq.intro (fun a => ?_) (fun b => ?_)
   · obtain ⟨b, hab⟩ := htot a
     exact ⟨b, bisimulation_collapse hF a (HR.apply a) b (HS.apply b) hab⟩
@@ -266,25 +267,25 @@ theorem wf_ord_bisimilar1 {R : A → A → Prop} {S : B → B → Prop} (HR : We
 Rocq: `Aczel.collapse_bisimulation`. -/
 theorem collapse_bisimulation (R : A → A → Prop) (S : B → B → Prop) :
     Bisimulation R S
-      (fun a b => ∃ (ha : Acc R a) (hb : Acc S b), mkWfOrd R a ha ≐ mkWfOrd S b hb) := by
+      (fun a b => ∃ (ha : Acc R a) (hb : Acc S b), wfRank R a ha ≐ wfRank S b hb) := by
   refine ⟨?_, ?_⟩
   · intro a a' b ha' hF
     obtain ⟨ha, hb, hab⟩ := hF
-    rw [mkWfOrd_unfold R a, mkWfOrd_unfold S b] at hab
+    rw [wfRank_unfold R a, wfRank_unfold S b] at hab
     obtain ⟨⟨b', hb'⟩, hcd⟩ := (ExtEq.elim hab).1 ⟨a', ha'⟩
     exact ⟨b', hb', ha.inv ha', hb.inv hb', hcd⟩
   · intro b b' a hb' hF
     obtain ⟨ha, hb, hab⟩ := hF
-    rw [mkWfOrd_unfold R a, mkWfOrd_unfold S b] at hab
+    rw [wfRank_unfold R a, wfRank_unfold S b] at hab
     obtain ⟨⟨a', ha'⟩, hcd⟩ := (ExtEq.elim hab).2 ⟨b', hb'⟩
     exact ⟨a', ha', ha.inv ha', hb.inv hb', hcd⟩
 
-/-- Rocq: `Aczel.wf_ord_bisimilar2`. -/
-theorem wf_ord_bisimilar2 {R : A → A → Prop} {S : B → B → Prop} (HR : WellFounded R)
-    (HS : WellFounded S) (h : wfOrd R HR ≐ wfOrd S HS) : Bisimilar R S := by
+/-- Rocq: `Aczel.wf_order_type_bisimilar2`. -/
+theorem wf_order_type_bisimilar2 {R : A → A → Prop} {S : B → B → Prop} (HR : WellFounded R)
+    (HS : WellFounded S) (h : wfOrderType R HR ≐ wfOrderType S HS) : Bisimilar R S := by
   obtain ⟨h1, h2⟩ := ExtEq.elim
-    (show ExtEq (mk _ (wfOrdElt R HR)) (mk _ (wfOrdElt S HS)) from h)
-  refine ⟨fun a b => ∃ (ha : Acc R a) (hb : Acc S b), mkWfOrd R a ha ≐ mkWfOrd S b hb,
+    (show ExtEq (mk _ ((fun w => wfRank R w (HR.apply w)))) (mk _ ((fun w => wfRank S w (HS.apply w)))) from h)
+  refine ⟨fun a b => ∃ (ha : Acc R a) (hb : Acc S b), wfRank R a ha ≐ wfRank S b hb,
     collapse_bisimulation R S, ?_, ?_⟩
   · intro a
     obtain ⟨b, hb⟩ := h1 a
@@ -294,18 +295,18 @@ theorem wf_ord_bisimilar2 {R : A → A → Prop} {S : B → B → Prop} (HR : We
     exact ⟨a, HR.apply a, HS.apply b, ha⟩
 
 /-- Bisimilarity of well-founded relations is extensional equality of their ordinals, as
-simulation is `≤` (`wf_ord_simulates`). Rocq: `Aczel.wf_ord_bisimilar`. -/
-theorem wf_ord_bisimilar {R : A → A → Prop} {S : B → B → Prop} (HR : WellFounded R)
-    (HS : WellFounded S) : wfOrd R HR ≐ wfOrd S HS ↔ Bisimilar R S :=
-  ⟨wf_ord_bisimilar2 HR HS, wf_ord_bisimilar1 HR HS⟩
+simulation is `≤` (`wf_order_type_simulates`). Rocq: `Aczel.wf_order_type_bisimilar`. -/
+theorem wf_order_type_bisimilar {R : A → A → Prop} {S : B → B → Prop} (HR : WellFounded R)
+    (HS : WellFounded S) : wfOrderType R HR ≐ wfOrderType S HS ↔ Bisimilar R S :=
+  ⟨wf_order_type_bisimilar2 HR HS, wf_order_type_bisimilar1 HR HS⟩
 
 end bisimulation
 
 /-- The counterpart of `ord_R_simulates`, with the von Neumann collapse
-`vnCollapse x = wfOrd (ordR x)` in place of `x`. Rocq: `Aczel.vn_collapse_bisimilar`. -/
+`vnCollapse x = wfOrderType (ordR x)` in place of `x`. Rocq: `Aczel.vn_collapse_bisimilar`. -/
 theorem vn_collapse_bisimilar (x y : Ordinal.{u}) :
     vnCollapse x ≐ vnCollapse y ↔ Bisimilar (ordR x) (ordR y) :=
-  wf_ord_bisimilar (ord_R_well_founded x) (ord_R_well_founded y)
+  wf_order_type_bisimilar (ord_R_well_founded x) (ord_R_well_founded y)
 
 /-- Bisimilar `ordR` relations give equivalent ordinals.
 Rocq: `Aczel.bisimilar_ord_R_eq`. -/
@@ -392,7 +393,7 @@ theorem ord_R_bisimilar_not_ext_eq :
 /-! ## Aczel sets and the Mostowski collapse
 
 Reading trees as Aczel sets, with `ExtEq` as equality and `ExtIn` as
-membership, `mkWfOrd` is exactly the Mostowski collapse of a well-founded
+membership, `wfRank` is exactly the Mostowski collapse of a well-founded
 relation: it satisfies the collapse equation `π(a) = {π(b) | b R a}` by
 definition, and is its unique solution (`mostowski_unique`); it is injective
 when the relation is extensional (`mostowski_injective`) and lands in
@@ -407,8 +408,8 @@ extensional equality (`vn_collapse_quotient_classical`). That every von
 Neumann ordinal is a fixed point implies the excluded middle
 (`vn_collapse_czf_fixed_EM`).
 
-In Lean, `mkWfOrd` does not depend on the accessibility proof, by definitional
-proof irrelevance, so `mk_wf_ord_ext_irrelevant` is reflexivity. -/
+In Lean, `wfRank` does not depend on the accessibility proof, by definitional
+proof irrelevance, so `wf_rank_ext_irrelevant` is reflexivity. -/
 
 /-- Rocq: `Aczel.ext_eq_refl`. -/
 theorem ext_eq_refl : ∀ x : Ordinal.{u}, x ≐ x
@@ -467,6 +468,58 @@ theorem ext_in_eq_r {y : Ordinal.{u}} : ∀ {x x' : Ordinal.{u}}, x ≐ x' → y
 theorem ext_in_lt {y x : Ordinal.{u}} (h : y ∈ x) : y < x :=
   let ⟨i, hi⟩ := h
   lt_of_le_of_lt (ext_eq_ord_eq _ _ hi).le (index_lt x i)
+
+/-- The empty tree has no members. Rocq: `Aczel.zero_is_empty_set`. -/
+theorem zero_is_empty_set : (∀ x : Ordinal.{u}, x ∈ (0 : Ordinal.{u})) ↔ False :=
+  ⟨fun h => (h 0).elim fun i => PEmpty.elim i, fun h => h.elim⟩
+
+/-- The members of `succ y` are the sets extensionally equal to `y`.
+Rocq: `Aczel.succ_is_singleton`. -/
+theorem succ_is_singleton (y : Ordinal.{u}) : ∀ x : Ordinal.{u}, x ∈ succ y ↔ x ≐ y :=
+  fun _ => ⟨fun ⟨_, h⟩ => h, fun h => ⟨PUnit.unit, h⟩⟩
+
+/-- The binary supremum is the union. Rocq: `Aczel.sup_is_union`. -/
+theorem sup_is_union (a b : Ordinal.{u}) : ∀ x : Ordinal.{u}, x ∈ a ⊔ b ↔ x ∈ a ∨ x ∈ b :=
+  fun _ =>
+    ⟨fun ⟨i, h⟩ => match i, h with
+      | .inl p, h => .inl ⟨p, h⟩
+      | .inr q, h => .inr ⟨q, h⟩,
+     fun h => match h with
+      | .inl ⟨p, h⟩ => ⟨.inl p, h⟩
+      | .inr ⟨q, h⟩ => ⟨.inr q, h⟩⟩
+
+/-- The supremum of the members of `X` is their union. Rocq: `Aczel.sup_is_Union`. -/
+theorem sup_is_Union (X : Ordinal.{u}) :
+    ∀ x : Ordinal.{u}, x ∈ sup X.size ↔ ∃ a : Ordinal.{u}, x ∈ a ∧ a ∈ X :=
+  fun _ =>
+    ⟨fun ⟨⟨i, p⟩, h⟩ => ⟨X i, ⟨p, h⟩, ext_in_child X i⟩,
+     fun ⟨_, hxa, ⟨i, hai⟩⟩ =>
+       match ext_in_eq_r hai hxa with
+       | ⟨p, hp⟩ => ⟨⟨i, p⟩, hp⟩⟩
+
+/-- The thin `2 = {{0}}`. Rocq: `Aczel.thin_two`. -/
+def thinTwo : Ordinal.{u} := succ (succ 0)
+
+/-- The plump `2`, the thin `2` joined with `1`. Rocq: `Aczel.plump_two`. -/
+def plumpTwo : Ordinal.{u} := succ (succ 0) ⊔ succ 0
+
+/-- The thin and the plump `2` are `≈`. Rocq: `Aczel.plump_thin_two_approx`. -/
+theorem plump_thin_two_approx : thinTwo.{u} ≈ plumpTwo.{u} :=
+  equiv_intro (lub_le1 _ _)
+    (lub_least (le_refl _) (le_of_lt (succ_lt (succ 0))))
+
+/-- The thin and the plump `2` are not extensionally equal.
+Rocq: `Aczel.plump_thin_two_neq`. -/
+theorem plump_thin_two_neq : ¬ (thinTwo.{u} ≐ plumpTwo.{u}) := fun h => by
+  have h0 : (0 : Ordinal.{u}) ∈ (succ (succ 0) : Ordinal.{u}) :=
+    ext_in_eq_r (x := plumpTwo.{u}) (ext_eq_symm _ _ h)
+      ((sup_is_union (succ (succ 0)) (succ 0) 0).2
+        (.inr ((succ_is_singleton 0 0).2 (ext_eq_refl 0))))
+  have h1 : (0 : Ordinal.{u}) ≐ succ 0 := (succ_is_singleton (succ 0) 0).1 h0
+  obtain ⟨a, _⟩ := (ExtEq.elim
+    (show mk PEmpty.{u + 1} PEmpty.elim ≐ mk PUnit.{u + 1} (fun _ => (0 : Ordinal.{u})) from h1)).2
+      PUnit.unit
+  exact PEmpty.elim a
 
 /-- Rocq: `Aczel.transitive_set`. -/
 def TransitiveSet (x : Ordinal.{u}) : Prop :=
@@ -528,32 +581,32 @@ section mostowski
 
 variable {A : Type u} {R : A → A → Prop}
 
-/-- By definitional proof irrelevance. Rocq: `Aczel.mk_wf_ord_ext_irrelevant`. -/
-theorem mk_wf_ord_ext_irrelevant (a : A) (h₁ h₂ : Acc R a) :
-    mkWfOrd R a h₁ ≐ mkWfOrd R a h₂ :=
+/-- By definitional proof irrelevance. Rocq: `Aczel.wf_rank_ext_irrelevant`. -/
+theorem wf_rank_ext_irrelevant (a : A) (h₁ h₂ : Acc R a) :
+    wfRank R a h₁ ≐ wfRank R a h₂ :=
   ext_eq_refl _
 
 /-- The collapse is the unique solution of its defining equation.
 Rocq: `Aczel.mostowski_unique`. -/
 theorem mostowski_unique (g : A → Ordinal.{u})
     (hg : ∀ a, g a ≐ (mk { b // R b a } fun b => g b.1)) :
-    ∀ a (h : Acc R a), g a ≐ mkWfOrd R a h := by
+    ∀ a (h : Acc R a), g a ≐ wfRank R a h := by
   intro a h
   induction h with
   | intro a _ ih =>
-    rw [mkWfOrd_unfold]
+    rw [wfRank_unfold]
     exact ext_eq_trans _ _ _ (hg a)
       (ExtEq.intro (fun b => ⟨b, ih b.1 b.2⟩) (fun b => ⟨b, ih b.1 b.2⟩))
 
 /-- On an extensional relation, the collapse is injective.
 Rocq: `Aczel.mostowski_injective`. -/
 theorem mostowski_injective (hext : ∀ a b, (∀ c, R c a ↔ R c b) → a = b) :
-    ∀ a (ha : Acc R a) b (hb : Acc R b), mkWfOrd R a ha ≐ mkWfOrd R b hb → a = b := by
+    ∀ a (ha : Acc R a) b (hb : Acc R b), wfRank R a ha ≐ wfRank R b hb → a = b := by
   intro a ha
   induction ha with
   | intro a _ ih =>
     intro b hb h
-    rw [mkWfOrd_unfold R a, mkWfOrd_unfold R b] at h
+    rw [wfRank_unfold R a, wfRank_unfold R b] at h
     obtain ⟨h₁, h₂⟩ := ExtEq.elim h
     refine hext a b fun c => ⟨fun hc => ?_, fun hc => ?_⟩
     · obtain ⟨⟨d, hd⟩, hcd⟩ := h₁ ⟨c, hc⟩
@@ -565,11 +618,11 @@ theorem mostowski_injective (hext : ∀ a b, (∀ c, R c a ↔ R c b) → a = b)
 Rocq: `Aczel.mostowski_injective_extensional`. -/
 theorem mostowski_injective_extensional
     (hinj : ∀ a (ha : Acc R a) b (hb : Acc R b),
-      mkWfOrd R a ha ≐ mkWfOrd R b hb → a = b) :
+      wfRank R a ha ≐ wfRank R b hb → a = b) :
     ∀ a b, Acc R a → Acc R b → (∀ c, R c a ↔ R c b) → a = b := by
   intro a b ha hb hab
   refine hinj a ha b hb ?_
-  rw [mkWfOrd_unfold R a, mkWfOrd_unfold R b]
+  rw [wfRank_unfold R a, wfRank_unfold R b]
   refine ExtEq.intro (fun ⟨c, hc⟩ => ?_) (fun ⟨c, hc⟩ => ?_)
   · exact ⟨⟨c, (hab c).1 hc⟩, ext_eq_refl _⟩
   · exact ⟨⟨c, (hab c).2 hc⟩, ext_eq_refl _⟩
@@ -578,15 +631,15 @@ theorem mostowski_injective_extensional
 Rocq: `Aczel.mostowski_ext_in_iff`. -/
 theorem mostowski_ext_in_iff (hext : ∀ a b, (∀ c, R c a ↔ R c b) → a = b)
     (a : A) (ha : Acc R a) (b : A) (hb : Acc R b) :
-    mkWfOrd R b hb ∈ mkWfOrd R a ha ↔ R b a := by
+    wfRank R b hb ∈ wfRank R a ha ↔ R b a := by
   constructor
   · intro h
-    rw [mkWfOrd_unfold R a] at h
+    rw [wfRank_unfold R a] at h
     obtain ⟨⟨c, hc⟩, hbc⟩ := h
     have hbc' : b = c := mostowski_injective hext b hb c (ha.inv hc) hbc
     rw [hbc']; exact hc
   · intro h
-    rw [mkWfOrd_unfold R a]
+    rw [wfRank_unfold R a]
     exact ⟨⟨b, h⟩, ext_eq_refl _⟩
 
 /-- Injectivity with a setoid equivalence `eqv` in place of Leibniz equality: `eqv` need only be
@@ -596,12 +649,12 @@ theorem mostowski_injective_eqv (eqv : A → A → Prop) (hsym : ∀ a b, eqv a 
     (hleft : ∀ a b c, eqv a b → R a c → R b c)
     (hext : ∀ a b, (∀ c, R c a ↔ R c b) → eqv a b) :
     ∀ a (ha : Acc R a) b (hb : Acc R b),
-      mkWfOrd R a ha ≐ mkWfOrd R b hb → eqv a b := by
+      wfRank R a ha ≐ wfRank R b hb → eqv a b := by
   intro a ha
   induction ha with
   | intro a _ ih =>
     intro b hb h
-    rw [mkWfOrd_unfold R a, mkWfOrd_unfold R b] at h
+    rw [wfRank_unfold R a, wfRank_unfold R b] at h
     obtain ⟨h₁, h₂⟩ := ExtEq.elim h
     refine hext a b fun c => ⟨fun hc => ?_, fun hc => ?_⟩
     · obtain ⟨⟨d, hd⟩, hcd⟩ := h₁ ⟨c, hc⟩
@@ -614,40 +667,40 @@ theorem mostowski_ext_in_iff_eqv (eqv : A → A → Prop) (hsym : ∀ a b, eqv a
     (hleft : ∀ a b c, eqv a b → R a c → R b c)
     (hext : ∀ a b, (∀ c, R c a ↔ R c b) → eqv a b)
     (a : A) (ha : Acc R a) (b : A) (hb : Acc R b) :
-    mkWfOrd R b hb ∈ mkWfOrd R a ha ↔ R b a := by
+    wfRank R b hb ∈ wfRank R a ha ↔ R b a := by
   constructor
   · intro h
-    rw [mkWfOrd_unfold R a] at h
+    rw [wfRank_unfold R a] at h
     obtain ⟨⟨c, hc⟩, hbc⟩ := h
     have hbc' : eqv b c := mostowski_injective_eqv eqv hsym hleft hext b hb c (ha.inv hc) hbc
     exact hleft c b a (hsym b c hbc') hc
   · intro h
-    rw [mkWfOrd_unfold R a]
+    rw [wfRank_unfold R a]
     exact ⟨⟨b, h⟩, ext_eq_refl _⟩
 
 /-- On a transitive relation, the collapse lands in transitive sets.
 Rocq: `Aczel.mostowski_transitive`. -/
 theorem mostowski_transitive (htrans : ∀ a b c, R a b → R b c → R a c) :
-    ∀ a (h : Acc R a), TransitiveSet (mkWfOrd R a h) := by
+    ∀ a (h : Acc R a), TransitiveSet (wfRank R a h) := by
   intro a h
-  rw [mkWfOrd_unfold]
+  rw [wfRank_unfold]
   refine transitive_set_intro _ fun ⟨b, hb⟩ => ?_
-  show ∀ j : (mkWfOrd R b (h.inv hb)).Carrier, mkWfOrd R b (h.inv hb) j ∈ _
-  rw [mkWfOrd_unfold R b]
+  show ∀ j : (wfRank R b (h.inv hb)).Carrier, wfRank R b (h.inv hb) j ∈ _
+  rw [wfRank_unfold R b]
   exact fun ⟨c, hc⟩ => ⟨⟨c, htrans _ _ _ hc hb⟩, ext_eq_refl _⟩
 
 /-- The image of the collapse is a transitive set.
-Rocq: `Aczel.wf_ord_transitive`. -/
-theorem wf_ord_transitive (hwf : WellFounded R) : TransitiveSet (wfOrd R hwf) := by
+Rocq: `Aczel.wf_order_type_transitive`. -/
+theorem wf_order_type_transitive (hwf : WellFounded R) : TransitiveSet (wfOrderType R hwf) := by
   refine transitive_set_intro _ fun a => ?_
-  show ∀ j : (mkWfOrd R a (hwf.apply a)).Carrier, mkWfOrd R a (hwf.apply a) j ∈ _
-  rw [mkWfOrd_unfold R a]
+  show ∀ j : (wfRank R a (hwf.apply a)).Carrier, wfRank R a (hwf.apply a) j ∈ _
+  rw [wfRank_unfold R a]
   exact fun ⟨b, _⟩ => ⟨b, ext_eq_refl _⟩
 
-/-- Rocq: `Aczel.wf_ord_czf_ordinal`. -/
-theorem wf_ord_czf_ordinal (hwf : WellFounded R) (htrans : ∀ a b c, R a b → R b c → R a c) :
-    CzfOrdinal (wfOrd R hwf) :=
-  ⟨wf_ord_transitive hwf, fun _ ⟨a, ha⟩ =>
+/-- Rocq: `Aczel.wf_order_type_czf_ordinal`. -/
+theorem wf_order_type_czf_ordinal (hwf : WellFounded R) (htrans : ∀ a b c, R a b → R b c → R a c) :
+    CzfOrdinal (wfOrderType R hwf) :=
+  ⟨wf_order_type_transitive hwf, fun _ ⟨a, ha⟩ =>
     transitive_set_eq (ext_eq_symm _ _ ha) (mostowski_transitive htrans a _)⟩
 
 end mostowski
@@ -699,7 +752,7 @@ theorem tc_R_ext (a b : ordTransitiveClosureType x)
 Rocq: `Aczel.tc_collapse_injective`. -/
 theorem tc_collapse_injective :
     ∀ a (ha : Acc (ordR x) a) b (hb : Acc (ordR x) b),
-      mkWfOrd (ordR x) a ha ≐ mkWfOrd (ordR x) b hb →
+      wfRank (ordR x) a ha ≐ wfRank (ordR x) b hb →
       ordTransitiveClosureOrd x a ≈ ordTransitiveClosureOrd x b :=
   mostowski_injective_eqv (R := ordR x)
     (fun a b => ordTransitiveClosureOrd x a ≈ ordTransitiveClosureOrd x b)
@@ -709,7 +762,7 @@ theorem tc_collapse_injective :
 /-- Membership between collapsed nodes reflects `ordR`. Rocq: `Aczel.tc_collapse_in_iff`. -/
 theorem tc_collapse_in_iff (a : ordTransitiveClosureType x) (ha : Acc (ordR x) a)
     (b : ordTransitiveClosureType x) (hb : Acc (ordR x) b) :
-    mkWfOrd (ordR x) b hb ∈ mkWfOrd (ordR x) a ha ↔ ordR x b a :=
+    wfRank (ordR x) b hb ∈ wfRank (ordR x) a ha ↔ ordR x b a :=
   mostowski_ext_in_iff_eqv (R := ordR x)
     (fun a b => ordTransitiveClosureOrd x a ≈ ordTransitiveClosureOrd x b)
     (fun _ _ h => tc_eqv_sym x h) (fun _ _ _ h hr => tc_R_left x h hr)
@@ -786,11 +839,11 @@ theorem tree_child_wf : ∀ x : Ordinal.{u}, WellFounded (TreeChild x)
 /-- The collapse at a position inside child `a` agrees with the collapse in that child.
 Rocq: `Aczel.tree_shift`. -/
 theorem tree_shift {A : Type u} {f : A → Ordinal.{u}} (a : A) (p' : TreePos (f a)) :
-    mkWfOrd (TreeChild (mk A f)) (.inr ⟨a, p'⟩) ((tree_child_wf (mk A f)).apply _) ≐
-      mkWfOrd (TreeChild (f a)) p' ((tree_child_wf (f a)).apply p') := by
+    wfRank (TreeChild (mk A f)) (.inr ⟨a, p'⟩) ((tree_child_wf (mk A f)).apply _) ≐
+      wfRank (TreeChild (f a)) p' ((tree_child_wf (f a)).apply p') := by
   induction p' using (tree_child_wf (f a)).induction with
   | _ p' ih =>
-    rw [mkWfOrd_unfold (TreeChild (mk A f)) (.inr ⟨a, p'⟩), mkWfOrd_unfold (TreeChild (f a)) p']
+    rw [wfRank_unfold (TreeChild (mk A f)) (.inr ⟨a, p'⟩), wfRank_unfold (TreeChild (f a)) p']
     refine ExtEq.intro (fun ⟨q, hq⟩ => ?_) (fun ⟨q', hc⟩ => ?_)
     · obtain ⟨q', hq, hc⟩ := hq
       subst hq
@@ -800,15 +853,15 @@ theorem tree_shift {A : Type u} {f : A → Ordinal.{u}} (a : A) (p' : TreePos (f
 /-- The collapse of the child graph at any position is the value there.
 Rocq: `Aczel.tree_collapse`. -/
 theorem tree_collapse : ∀ (x : Ordinal.{u}) (p : TreePos x),
-    mkWfOrd (TreeChild x) p ((tree_child_wf x).apply p) ≐ treeVal x p
+    wfRank (TreeChild x) p ((tree_child_wf x).apply p) ≐ treeVal x p
   | mk A f, .inl _ => by
-    have key : ∀ a, mkWfOrd (TreeChild (mk A f)) (.inr ⟨a, treeRoot (f a)⟩)
+    have key : ∀ a, wfRank (TreeChild (mk A f)) (.inr ⟨a, treeRoot (f a)⟩)
         ((tree_child_wf (mk A f)).apply _) ≐ f a := by
       intro a
       have h := tree_collapse (f a) (treeRoot (f a))
       rw [tree_val_root] at h
       exact ext_eq_trans _ _ _ (tree_shift a (treeRoot (f a))) h
-    rw [mkWfOrd_unfold (TreeChild (mk A f)) (.inl PUnit.unit)]
+    rw [wfRank_unfold (TreeChild (mk A f)) (.inl PUnit.unit)]
     refine ExtEq.intro (fun ⟨q, hq⟩ => ?_) (fun a => ?_)
     · obtain ⟨a, hq⟩ := hq
       subst hq
@@ -819,7 +872,7 @@ theorem tree_collapse : ∀ (x : Ordinal.{u}) (p : TreePos x),
 
 /-- Rocq: `Aczel.tree_collapse_root`. -/
 theorem tree_collapse_root (x : Ordinal.{u}) :
-    mkWfOrd (TreeChild x) (treeRoot x) ((tree_child_wf x).apply _) ≐ x := by
+    wfRank (TreeChild x) (treeRoot x) ((tree_child_wf x).apply _) ≐ x := by
   have h := tree_collapse x (treeRoot x)
   rw [tree_val_root] at h
   exact h
@@ -832,21 +885,21 @@ def PBisimilar {A B : Type u} (R : A → A → Prop) (S : B → B → Prop) (a�
 /-- Rocq: `Aczel.pbisimilar_collapse`. -/
 theorem pbisimilar_collapse {A B : Type u} {R : A → A → Prop} {S : B → B → Prop} {a₀ : A}
     {b₀ : B} (h : PBisimilar R S a₀ b₀) (ha : Acc R a₀) (hb : Acc S b₀) :
-    mkWfOrd R a₀ ha ≐ mkWfOrd S b₀ hb := by
+    wfRank R a₀ ha ≐ wfRank S b₀ hb := by
   obtain ⟨F, hF, hab⟩ := h
   exact bisimulation_collapse hF a₀ ha b₀ hb hab
 
 /-- Rocq: `Aczel.collapse_pbisimilar`. -/
 theorem collapse_pbisimilar {A B : Type u} {R : A → A → Prop} {S : B → B → Prop} {a₀ : A}
-    {b₀ : B} (ha : Acc R a₀) (hb : Acc S b₀) (h : mkWfOrd R a₀ ha ≐ mkWfOrd S b₀ hb) :
+    {b₀ : B} (ha : Acc R a₀) (hb : Acc S b₀) (h : wfRank R a₀ ha ≐ wfRank S b₀ hb) :
     PBisimilar R S a₀ b₀ :=
-  ⟨fun a b => ∃ (ha : Acc R a) (hb : Acc S b), mkWfOrd R a ha ≐ mkWfOrd S b hb,
+  ⟨fun a b => ∃ (ha : Acc R a) (hb : Acc S b), wfRank R a ha ≐ wfRank S b hb,
     collapse_bisimulation R S, ha, hb, h⟩
 
-/-- The pointed counterpart of `wf_ord_bisimilar`. Rocq: `Aczel.wf_ord_elt_pbisimilar`. -/
-theorem wf_ord_elt_pbisimilar {A B : Type u} {R : A → A → Prop} {S : B → B → Prop}
+/-- The pointed counterpart of `wf_order_type_bisimilar`. Rocq: `Aczel.wf_rank_pbisimilar`. -/
+theorem wf_rank_pbisimilar {A B : Type u} {R : A → A → Prop} {S : B → B → Prop}
     (HR : WellFounded R) (HS : WellFounded S) (a₀ : A) (b₀ : B) :
-    wfOrdElt R HR a₀ ≐ wfOrdElt S HS b₀ ↔ PBisimilar R S a₀ b₀ :=
+    (wfRank R a₀ (HR.apply a₀)) ≐ (wfRank S b₀ (HS.apply b₀)) ↔ PBisimilar R S a₀ b₀ :=
   ⟨fun h => collapse_pbisimilar (HR.apply a₀) (HS.apply b₀) h,
    fun h => pbisimilar_collapse h (HR.apply a₀) (HS.apply b₀)⟩
 
@@ -874,7 +927,7 @@ theorem two_vn_two_not_pbisimilar :
 /-- `vnCollapse x` is a von Neumann ordinal, constructively.
 Rocq: `Aczel.vn_collapse_czf_ordinal`. -/
 theorem vn_collapse_czf_ordinal (x : Ordinal.{u}) : CzfOrdinal (vnCollapse x) :=
-  wf_ord_czf_ordinal _ fun _ _ _ hab hbc => lt_trans hab hbc
+  wf_order_type_czf_ordinal _ fun _ _ _ hab hbc => lt_trans hab hbc
 
 /-- The inner induction of `czf_trichotomy`, on `t`, for fixed `s`. -/
 theorem czf_trichotomy_aux (em : ExcludedMiddle) (s : Ordinal.{u})
@@ -919,7 +972,7 @@ theorem vn_collapse_czf_fixed (em : ExcludedMiddle) (z : Ordinal.{u}) (hz : CzfO
   have hnode : ∀ a, CzfOrdinal (ordTransitiveClosureOrd z a) := fun a =>
     czf_member hz (tc_node_in z hz.1 a)
   have hpi : ∀ a (h : Acc (ordR z) a),
-      ordTransitiveClosureOrd z a ≐ mkWfOrd (ordR z) a h := by
+      ordTransitiveClosureOrd z a ≐ wfRank (ordR z) a h := by
     refine mostowski_unique _ fun a => ext_eq_intro _ _ (fun j => ?_) (fun ⟨b, hb⟩ => ?_)
     · have hr : ordR z (transitiveClosureCollapse z a j) a := by
         show ordTransitiveClosureOrd z _ < _
@@ -929,7 +982,7 @@ theorem vn_collapse_czf_fixed (em : ExcludedMiddle) (z : Ordinal.{u}) (hz : CzfO
       rw [tc_collapse_eq]; exact ext_eq_refl _
     · obtain ⟨j, hj⟩ := czf_lt_in em (hnode b) (hnode a) hb
       exact ⟨j, ext_eq_symm _ _ hj⟩
-  show mk _ (wfOrdElt (ordR z) (ord_R_well_founded z)) ≐ z
+  show mk _ ((fun w => wfRank (ordR z) w (((ord_R_well_founded z)).apply w))) ≐ z
   refine ext_eq_intro _ _ (fun a => ?_) (fun i => ?_)
   · obtain ⟨i, hi⟩ := tc_node_in z hz.1 a
     exact ⟨i, ext_eq_trans _ _ _ (ext_eq_symm _ _ (hpi a _)) hi⟩
@@ -993,12 +1046,12 @@ theorem vn_collapse_czf_fixed_EM
   let n2 : ordTransitiveClosureType (vnZ.{u} P) := .inl ⟨some (some true)⟩
   let na : ordTransitiveClosureType (vnZ.{u} P) := .inl ⟨some (some false)⟩
   have hrel : ordR (vnZ P) na n2 := lt_of_le_of_lt haP1 hv12
-  have hz : mk _ (wfOrdElt (ordR (vnZ P)) (ord_R_well_founded (vnZ P))) ≐ vnZ P :=
+  have hz : mk _ ((fun w => wfRank (ordR (vnZ P)) w (((ord_R_well_founded (vnZ P))).apply w))) ≐ vnZ P :=
     H (vnZ P) (vnZ_czf P)
   obtain ⟨⟨m⟩, hm⟩ := (ExtEq.elim hz).1 n2
-  have hn2 : wfOrdElt (ordR (vnZ P)) (ord_R_well_founded (vnZ P)) n2 ≈ vn2 :=
+  have hn2 : (wfRank (ordR (vnZ P)) n2 (((ord_R_well_founded (vnZ P))).apply n2)) ≈ vn2 :=
     ord_R_elt_eq (vnZ P) n2
-  have hm2 : wfOrdElt (ordR (vnZ P)) (ord_R_well_founded (vnZ P)) n2 ≐ vn2 := by
+  have hm2 : (wfRank (ordR (vnZ P)) n2 (((ord_R_well_founded (vnZ P))).apply n2)) ≐ vn2 := by
     match m, hm with
     | some (some true), hm => exact hm
     | none, hm =>
@@ -1009,11 +1062,11 @@ theorem vn_collapse_czf_fixed_EM
     | some (some false), hm =>
       exact absurd (lt_of_le_of_lt (le_trans hn2.ge (ext_eq_ord_eq _ _ hm).le)
         (lt_of_le_of_lt haP1 hv12)) (lt_irrefl _)
-  have ha : wfOrdElt (ordR (vnZ P)) (ord_R_well_founded (vnZ P)) na ≈ vnP P :=
+  have ha : (wfRank (ordR (vnZ P)) na (((ord_R_well_founded (vnZ P))).apply na)) ≈ vnP P :=
     ord_R_elt_eq (vnZ P) na
   revert hm2
-  show mkWfOrd (ordR (vnZ P)) n2 ((ord_R_well_founded (vnZ P)).apply n2) ≐ vn2 → _
-  rw [mkWfOrd_unfold]
+  show wfRank (ordR (vnZ P)) n2 ((ord_R_well_founded (vnZ P)).apply n2) ≐ vn2 → _
+  rw [wfRank_unfold]
   intro hm2
   obtain ⟨⟨b⟩, hb⟩ := (ExtEq.elim hm2).1 ⟨na, hrel⟩
   have hb' : vnP P ≈ cond b vn1 vn0 := equiv_trans (equiv_symm ha) (ext_eq_ord_eq _ _ hb)
